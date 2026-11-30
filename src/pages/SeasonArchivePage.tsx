@@ -11,17 +11,18 @@ import {
   fetchUserAccessByEmail,
 } from "../api/supabase-api"
 import type { GameRow, PlayerRow, TeamRow } from "../api/supabase-api"
+import ArchiveAwards from "../components/ArchiveAwards"
 import ArchivePitchingTable from "../components/ArchivePitchingTable"
 import type { SavedBattingGameEntry, SavedPitchingGameEntry } from "../types"
 import { calcPitchingMetrics, fmtDecimal, fmtIp, fmtRate } from "../utils/metrics"
-
-const MIN_OUTS = 9 // 3.0 IP
+import { buildAwards, summarizeSeason } from "../utils/seasonSummary"
 
 const ARCHIVE_TABS = [
   { key: "overview", label: "Overview" },
   { key: "batting", label: "Batting" },
   { key: "pitching", label: "Pitching" },
   { key: "games", label: "Games" },
+  { key: "awards", label: "Awards" },
 ] as const
 
 type ArchiveTab = (typeof ARCHIVE_TABS)[number]["key"]
@@ -197,17 +198,6 @@ export default function SeasonArchivePage({ embedded = false, team = null }: Sea
 
   const roster = useMemo(() => buildRoster(players, entriesByPlayer), [players, entriesByPlayer])
 
-  const leaders = useMemo(() => {
-    if (roster.length === 0) return null
-    const qualified = roster.filter((r) => r.ab >= 5)
-    return {
-      avgLeader: qualified.length > 0 ? qualified.reduce((a, b) => (b.avg > a.avg ? b : a)) : null,
-      hrLeader: roster.reduce((a, b) => (b.hr > a.hr ? b : a)),
-      rbiLeader: roster.reduce((a, b) => (b.rbi > a.rbi ? b : a)),
-      hLeader: roster.reduce((a, b) => (b.h > a.h ? b : a)),
-    }
-  }, [roster])
-
   const teamPitching = useMemo(
     () => calcPitchingMetrics(Object.values(pitchingByPlayer).flat()),
     [pitchingByPlayer]
@@ -224,8 +214,12 @@ export default function SeasonArchivePage({ embedded = false, team = null }: Sea
     [players, pitchingByPlayer]
   )
 
-  const eraLeader = pitchers.find((p) => p.metrics.outs >= MIN_OUTS)
-  const soLeader = [...pitchers].sort((a, b) => b.metrics.so - a.metrics.so)[0]
+  const season = useMemo(() => summarizeSeason(games), [games])
+  const awards = useMemo(
+    () => buildAwards(players, entriesByPlayer, pitchingByPlayer),
+    [players, entriesByPlayer, pitchingByPlayer]
+  )
+
   const hasPitching = teamPitching.outs > 0
 
   const handleLogout = async () => {
@@ -372,26 +366,26 @@ export default function SeasonArchivePage({ embedded = false, team = null }: Sea
                       <SummaryCard label="Team IP" value={fmtIp(teamPitching.outs)} sub="innings pitched" />
                     </section>
 
-                    {/* ── Season Leaders ── */}
-                    {leaders && (
-                      <section className="rounded-2xl bg-white p-5 shadow-sm sm:p-6">
-                        <h2 className="text-base font-bold text-gray-900">Season Leaders</h2>
-                        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-                          <LeaderCard stat="AVG"
-                            name={leaders.avgLeader?.player.name ?? "—"}
-                            value={leaders.avgLeader ? fmtRate(leaders.avgLeader.avg) : "—"} />
-                          <LeaderCard stat="HR"  name={leaders.hrLeader.player.name}  value={String(leaders.hrLeader.hr)} />
-                          <LeaderCard stat="RBI" name={leaders.rbiLeader.player.name} value={String(leaders.rbiLeader.rbi)} />
-                          <LeaderCard stat="H"   name={leaders.hLeader.player.name}   value={String(leaders.hLeader.h)} />
-                          <LeaderCard stat="ERA"
-                            name={eraLeader?.player.name ?? "—"}
-                            value={eraLeader ? fmtDecimal(eraLeader.metrics.era) : "—"} />
-                          <LeaderCard stat="SO"
-                            name={soLeader?.player.name ?? "—"}
-                            value={soLeader ? String(soLeader.metrics.so) : "—"} />
+                    {/* ── Season Highlights ── */}
+                    <section className="rounded-2xl bg-white p-5 shadow-sm sm:p-6">
+                      <h2 className="text-base font-bold text-gray-900">Season Highlights</h2>
+                      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+                        <HighlightCard label="Win %" value={season.winPct != null ? fmtRate(season.winPct) : "—"} sub="ties excluded" />
+                        <HighlightCard label="Runs Scored" value={season.scoredGames > 0 ? String(season.runsFor) : "—"} sub={`${season.scoredGames} games with a score`} />
+                        <HighlightCard label="Runs Allowed" value={season.scoredGames > 0 ? String(season.runsAgainst) : "—"} sub={`${season.scoredGames} games with a score`} />
+                        <HighlightCard label="Run Diff" value={season.scoredGames > 0 ? `${season.runDiff > 0 ? "+" : ""}${season.runDiff}` : "—"} sub="scored − allowed" />
+                        <HighlightCard label="Best Win Streak" value={String(season.longestWinStreak)} sub="in a row" />
+                      </div>
+                      {season.bestGame && (
+                        <div className="mt-3 rounded-xl border border-green-200 bg-green-50 p-4">
+                          <p className="text-xs font-bold uppercase tracking-widest text-green-700">Best Game</p>
+                          <p className="mt-1 text-lg font-extrabold text-green-950">
+                            {season.bestGame.team_score}–{season.bestGame.opponent_score} vs {season.bestGame.opponent_name}
+                          </p>
+                          <p className="mt-0.5 text-xs text-gray-500">{formatDate(season.bestGame.game_date)} · biggest winning margin</p>
                         </div>
-                      </section>
-                    )}
+                      )}
+                    </section>
                   </>)}
 
                   {/* ── Game Results ── */}
@@ -498,6 +492,14 @@ export default function SeasonArchivePage({ embedded = false, team = null }: Sea
                     </section>
                   )}
 
+                  {/* ── Awards ── */}
+                  {activeTab === "awards" && (
+                    <section className="rounded-2xl bg-white p-5 shadow-sm sm:p-6">
+                      <h2 className="text-base font-bold text-gray-900">{selectedSeason} Awards</h2>
+                      <ArchiveAwards awards={awards} />
+                    </section>
+                  )}
+
                   {/* ── Pitching ── */}
                   {activeTab === "pitching" && (
                     <section className="rounded-2xl bg-white p-5 shadow-sm sm:p-6">
@@ -535,12 +537,12 @@ function SummaryCard({
   )
 }
 
-function LeaderCard({ stat, name, value }: { stat: string; name: string; value: string }) {
+function HighlightCard({ label, value, sub }: { label: string; value: string; sub: string }) {
   return (
     <div className="rounded-xl bg-[#f7f8f3] p-4">
-      <p className="text-xs font-bold uppercase tracking-widest text-green-700">{stat}</p>
+      <p className="text-xs font-bold uppercase tracking-widest text-green-700">{label}</p>
       <p className="mt-2 text-xl font-extrabold text-green-950">{value}</p>
-      <p className="mt-0.5 truncate text-xs font-semibold text-gray-500">{name}</p>
+      <p className="mt-0.5 text-xs font-semibold text-gray-500">{sub}</p>
     </div>
   )
 }
