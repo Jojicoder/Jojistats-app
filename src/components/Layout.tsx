@@ -339,7 +339,7 @@ export default function Layout() {
       contentClassName="mx-auto flex w-full max-w-screen-2xl flex-1 flex-col gap-3 p-3 lg:flex-row lg:items-start lg:p-4"
     >
         {activeView === "archive" ? (
-          <SeasonArchivePage embedded />
+          <SeasonArchivePage key={activeTeam?.id} embedded team={activeTeam} />
         ) : activeView === "myteam" ? (
           <MyTeamPage
             team={activeTeam}

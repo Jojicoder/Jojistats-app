@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom"
 import { supabase } from "../api/supabase-client"
 import {
   fetchGamesBySeason,
+  fetchPitchingEntriesByPlayer,
   fetchPlayers,
   fetchSavedEntriesByPlayer,
   fetchTeamById,
@@ -10,8 +11,20 @@ import {
   fetchUserAccessByEmail,
 } from "../api/supabase-api"
 import type { GameRow, PlayerRow, TeamRow } from "../api/supabase-api"
-import type { SavedBattingGameEntry } from "../types"
-import { fmtRate } from "../utils/metrics"
+import ArchivePitchingTable from "../components/ArchivePitchingTable"
+import type { SavedBattingGameEntry, SavedPitchingGameEntry } from "../types"
+import { calcPitchingMetrics, fmtDecimal, fmtIp, fmtRate } from "../utils/metrics"
+
+const MIN_OUTS = 9 // 3.0 IP
+
+const ARCHIVE_TABS = [
+  { key: "overview", label: "Overview" },
+  { key: "batting", label: "Batting" },
+  { key: "pitching", label: "Pitching" },
+  { key: "games", label: "Games" },
+] as const
+
+type ArchiveTab = (typeof ARCHIVE_TABS)[number]["key"]
 
 function formatDate(iso: string) {
   const [y, m, d] = iso.split("-")
@@ -51,11 +64,16 @@ function buildRoster(
 
 type SeasonArchivePageProps = {
   embedded?: boolean
+  /** Team chosen in the surrounding header. Remount with a new `key` when it changes. */
+  team?: { id: string; name: string } | null
 }
 
-export default function SeasonArchivePage({ embedded = false }: SeasonArchivePageProps) {
+export default function SeasonArchivePage({ embedded = false, team = null }: SeasonArchivePageProps) {
   const navigate = useNavigate()
+  const headerTeamId = team ? Number(team.id) : null
+  const headerTeamName = team?.name ?? ""
   const [isAdmin, setIsAdmin] = useState(false)
+  const [isGuest, setIsGuest] = useState(false)
   const [allTeams, setAllTeams] = useState<TeamRow[]>([])
   const [teamId, setTeamId] = useState<number | null>(null)
   const [teamName, setTeamName] = useState("")
@@ -64,6 +82,8 @@ export default function SeasonArchivePage({ embedded = false }: SeasonArchivePag
   const [players, setPlayers] = useState<PlayerRow[]>([])
   const [games, setGames] = useState<GameRow[]>([])
   const [entriesByPlayer, setEntriesByPlayer] = useState<Record<string, SavedBattingGameEntry[]>>({})
+  const [pitchingByPlayer, setPitchingByPlayer] = useState<Record<string, SavedPitchingGameEntry[]>>({})
+  const [activeTab, setActiveTab] = useState<ArchiveTab>("overview")
   const [isLoading, setIsLoading] = useState(true)
   const [isSeasonLoading, setIsSeasonLoading] = useState(false)
   const [errorMessage, setErrorMessage] = useState("")
@@ -84,6 +104,7 @@ export default function SeasonArchivePage({ embedded = false }: SeasonArchivePag
     setGames([])
     setPlayers([])
     setEntriesByPlayer({})
+    setPitchingByPlayer({})
     await loadSeasonsForTeam(id)
   }
 
@@ -93,11 +114,22 @@ export default function SeasonArchivePage({ embedded = false }: SeasonArchivePag
         setIsLoading(true)
         const { data } = await supabase.auth.getUser()
         const email = data.user?.email?.trim().toLowerCase()
-        if (!data.user || !email) { navigate("/login", { replace: true }); return }
+        const isGuestUser = !data.user || !email
+        setIsGuest(isGuestUser)
 
-        if (email === "admin@jojistats.com") {
-          setIsAdmin(true)
-          const teams = await fetchTeams()
+        const isAdminUser = email === "admin@jojistats.com"
+        setIsAdmin(isAdminUser)
+
+        if (headerTeamId != null) {
+          setTeamId(headerTeamId)
+          setTeamName(headerTeamName)
+          await loadSeasonsForTeam(headerTeamId)
+          return
+        }
+
+        // Guests can browse any active team; database policies limit them to reading
+        if (isGuestUser || isAdminUser) {
+          const teams = (await fetchTeams()).filter((t) => !isGuestUser || !t.is_archived)
           setAllTeams(teams)
           const first = teams[0]
           if (!first) return
@@ -121,20 +153,22 @@ export default function SeasonArchivePage({ embedded = false }: SeasonArchivePag
       }
     }
     load()
-  }, [navigate])
+  }, [headerTeamId, headerTeamName])
 
   useEffect(() => {
     if (teamId == null || selectedSeason == null) return
     const load = async () => {
       try {
         setIsSeasonLoading(true)
-        const [playerRows, entries, gameRows] = await Promise.all([
+        const [playerRows, entries, pitchingEntries, gameRows] = await Promise.all([
           fetchPlayers(teamId, selectedSeason),
           fetchSavedEntriesByPlayer(teamId, selectedSeason),
+          fetchPitchingEntriesByPlayer(teamId, selectedSeason),
           fetchGamesBySeason(teamId, selectedSeason),
         ])
         setPlayers(playerRows)
         setEntriesByPlayer(entries)
+        setPitchingByPlayer(pitchingEntries)
         setGames(gameRows)
       } catch (err) {
         console.error(err)
@@ -174,6 +208,26 @@ export default function SeasonArchivePage({ embedded = false }: SeasonArchivePag
     }
   }, [roster])
 
+  const teamPitching = useMemo(
+    () => calcPitchingMetrics(Object.values(pitchingByPlayer).flat()),
+    [pitchingByPlayer]
+  )
+
+  // Best ERA first; pitchers without a recorded out have no ERA, so they go last
+  const pitchers = useMemo(
+    () => players
+      .filter((player) => (pitchingByPlayer[String(player.id)] ?? []).length > 0)
+      .map((player) => ({ player, metrics: calcPitchingMetrics(pitchingByPlayer[String(player.id)]) }))
+      .sort((a, b) =>
+        Number(a.metrics.outs === 0) - Number(b.metrics.outs === 0) || a.metrics.era - b.metrics.era
+      ),
+    [players, pitchingByPlayer]
+  )
+
+  const eraLeader = pitchers.find((p) => p.metrics.outs >= MIN_OUTS)
+  const soLeader = [...pitchers].sort((a, b) => b.metrics.so - a.metrics.so)[0]
+  const hasPitching = teamPitching.outs > 0
+
   const handleLogout = async () => {
     await supabase.auth.signOut()
     navigate("/login", { replace: true })
@@ -197,10 +251,10 @@ export default function SeasonArchivePage({ embedded = false }: SeasonArchivePag
               </Link>
               <button
                 type="button"
-                onClick={handleLogout}
+                onClick={isGuest ? () => navigate("/login") : handleLogout}
                 className="rounded-lg bg-green-900 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-green-800"
               >
-                Logout
+                {isGuest ? "Login" : "Logout"}
               </button>
             </div>
           </div>
@@ -218,8 +272,8 @@ export default function SeasonArchivePage({ embedded = false }: SeasonArchivePag
         ) : (
           <div className="space-y-6">
 
-            {/* ── Team Picker (admin only) ── */}
-            {isAdmin && allTeams.length > 1 && (
+            {/* ── Team Picker (admin and guests, standalone page only; embedded views use the header) ── */}
+            {!embedded && (isAdmin || isGuest) && allTeams.length > 1 && (
               <section className="rounded-2xl bg-white p-5 shadow-sm">
                 <p className="text-xs font-bold uppercase tracking-widest text-gray-400">Team</p>
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -282,133 +336,175 @@ export default function SeasonArchivePage({ embedded = false }: SeasonArchivePag
                 </div>
               ) : (
                 <>
-                  {/* ── Summary Cards ── */}
-                  <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                    <SummaryCard
-                      label="Record"
-                      value={`${record.w}-${record.l}`}
-                      sub={record.t > 0 ? `${record.t} tie` : `${games.length} games`}
-                      accent
-                    />
-                    <SummaryCard label="Team AVG" value={fmtRate(teamStats.avg)} sub="batting" />
-                    <SummaryCard label="Team HR" value={String(teamStats.hr)} sub="home runs" />
-                    <SummaryCard label="Team RBI" value={String(teamStats.rbi)} sub="runs batted in" />
-                  </section>
+                  {/* ── Tabs ── */}
+                  <nav className="flex gap-1 overflow-x-auto rounded-xl border border-gray-200 bg-white p-1">
+                    {ARCHIVE_TABS.map((tab) => (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        onClick={() => setActiveTab(tab.key)}
+                        className={`shrink-0 cursor-pointer rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+                          activeTab === tab.key
+                            ? "bg-green-900 text-white shadow-sm"
+                            : "text-gray-500 hover:text-green-900"
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </nav>
 
-                  {/* ── Season Leaders ── */}
-                  {leaders && (
+                  {activeTab === "overview" && (<>
+                    {/* ── Summary Cards ── */}
+                    <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                      <SummaryCard
+                        label="Record"
+                        value={`${record.w}-${record.l}`}
+                        sub={record.t > 0 ? `${record.t} tie` : `${games.length} games`}
+                        accent
+                      />
+                      <SummaryCard label="Team AVG" value={fmtRate(teamStats.avg)} sub="batting" />
+                      <SummaryCard label="Team HR" value={String(teamStats.hr)} sub="home runs" />
+                      <SummaryCard label="Team RBI" value={String(teamStats.rbi)} sub="runs batted in" />
+                      <SummaryCard label="Team ERA" value={hasPitching ? fmtDecimal(teamPitching.era) : "—"} sub="pitching" />
+                      <SummaryCard label="Team WHIP" value={hasPitching ? fmtDecimal(teamPitching.whip) : "—"} sub="walks + hits per inning" />
+                      <SummaryCard label="Team SO" value={String(teamPitching.so)} sub="strikeouts" />
+                      <SummaryCard label="Team IP" value={fmtIp(teamPitching.outs)} sub="innings pitched" />
+                    </section>
+
+                    {/* ── Season Leaders ── */}
+                    {leaders && (
+                      <section className="rounded-2xl bg-white p-5 shadow-sm sm:p-6">
+                        <h2 className="text-base font-bold text-gray-900">Season Leaders</h2>
+                        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+                          <LeaderCard stat="AVG"
+                            name={leaders.avgLeader?.player.name ?? "—"}
+                            value={leaders.avgLeader ? fmtRate(leaders.avgLeader.avg) : "—"} />
+                          <LeaderCard stat="HR"  name={leaders.hrLeader.player.name}  value={String(leaders.hrLeader.hr)} />
+                          <LeaderCard stat="RBI" name={leaders.rbiLeader.player.name} value={String(leaders.rbiLeader.rbi)} />
+                          <LeaderCard stat="H"   name={leaders.hLeader.player.name}   value={String(leaders.hLeader.h)} />
+                          <LeaderCard stat="ERA"
+                            name={eraLeader?.player.name ?? "—"}
+                            value={eraLeader ? fmtDecimal(eraLeader.metrics.era) : "—"} />
+                          <LeaderCard stat="SO"
+                            name={soLeader?.player.name ?? "—"}
+                            value={soLeader ? String(soLeader.metrics.so) : "—"} />
+                        </div>
+                      </section>
+                    )}
+                  </>)}
+
+                  {/* ── Game Results ── */}
+                  {activeTab === "games" && (
                     <section className="rounded-2xl bg-white p-5 shadow-sm sm:p-6">
-                      <h2 className="text-base font-bold text-gray-900">Season Leaders</h2>
-                      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-                        <LeaderCard stat="AVG"
-                          name={leaders.avgLeader?.player.name ?? "—"}
-                          value={leaders.avgLeader ? fmtRate(leaders.avgLeader.avg) : "—"} />
-                        <LeaderCard stat="HR"  name={leaders.hrLeader.player.name}  value={String(leaders.hrLeader.hr)} />
-                        <LeaderCard stat="RBI" name={leaders.rbiLeader.player.name} value={String(leaders.rbiLeader.rbi)} />
-                        <LeaderCard stat="H"   name={leaders.hLeader.player.name}   value={String(leaders.hLeader.h)} />
-                      </div>
+                      <h2 className="text-base font-bold text-gray-900">Game Results</h2>
+                      {games.length === 0 ? (
+                        <p className="mt-4 text-sm text-gray-400">No games recorded for this season.</p>
+                      ) : (
+                        <div className="mt-4 overflow-x-auto">
+                          <table className="min-w-full text-sm">
+                            <thead>
+                              <tr className="border-b border-gray-100 text-left text-xs font-bold uppercase tracking-wide text-gray-400">
+                                <th className="pb-3 pr-5">#</th>
+                                <th className="pb-3 pr-5">Date</th>
+                                <th className="pb-3 pr-5">Opponent</th>
+                                <th className="pb-3 pr-5">Score</th>
+                                <th className="pb-3 pr-5">Result</th>
+                                <th className="pb-3">Location</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-gray-50">
+                              {games.map((game) => {
+                                const result = game.result === "W" || game.result === "L" || game.result === "T" ? game.result : null
+                                return (
+                                  <tr key={game.id} className="group">
+                                    <td className="py-3 pr-5 text-xs text-gray-300">{game.match_number}</td>
+                                    <td className="py-3 pr-5 text-gray-500">{formatDate(game.game_date)}</td>
+                                    <td className="py-3 pr-5 font-semibold text-gray-900">{game.opponent_name}</td>
+                                    <td className="py-3 pr-5 font-mono font-semibold text-gray-700">
+                                      {game.team_score != null && game.opponent_score != null
+                                        ? `${game.team_score}–${game.opponent_score}`
+                                        : <span className="text-gray-300">—</span>}
+                                    </td>
+                                    <td className="py-3 pr-5">
+                                      {result ? (
+                                        <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-extrabold ${
+                                          result === "W" ? "bg-green-100 text-green-800" :
+                                          result === "L" ? "bg-red-50 text-red-600" :
+                                          "bg-gray-100 text-gray-500"
+                                        }`}>
+                                          {result}
+                                        </span>
+                                      ) : <span className="text-gray-300">—</span>}
+                                    </td>
+                                    <td className="py-3 text-gray-400">{game.location || "—"}</td>
+                                  </tr>
+                                )
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
                     </section>
                   )}
 
-                  {/* ── Game Results ── */}
-                  <section className="rounded-2xl bg-white p-5 shadow-sm sm:p-6">
-                    <h2 className="text-base font-bold text-gray-900">Game Results</h2>
-                    {games.length === 0 ? (
-                      <p className="mt-4 text-sm text-gray-400">No games recorded for this season.</p>
-                    ) : (
-                      <div className="mt-4 overflow-x-auto">
-                        <table className="min-w-full text-sm">
-                          <thead>
-                            <tr className="border-b border-gray-100 text-left text-xs font-bold uppercase tracking-wide text-gray-400">
-                              <th className="pb-3 pr-5">#</th>
-                              <th className="pb-3 pr-5">Date</th>
-                              <th className="pb-3 pr-5">Opponent</th>
-                              <th className="pb-3 pr-5">Score</th>
-                              <th className="pb-3 pr-5">Result</th>
-                              <th className="pb-3">Location</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-gray-50">
-                            {games.map((game) => {
-                              const result = game.result === "W" || game.result === "L" || game.result === "T" ? game.result : null
-                              return (
-                                <tr key={game.id} className="group">
-                                  <td className="py-3 pr-5 text-xs text-gray-300">{game.match_number}</td>
-                                  <td className="py-3 pr-5 text-gray-500">{formatDate(game.game_date)}</td>
-                                  <td className="py-3 pr-5 font-semibold text-gray-900">{game.opponent_name}</td>
-                                  <td className="py-3 pr-5 font-mono font-semibold text-gray-700">
-                                    {game.team_score != null && game.opponent_score != null
-                                      ? `${game.team_score}–${game.opponent_score}`
-                                      : <span className="text-gray-300">—</span>}
-                                  </td>
-                                  <td className="py-3 pr-5">
-                                    {result ? (
-                                      <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-extrabold ${
-                                        result === "W" ? "bg-green-100 text-green-800" :
-                                        result === "L" ? "bg-red-50 text-red-600" :
-                                        "bg-gray-100 text-gray-500"
-                                      }`}>
-                                        {result}
-                                      </span>
-                                    ) : <span className="text-gray-300">—</span>}
-                                  </td>
-                                  <td className="py-3 text-gray-400">{game.location || "—"}</td>
-                                </tr>
-                              )
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
-                  </section>
-
                   {/* ── Archived Roster ── */}
-                  <section className="rounded-2xl bg-white p-5 shadow-sm sm:p-6">
-                    <h2 className="text-base font-bold text-gray-900">Batting Stats</h2>
-                    {roster.length === 0 ? (
-                      <p className="mt-4 text-sm text-gray-400">No batting stats recorded for this season.</p>
-                    ) : (
-                      <div className="mt-4 overflow-x-auto">
-                        <table className="min-w-full text-sm">
-                          <thead>
-                            <tr className="border-b border-gray-100 text-left text-xs font-bold uppercase tracking-wide text-gray-400">
-                              <th className="pb-3 pr-5">Player</th>
-                              <th className="pb-3 pr-4">Pos</th>
-                              <th className="pb-3 pr-4">G</th>
-                              <th className="pb-3 pr-4">AB</th>
-                              <th className="pb-3 pr-4">H</th>
-                              <th className="pb-3 pr-4 text-green-800">AVG</th>
-                              <th className="pb-3 pr-4">HR</th>
-                              <th className="pb-3 pr-4">RBI</th>
-                              <th className="pb-3 pr-4">BB</th>
-                              <th className="pb-3">SO</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-gray-50">
-                            {roster.map((row) => (
-                              <tr key={row.player.id} className="group">
-                                <td className="py-3 pr-5 font-semibold text-gray-900">
-                                  {row.player.jersey_number != null && (
-                                    <span className="mr-1.5 text-xs text-gray-400">#{row.player.jersey_number}</span>
-                                  )}
-                                  {row.player.name}
-                                </td>
-                                <td className="py-3 pr-4 text-gray-500">{row.player.position}</td>
-                                <td className="py-3 pr-4 text-gray-500">{row.games}</td>
-                                <td className="py-3 pr-4 text-gray-500">{row.ab}</td>
-                                <td className="py-3 pr-4 text-gray-500">{row.h}</td>
-                                <td className="py-3 pr-4 font-bold text-green-900">{fmtRate(row.avg)}</td>
-                                <td className="py-3 pr-4 text-gray-500">{row.hr}</td>
-                                <td className="py-3 pr-4 text-gray-500">{row.rbi}</td>
-                                <td className="py-3 pr-4 text-gray-500">{row.bb}</td>
-                                <td className="py-3 text-gray-500">{row.so}</td>
+                  {activeTab === "batting" && (
+                    <section className="rounded-2xl bg-white p-5 shadow-sm sm:p-6">
+                      <h2 className="text-base font-bold text-gray-900">Batting Stats</h2>
+                      {roster.length === 0 ? (
+                        <p className="mt-4 text-sm text-gray-400">No batting stats recorded for this season.</p>
+                      ) : (
+                        <div className="mt-4 overflow-x-auto">
+                          <table className="min-w-full text-sm">
+                            <thead>
+                              <tr className="border-b border-gray-100 text-left text-xs font-bold uppercase tracking-wide text-gray-400">
+                                <th className="pb-3 pr-5">Player</th>
+                                <th className="pb-3 pr-4">Pos</th>
+                                <th className="pb-3 pr-4">G</th>
+                                <th className="pb-3 pr-4">AB</th>
+                                <th className="pb-3 pr-4">H</th>
+                                <th className="pb-3 pr-4 text-green-800">AVG</th>
+                                <th className="pb-3 pr-4">HR</th>
+                                <th className="pb-3 pr-4">RBI</th>
+                                <th className="pb-3 pr-4">BB</th>
+                                <th className="pb-3">SO</th>
                               </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
-                  </section>
+                            </thead>
+                            <tbody className="divide-y divide-gray-50">
+                              {roster.map((row) => (
+                                <tr key={row.player.id} className="group">
+                                  <td className="py-3 pr-5 font-semibold text-gray-900">
+                                    {row.player.jersey_number != null && (
+                                      <span className="mr-1.5 text-xs text-gray-400">#{row.player.jersey_number}</span>
+                                    )}
+                                    {row.player.name}
+                                  </td>
+                                  <td className="py-3 pr-4 text-gray-500">{row.player.position}</td>
+                                  <td className="py-3 pr-4 text-gray-500">{row.games}</td>
+                                  <td className="py-3 pr-4 text-gray-500">{row.ab}</td>
+                                  <td className="py-3 pr-4 text-gray-500">{row.h}</td>
+                                  <td className="py-3 pr-4 font-bold text-green-900">{fmtRate(row.avg)}</td>
+                                  <td className="py-3 pr-4 text-gray-500">{row.hr}</td>
+                                  <td className="py-3 pr-4 text-gray-500">{row.rbi}</td>
+                                  <td className="py-3 pr-4 text-gray-500">{row.bb}</td>
+                                  <td className="py-3 text-gray-500">{row.so}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </section>
+                  )}
+
+                  {/* ── Pitching ── */}
+                  {activeTab === "pitching" && (
+                    <section className="rounded-2xl bg-white p-5 shadow-sm sm:p-6">
+                      <h2 className="text-base font-bold text-gray-900">Pitching Stats</h2>
+                      <ArchivePitchingTable rows={pitchers} />
+                    </section>
+                  )}
                 </>
               )
             )}

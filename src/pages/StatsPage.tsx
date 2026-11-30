@@ -121,7 +121,7 @@ export default function StatsPage() {
       contentClassName="mx-auto flex w-full max-w-screen-2xl flex-1 flex-col items-stretch gap-3 p-3 lg:flex-row lg:items-start lg:p-4"
     >
       {view === "archive" ? (
-        <SeasonArchivePage embedded />
+        <SeasonArchivePage key={activeTeam?.id} embedded team={activeTeam} />
       ) : isLoading ? (
         <div>Loading...</div>
       ) : errorMessage ? (
