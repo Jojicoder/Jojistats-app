@@ -1,4 +1,27 @@
 import { supabase } from "./supabase-client"
+import type { Player, PitchingRole, Position } from "../types"
+
+export function mapPlayerRow(row: {
+  id: number
+  team_id: number
+  name: string
+  position: string
+  jersey_number: number | null
+  season_year: number
+  is_archived: boolean | number | null
+  pitching_role?: PitchingRole | null
+}): Player {
+  return {
+    id: String(row.id),
+    teamId: String(row.team_id),
+    name: row.name,
+    positions: (row.position ?? "UTIL").split(",").map((s) => s.trim()) as Position[],
+    jerseyNumber: row.jersey_number,
+    seasonYear: row.season_year,
+    isArchived: Boolean(row.is_archived),
+    pitchingRole: row.pitching_role ?? null,
+  }
+}
 
 export const createPlayer = async (payload: {
   team_id: number

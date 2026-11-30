@@ -10,6 +10,7 @@ import {
   fetchTeamById,
   fetchUserAccessByEmail,
 } from "../api/supabase-api"
+import { mapPlayerRow } from "../api/players"
 import RecordGamePage from "../components/RecordGamePage"
 import {
   withLoadTimeout,
@@ -41,18 +42,6 @@ const emptyBattingEntry: BattingEntryData = {
 const emptyPitchingEntry: PitchingEntryData = {
   inningsPitchedOuts: 0, hitsAllowed: 0, runsAllowed: 0, earnedRuns: 0,
   walks: 0, hitBatters: 0, strikeouts: 0, homeRunsAllowed: 0, note: "",
-}
-
-function mapPlayer(row: {
-  id: number; team_id: number; name: string; position: string
-  jersey_number: number | null; season_year: number; is_archived: boolean | number | null
-}): Player {
-  return {
-    id: String(row.id), teamId: String(row.team_id), name: row.name,
-    positions: [row.position as import("../types").Position],
-    jerseyNumber: row.jersey_number, seasonYear: row.season_year,
-    isArchived: Boolean(row.is_archived),
-  }
 }
 
 function getNextMatchNumber(games: GameRow[]) {
@@ -167,7 +156,7 @@ export default function GameRecordPage() {
 
   const loadTeam = useCallback(async (team: TeamSnapshot, preferredPlayerId?: string) => {
     const playerRows = await withLoadTimeout(fetchPlayers(team.id, team.current_season_year), "Players load")
-    const mapped = playerRows.map(mapPlayer).filter((p) => !p.isArchived)
+    const mapped = playerRows.map(mapPlayerRow).filter((p) => !p.isArchived)
     const first = getPreferredPlayer(mapped, preferredPlayerId)
     if (!first) { setAccessError("No players found for this season."); return }
     applyTeamShell(team, mapped, first)

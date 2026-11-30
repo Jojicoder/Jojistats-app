@@ -11,6 +11,7 @@ import {
   fetchTeamById,
   fetchUserAccessByEmail,
 } from "../api/supabase-api"
+import { mapPlayerRow } from "../api/players"
 import type { Player, SavedBattingGameEntry, SavedPitchingGameEntry, Team } from "../types"
 import { calcBattingMetrics, calcPitchingMetrics, fmtDecimal, fmtIp, fmtRate } from "../utils/metrics"
 import ManagerBattingSection, { sortLineup } from "../components/ManagerBattingSection"
@@ -18,28 +19,6 @@ import ManagerPitchingSection from "../components/ManagerPitchingSection"
 
 type ManagerMode = "batting" | "pitching"
 type LineupStyle = "balanced" | "obp" | "power" | "contact"
-
-
-function mapPlayer(row: {
-  id: number
-  team_id: number
-  name: string
-  position: string
-  jersey_number: number | null
-  season_year: number
-  is_archived: boolean | number | null
-}): Player {
-  return {
-    id: String(row.id),
-    teamId: String(row.team_id),
-    name: row.name,
-    positions: (row.position ?? "UTIL").split(",").map((s) => s.trim()) as Player["positions"],
-    jerseyNumber: row.jersey_number,
-    seasonYear: row.season_year,
-    isArchived: Boolean(row.is_archived),
-    pitchingRole: (row as { pitching_role?: "starter" | "reliever" | "closer" | null }).pitching_role ?? null,
-  }
-}
 
 function getPositionGroup(position: string) {
   if (position === "P") return "Pitchers"
@@ -112,7 +91,7 @@ export default function TeamManagerPage() {
 
         setTeam(nextTeam)
         setPlayers(
-          playerRows.map(mapPlayer).filter((p) => !p.isArchived).sort((a, b) => (a.jerseyNumber ?? 999) - (b.jerseyNumber ?? 999))
+          playerRows.map(mapPlayerRow).filter((p) => !p.isArchived).sort((a, b) => (a.jerseyNumber ?? 999) - (b.jerseyNumber ?? 999))
         )
         try {
           const [battingEntries, pitchingEntries] = await Promise.all([
