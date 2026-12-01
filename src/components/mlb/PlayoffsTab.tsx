@@ -2,6 +2,8 @@ import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import { getPostseason, MLB_SEASON, type PostseasonSeries, type PostseasonTeam } from "../../api/mlb"
 import { useResetOnChange } from "../../hooks/useResetOnChange"
+import SeasonSelect from "./SeasonSelect"
+import { teamPath } from "./teamPath"
 
 const ROUNDS: { key: PostseasonSeries["round"]; name: string }[] = [
   { key: "F", name: "Wild Card Series" },
@@ -11,24 +13,24 @@ const ROUNDS: { key: PostseasonSeries["round"]; name: string }[] = [
 
 const logo = (id: number) => `https://www.mlbstatic.com/team-logos/${id}.svg`
 
-function TeamRow({ team, won, decided }: { team: PostseasonTeam; won: boolean; decided: boolean }) {
+function TeamRow({ team, won, decided, season }: { team: PostseasonTeam; won: boolean; decided: boolean; season: number }) {
   return (
-    <div className={`flex items-center gap-2 px-3 py-2 ${won ? "bg-green-50" : ""}`}>
+    <Link to={teamPath(team.id, season)} className={`flex items-center gap-2 px-3 py-2 hover:underline ${won ? "bg-green-50" : ""}`}>
       <img src={logo(team.id)} alt="" className={`h-6 w-6 object-contain ${decided && !won ? "opacity-40" : ""}`} />
       <span className={`min-w-0 flex-1 truncate text-sm ${won ? "font-black text-gray-900" : decided ? "text-gray-400" : "font-semibold text-gray-700"}`}>
         {team.name}
       </span>
       <span className={`font-mono text-sm font-black tabular-nums ${won ? "text-green-800" : "text-gray-400"}`}>{team.wins}</span>
-    </div>
+    </Link>
   )
 }
 
-function SeriesCard({ series, teamsById }: { series: PostseasonSeries; teamsById: Map<number, string> }) {
+function SeriesCard({ series, teamsById, season }: { series: PostseasonSeries; teamsById: Map<number, string>; season: number }) {
   const decided = series.winnerId !== null
   return (
     <div className="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-black/5">
       {series.teams.map((team) => (
-        <TeamRow key={team.id} team={team} won={team.isWinner} decided={decided} />
+        <TeamRow key={team.id} team={team} won={team.isWinner} decided={decided} season={season} />
       ))}
       <div className="flex flex-wrap gap-1 border-t border-gray-100 px-3 py-2">
         {series.games.map((game) => {
@@ -63,7 +65,10 @@ export default function PlayoffsTab() {
   const [series, setSeries] = useState<PostseasonSeries[] | null>(null)
   const [error, setError] = useState("")
 
-  useResetOnChange([season], () => setSeries(null))
+  useResetOnChange([season], () => {
+    setSeries(null)
+    setError("")
+  })
 
   useEffect(() => {
     let cancelled = false
@@ -85,73 +90,71 @@ export default function PlayoffsTab() {
     }
   }, [season])
 
-  if (error) return <div className="rounded-2xl bg-white p-6 text-sm text-red-500 shadow-sm">{error}</div>
-  if (!series) return <div className="p-4 text-sm text-gray-500">Loading...</div>
-  if (series.length === 0) {
-    return (
-      <div className="rounded-2xl bg-white p-6 text-sm text-gray-500 shadow-sm">
-        The {season} postseason has not started yet.
-      </div>
-    )
-  }
-
-  const teamsById = new Map(series.flatMap((s) => s.teams.map((t) => [t.id, t.name] as const)))
-  const worldSeries = series.find((s) => s.round === "W")
+  const teamsById = new Map((series ?? []).flatMap((s) => s.teams.map((t) => [t.id, t.name] as const)))
+  const worldSeries = series?.find((s) => s.round === "W")
   const champion = worldSeries?.teams.find((t) => t.isWinner)
 
+  // The season picker stays on screen even when there is nothing to show
   return (
     <div className="space-y-5">
       <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
-        <h2 className="text-xs font-black uppercase tracking-widest text-green-900">{season} MLB Postseason</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-xs font-black uppercase tracking-widest text-green-900">{season} MLB Postseason</h2>
+          <SeasonSelect season={season} onChange={setSeason} />
+        </div>
         {champion && (
           <div className="mt-4 flex items-center gap-3 rounded-xl bg-amber-50 px-4 py-3 ring-1 ring-amber-200">
             <img src={logo(champion.id)} alt="" className="h-10 w-10 object-contain" />
             <div>
               <div className="text-[10px] font-black uppercase tracking-widest text-amber-700">World Series champion</div>
-              <div className="font-black text-gray-900">{champion.name}</div>
+              <Link to={teamPath(champion.id, season)} className="font-black text-gray-900 hover:underline">{champion.name}</Link>
             </div>
           </div>
         )}
-        <div className="mt-3 flex gap-2">
-          {[MLB_SEASON, MLB_SEASON - 1].map((year) => (
-            <button
-              key={year}
-              onClick={() => setSeason(year)}
-              className={`rounded-full px-3 py-1 text-xs font-bold ${year === season ? "bg-green-900 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"}`}
-            >
-              {year}
-            </button>
-          ))}
-        </div>
       </div>
 
-      {(["AL", "NL"] as const).map((league) => (
-        <section key={league} className="space-y-3">
-          <h3 className="text-xs font-black uppercase tracking-widest text-gray-500">
-            {league === "AL" ? "American League" : "National League"}
-          </h3>
-          <div className="grid gap-5 md:grid-cols-3">
-            {ROUNDS.map((round) => (
-              <div key={round.key} className="flex flex-col gap-2">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-gray-400">{round.name}</div>
-                <div className="flex flex-1 flex-col justify-around gap-3">
-                  {series
-                    .filter((s) => s.round === round.key && s.league === league)
-                    .map((s) => (
-                      <SeriesCard key={s.id} series={s} teamsById={teamsById} />
-                    ))}
+      {error && <div className="rounded-2xl bg-white p-6 text-sm text-red-500 shadow-sm">{error}</div>}
+      {!error && !series && <div className="p-4 text-sm text-gray-500">Loading...</div>}
+      {series?.length === 0 && (
+        <div className="rounded-2xl bg-white p-6 text-sm text-gray-500 shadow-sm">
+          {season === MLB_SEASON
+            ? `The ${season} postseason has not started yet.`
+            : `No postseason was played in ${season}.`}
+        </div>
+      )}
+
+      {(["AL", "NL"] as const).map((league) => {
+        // Earlier formats had fewer rounds, so only show the ones that were played
+        const rounds = ROUNDS.filter((round) => series?.some((s) => s.round === round.key && s.league === league))
+        if (rounds.length === 0) return null
+        return (
+          <section key={league} className="space-y-3">
+            <h3 className="text-xs font-black uppercase tracking-widest text-gray-500">
+              {league === "AL" ? "American League" : "National League"}
+            </h3>
+            <div className="grid gap-5 md:grid-cols-3">
+              {rounds.map((round) => (
+                <div key={round.key} className="flex flex-col gap-2">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-gray-400">{round.name}</div>
+                  <div className="flex flex-1 flex-col justify-around gap-3">
+                    {series
+                      ?.filter((s) => s.round === round.key && s.league === league)
+                      .map((s) => (
+                        <SeriesCard key={s.id} series={s} teamsById={teamsById} season={season} />
+                      ))}
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      ))}
+              ))}
+            </div>
+          </section>
+        )
+      })}
 
       {worldSeries && (
         <section className="space-y-3">
           <h3 className="text-xs font-black uppercase tracking-widest text-gray-500">World Series</h3>
           <div className="md:w-1/3">
-            <SeriesCard series={worldSeries} teamsById={teamsById} />
+            <SeriesCard series={worldSeries} teamsById={teamsById} season={season} />
           </div>
         </section>
       )}

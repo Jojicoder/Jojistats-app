@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
-import { Link, useNavigate, useParams } from "react-router-dom"
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import PageShell from "../components/layout/PageShell"
 import {
   getAllTeams,
@@ -7,6 +7,7 @@ import {
   getTeam,
   getTeamSchedule,
   getTeamStats,
+  MLB_FIRST_SEASON,
   MLB_SEASON,
 } from "../api/mlb"
 import type {
@@ -20,6 +21,10 @@ import { applyGlobalMLBTheme, clearGlobalMLBTheme, getTeamThemeStyle } from "../
 import { leagueTabs, MLB_TABS } from "../config/leagueTabs"
 import SectionCard from "../components/ui/SectionCard"
 import ColorStatTile from "../components/ui/ColorStatTile"
+import SeasonSelect from "../components/mlb/SeasonSelect"
+import PlayerSeasonPanel from "../components/mlb/PlayerSeasonPanel"
+import { teamPath } from "../components/mlb/teamPath"
+import { useResetOnChange } from "../hooks/useResetOnChange"
 
 const POSITION_ORDER: Record<string, number> = {
   SP: 0, RP: 1, CL: 2, P: 3,
@@ -31,46 +36,71 @@ export default function MLBTeamPage() {
   const { teamId: teamIdParam } = useParams()
   const navigate = useNavigate()
   const teamId = Number(teamIdParam)
+  const [searchParams] = useSearchParams()
+  const requestedSeason = Number(searchParams.get("season"))
+  const season =
+    Number.isInteger(requestedSeason) && requestedSeason >= MLB_FIRST_SEASON && requestedSeason <= MLB_SEASON
+      ? requestedSeason
+      : MLB_SEASON
+  const isPastSeason = season !== MLB_SEASON
+  const pageKey = `${teamId}:${season}`
 
   const [team, setTeam] = useState<MLBTeam | null>(null)
   const [teams, setTeams] = useState<MLBTeam[]>([])
   const [roster, setRoster] = useState<RosterPlayer[]>([])
   const [stats, setStats] = useState<MLBTeamStats | null>(null)
   const [schedule, setSchedule] = useState<MLBGame[]>([])
-  const [requestError, setRequestError] = useState<{ teamId: number; message: string } | null>(null)
+  const [loadedKey, setLoadedKey] = useState("")
+  const [requestError, setRequestError] = useState<{ key: string; message: string } | null>(null)
+  const [showAllGames, setShowAllGames] = useState(false)
+  const [openPlayer, setOpenPlayer] = useState<RosterPlayer | null>(null)
   const isValidTeamId = Number.isInteger(teamId) && teamId > 0
+
+  // The header list always shows today's teams, whatever season is open
+  useEffect(() => {
+    getAllTeams()
+      .then((all) => setTeams([...all].sort((a, b) => a.name.localeCompare(b.name))))
+      .catch(() => {})
+  }, [])
+
+  useResetOnChange([pageKey], () => {
+    setShowAllGames(false)
+    setOpenPlayer(null)
+  })
 
   useEffect(() => {
     if (!isValidTeamId) return
 
     let cancelled = false
 
+    const key = `${teamId}:${season}`
     Promise.all([
-      getTeam(teamId),
-      getAllTeams(),
-      getRoster(teamId),
-      getTeamStats(teamId),
-      getTeamSchedule(teamId),
+      getTeam(teamId, season),
+      getRoster(teamId, season),
+      getTeamStats(teamId, season),
+      getTeamSchedule(teamId, season),
     ])
-      .then(([teamData, allTeams, rosterData, statsData, scheduleData]) => {
+      .then(([teamData, rosterData, statsData, scheduleData]) => {
         if (cancelled) return
         setTeam(teamData)
-        setTeams([...allTeams].sort((a, b) => a.name.localeCompare(b.name)))
         setRoster(rosterData)
         setStats(statsData)
         setSchedule(scheduleData)
+        setLoadedKey(key)
         setRequestError(null)
       })
       .catch(() => {
-        if (!cancelled) {
-          setRequestError({ teamId, message: "Failed to load this MLB team." })
-        }
+        if (cancelled) return
+        setRequestError({
+          key,
+          message: season === MLB_SEASON ? "Failed to load this MLB team." : `No data for this team in ${season}.`,
+        })
       })
 
     return () => {
       cancelled = true
     }
-  }, [isValidTeamId, teamId])
+  }, [isValidTeamId, teamId, season])
 
   useEffect(() => {
     applyGlobalMLBTheme(teamId)
@@ -102,10 +132,13 @@ export default function MLBTeamPage() {
   const recordColor = getRecordColor(winPercentage)
   const error = !isValidTeamId
     ? "Invalid MLB team."
-    : requestError?.teamId === teamId
+    : requestError?.key === pageKey
     ? requestError.message
     : ""
-  const loading = isValidTeamId && team?.id !== teamId && !error
+  const loading = isValidTeamId && loadedKey !== pageKey && !error
+  const currentTeam = teams.find((candidate) => candidate.id === teamId)
+  const shownGames = showAllGames ? completedGames : completedGames.slice(0, 8)
+  const changeSeason = (next: number) => navigate(teamPath(teamId, next))
 
   const handleChangeTeam = (name: string) => {
     const selected = teams.find((candidate) => candidate.name === name)
@@ -117,7 +150,7 @@ export default function MLBTeamPage() {
       variant="mlb"
       style={getTeamThemeStyle(teamId)}
       headerProps={{
-        teamName: team?.name ?? "",
+        teamName: currentTeam?.name ?? "",
         teams: teams.map((candidate) => candidate.name),
         onChangeTeam: handleChangeTeam,
         placeholder: "Select an MLB team...",
@@ -128,6 +161,15 @@ export default function MLBTeamPage() {
         view === "team" ? undefined : `/mlb?teamId=${teamId}&view=${view}`
       )}
     >
+        {isPastSeason && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">
+            <span>Viewing the {season} season</span>
+            <button type="button" onClick={() => changeSeason(MLB_SEASON)} className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-700">
+              Back to {MLB_SEASON}
+            </button>
+          </div>
+        )}
+
         {loading && (
           <div className="rounded-2xl bg-white p-6 text-sm text-gray-500 shadow-sm">
             Loading team...
@@ -135,7 +177,12 @@ export default function MLBTeamPage() {
         )}
 
         {!loading && error && (
-          <div className="rounded-2xl bg-white p-6 text-sm text-red-500 shadow-sm">{error}</div>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-6 text-sm text-red-500 shadow-sm">
+            <span>{error}</span>
+            {isValidTeamId && (
+              <SeasonSelect season={season} onChange={changeSeason} from={Number(currentTeam?.firstYearOfPlay) || MLB_FIRST_SEASON} />
+            )}
+          </div>
         )}
 
         {!loading && !error && team && stats && (
@@ -160,9 +207,10 @@ export default function MLBTeamPage() {
                     </p>
                   </div>
                 </div>
-                <span className="rounded-full border border-green-200 bg-green-50 px-3 py-1 text-xs font-bold text-green-900">
-                  {MLB_SEASON} Season
-                </span>
+                <label className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-gray-400">
+                  Season
+                  <SeasonSelect season={season} onChange={changeSeason} from={Number(currentTeam?.firstYearOfPlay) || MLB_FIRST_SEASON} />
+                </label>
               </div>
 
               <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
@@ -186,23 +234,32 @@ export default function MLBTeamPage() {
               <div className="min-w-0 flex-1 space-y-5">
                 <SectionCard title="Roster">
                   <div className="mt-4 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-                    {sortedRoster.map((player) => (
-                      <Link
-                        key={player.person.id}
-                        to={`/mlb?teamId=${team.id}&view=players&playerId=${player.person.id}`}
-                        className="flex items-center gap-3 rounded-xl bg-[#f7f8f3] px-3 py-2.5 transition hover:bg-[#eef0e9] hover:shadow-sm"
-                      >
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-green-200 bg-green-50 text-xs font-bold text-green-900">
-                          {player.jerseyNumber ?? "—"}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-gray-800">
-                            {player.person.fullName}
-                          </p>
-                          <p className="text-xs text-gray-400">{player.position.abbreviation}</p>
-                        </div>
-                      </Link>
-                    ))}
+                    {sortedRoster.map((player) => {
+                      const card = (
+                        <>
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-green-200 bg-green-50 text-xs font-bold text-green-900">
+                            {player.jerseyNumber || "—"}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-gray-800">
+                              {player.person.fullName}
+                            </p>
+                            <p className="text-xs text-gray-400">{player.position.abbreviation}</p>
+                          </div>
+                        </>
+                      )
+                      const cardClass = "flex items-center gap-3 rounded-xl bg-[#f7f8f3] px-3 py-2.5 text-left transition hover:bg-[#eef0e9] hover:shadow-sm"
+                      // The Players tab only covers this season, so older ones open here
+                      return isPastSeason ? (
+                        <button key={player.person.id} type="button" onClick={() => setOpenPlayer(player)} className={`cursor-pointer ${cardClass}`}>
+                          {card}
+                        </button>
+                      ) : (
+                        <Link key={player.person.id} to={`/mlb?teamId=${team.id}&view=players&playerId=${player.person.id}`} className={cardClass}>
+                          {card}
+                        </Link>
+                      )
+                    })}
                   </div>
                 </SectionCard>
 
@@ -229,20 +286,41 @@ export default function MLBTeamPage() {
 
               <aside className="shrink-0 lg:w-72">
                 <div className="rounded-2xl bg-white p-5 shadow-sm lg:sticky lg:top-4">
-                  <h2 className="text-base font-bold text-gray-900">Recent Results</h2>
+                  <h2 className="text-base font-bold text-gray-900">{isPastSeason ? "Results" : "Recent Results"}</h2>
                   <p className="mt-0.5 text-xs text-gray-400">
-                    Last {Math.min(completedGames.length, 8)} completed games
+                    {showAllGames ? `All ${completedGames.length} games` : `Last ${shownGames.length} completed games`} · tap for details
                   </p>
-                  <div className="mt-4 space-y-2">
-                    {completedGames.slice(0, 8).map((game) => (
-                      <GameResult key={game.gamePk} game={game} teamId={team.id} />
+                  <div className={`mt-4 space-y-2 ${showAllGames ? "max-h-[70dvh] overflow-y-auto" : ""}`}>
+                    {shownGames.map((game) => (
+                      <Link
+                        key={game.gamePk}
+                        to={`/mlb/games/${game.gamePk}?teamId=${team.id}&date=${game.gameDate.slice(0, 10)}`}
+                        className="block rounded-xl transition hover:shadow-sm"
+                      >
+                        <GameResult game={game} teamId={team.id} />
+                      </Link>
                     ))}
                   </div>
+                  {completedGames.length > 8 && (
+                    <button type="button" onClick={() => setShowAllGames((value) => !value)} className="mt-3 w-full cursor-pointer rounded-xl border border-gray-200 py-2 text-sm font-semibold text-green-900 hover:bg-green-50">
+                      {showAllGames ? "Show fewer" : `Show all ${completedGames.length} games`}
+                    </button>
+                  )}
                 </div>
               </aside>
             </div>
 
           </div>
+        )}
+        {openPlayer && !loading && (
+          <PlayerSeasonPanel
+            key={openPlayer.person.id}
+            playerId={openPlayer.person.id}
+            name={openPlayer.person.fullName}
+            teamId={teamId}
+            season={season}
+            onClose={() => setOpenPlayer(null)}
+          />
         )}
     </PageShell>
   )

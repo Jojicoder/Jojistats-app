@@ -3,8 +3,9 @@ import { Link } from "react-router-dom"
 import { getAwards, getPostseason, getStandings, MLB_SEASON, type AwardWinner, type PostseasonSeries } from "../../api/mlb"
 import type { DivisionRecord } from "./types"
 import { useResetOnChange } from "../../hooks/useResetOnChange"
+import SeasonSelect from "./SeasonSelect"
+import { teamPath } from "./teamPath"
 
-const FIRST_SEASON = 2015
 const ROUND_NAMES: Record<PostseasonSeries["round"], string> = {
   F: "Wild Card",
   D: "Division Series",
@@ -18,7 +19,6 @@ const logo = (id: number) => `https://www.mlbstatic.com/team-logos/${id}.svg`
 type Archive = { standings: DivisionRecord[]; series: PostseasonSeries[]; awards: AwardWinner[] }
 
 export default function ArchiveTab() {
-  const years = Array.from({ length: MLB_SEASON - FIRST_SEASON + 1 }, (_, i) => MLB_SEASON - i)
   const [season, setSeason] = useState(MLB_SEASON - 1)
   const [data, setData] = useState<Archive | null>(null)
   const [error, setError] = useState("")
@@ -45,16 +45,9 @@ export default function ArchiveTab() {
     <div className="space-y-5">
       <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
         <h2 className="text-xs font-black uppercase tracking-widest text-green-900">MLB Season Archive</h2>
-        <select
-          value={season}
-          onChange={(e) => setSeason(Number(e.target.value))}
-          className="mt-3 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-bold text-gray-700"
-          aria-label="Season"
-        >
-          {years.map((year) => (
-            <option key={year} value={year}>{year}</option>
-          ))}
-        </select>
+        <div className="mt-3">
+          <SeasonSelect season={season} onChange={setSeason} />
+        </div>
       </div>
 
       {error && <div className="rounded-2xl bg-white p-6 text-sm text-red-500 shadow-sm">{error}</div>}
@@ -69,7 +62,7 @@ export default function ArchiveTab() {
                 <img src={logo(champion.id)} alt="" className="h-10 w-10 object-contain" />
                 <div>
                   <div className="text-[10px] font-black uppercase tracking-widest text-amber-700">World Series champion</div>
-                  <div className="font-black text-gray-900">{champion.name}</div>
+                  <Link to={teamPath(champion.id, season)} className="font-black text-gray-900 hover:underline">{champion.name}</Link>
                 </div>
               </div>
             ) : (
@@ -120,9 +113,9 @@ export default function ArchiveTab() {
                               {winner && loser ? (
                                 <>
                                   <img src={logo(winner.id)} alt="" className="h-6 w-6 object-contain" />
-                                  <span className="font-bold text-gray-900">{winner.name}</span>
+                                  <Link to={teamPath(winner.id, season)} className="font-bold text-gray-900 hover:underline">{winner.name}</Link>
                                   <span className="font-mono text-xs text-gray-500">{winner.wins}-{loser.wins}</span>
-                                  <span className="text-gray-400">over {loser.name}</span>
+                                  <span className="text-gray-400">over <Link to={teamPath(loser.id, season)} className="hover:underline">{loser.name}</Link></span>
                                   {last && (
                                     <Link to={`/mlb/games/${last.gamePk}`} className="ml-auto text-xs font-semibold text-green-800 hover:underline">
                                       Final game
@@ -161,7 +154,7 @@ export default function ArchiveTab() {
                     {division.teamRecords.map((row) => (
                       <tr key={row.team.id} className="border-t border-gray-50">
                         <td className="px-4 py-2">
-                          <Link to={`/mlb/teams/${row.team.id}`} className="flex items-center gap-2 font-semibold text-gray-800 hover:underline">
+                          <Link to={teamPath(row.team.id, season)} className="flex items-center gap-2 font-semibold text-gray-800 hover:underline">
                             <img src={logo(row.team.id)} alt="" className="h-6 w-6 object-contain" />
                             {row.team.name}
                           </Link>

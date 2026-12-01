@@ -12,9 +12,12 @@ const MLB_API = "https://statsapi.mlb.com/api/v1"
 const MLB_LIVE_API = "https://statsapi.mlb.com/api/v1.1"
 
 export const MLB_SEASON = new Date().getFullYear()
+/** First season of the two-league era; the history tabs go back this far. */
+export const MLB_FIRST_SEASON = 1901
 
 type StandingsApiRecord = {
   division?: { name?: string }
+  league?: { name?: string }
   teamRecords?: DivisionRecord["teamRecords"]
 }
 
@@ -40,21 +43,15 @@ export async function getGameLiveFeed(gamePk: number): Promise<MLBGameLiveFeed> 
 
 export async function getStandings(season = MLB_SEASON): Promise<DivisionRecord[]> {
   const json = await fetchJson(
-    `${MLB_API}/standings?leagueId=103,104&season=${season}&standingsTypes=regularSeason&hydrate=division`,
+    `${MLB_API}/standings?leagueId=103,104&season=${season}&standingsTypes=regularSeason&hydrate=division,league`,
     "Standings"
   )
 
-  return ((json.records ?? []) as StandingsApiRecord[])
-    .filter(
-      (record): record is StandingsApiRecord & {
-        division: { name: string }
-        teamRecords: DivisionRecord["teamRecords"]
-      } => Boolean(record.division?.name && record.teamRecords)
-    )
-    .map((record) => ({
-      name: record.division.name,
-      teamRecords: record.teamRecords,
-    }))
+  return ((json.records ?? []) as StandingsApiRecord[]).flatMap((record) => {
+    // There were no divisions before 1969, so those tables are named after the league
+    const name = record.division?.name ?? record.league?.name
+    return name && record.teamRecords ? [{ name, teamRecords: record.teamRecords }] : []
+  })
 }
 
 export async function getAllTeams(): Promise<MLBTeam[]> {
@@ -65,9 +62,10 @@ export async function getAllTeams(): Promise<MLBTeam[]> {
   return (json.teams ?? []).filter((team: MLBTeam) => team.sport?.id === 1)
 }
 
-export async function getTeam(teamId: number): Promise<MLBTeam> {
+/** The team as it was that season: name, league and ballpark. */
+export async function getTeam(teamId: number, season = MLB_SEASON): Promise<MLBTeam> {
   const json = await fetchJson(
-    `${MLB_API}/teams/${teamId}?season=${MLB_SEASON}&hydrate=league,division,venue`,
+    `${MLB_API}/teams/${teamId}?season=${season}&hydrate=league,division,venue`,
     "Team"
   )
   const team = json.teams?.[0] as MLBTeam | undefined
@@ -75,9 +73,9 @@ export async function getTeam(teamId: number): Promise<MLBTeam> {
   return team
 }
 
-export async function getTeamStats(teamId: number): Promise<MLBTeamStats> {
+export async function getTeamStats(teamId: number, season = MLB_SEASON): Promise<MLBTeamStats> {
   const json = await fetchJson(
-    `${MLB_API}/teams/${teamId}/stats?stats=season&group=hitting,pitching&season=${MLB_SEASON}`,
+    `${MLB_API}/teams/${teamId}/stats?stats=season&group=hitting,pitching&season=${season}`,
     "Team stats"
   )
 
@@ -95,17 +93,21 @@ export async function getTeamStats(teamId: number): Promise<MLBTeamStats> {
   }
 }
 
-export async function getTeamSchedule(teamId: number): Promise<MLBGame[]> {
+export async function getTeamSchedule(teamId: number, season = MLB_SEASON): Promise<MLBGame[]> {
   const json = await fetchJson(
-    `${MLB_API}/schedule?sportId=1&teamId=${teamId}&season=${MLB_SEASON}&gameType=R&hydrate=linescore,probablePitcher,decisions,venue`,
+    `${MLB_API}/schedule?sportId=1&teamId=${teamId}&season=${season}&gameType=R&hydrate=linescore,probablePitcher,decisions,venue`,
     "Team schedule"
   )
-  return (json.dates ?? []).flatMap((date: { games?: MLBGame[] }) => date.games ?? [])
+  const games: MLBGame[] = (json.dates ?? []).flatMap((date: { games?: MLBGame[] }) => date.games ?? [])
+  // A resumed or rescheduled game can be listed under two dates
+  return [...new Map(games.map((game) => [game.gamePk, game])).values()]
 }
 
-export async function getRoster(teamId: number): Promise<RosterPlayer[]> {
+export async function getRoster(teamId: number, season = MLB_SEASON): Promise<RosterPlayer[]> {
+  // Finished seasons list everyone who was on the team during the year
+  const rosterType = season === MLB_SEASON ? "active" : "fullSeason"
   const json = await fetchJson(
-    `${MLB_API}/teams/${teamId}/roster?season=${MLB_SEASON}&rosterType=active&hydrate=person`,
+    `${MLB_API}/teams/${teamId}/roster?season=${season}&rosterType=${rosterType}&hydrate=person`,
     "Roster"
   )
   return json.roster ?? []
@@ -120,6 +122,34 @@ export async function getPlayerStats(
     "Player stats"
   )
   return json.stats?.[0]?.splits?.[0]?.stat ?? null
+}
+
+export type PlayerSeasonStats = {
+  hitting: Record<string, unknown> | null
+  pitching: Record<string, unknown> | null
+  /** True when the player also appeared for another club that season. */
+  otherTeams: boolean
+}
+
+/** A player's season for one team (traded players have one line per team). */
+export async function getPlayerSeasonStats(playerId: number, season: number, teamId: number): Promise<PlayerSeasonStats> {
+  const json = await fetchJson(
+    `${MLB_API}/people/${playerId}/stats?stats=season&season=${season}&group=hitting,pitching`,
+    "Player stats"
+  )
+  const groups = (json.stats ?? []) as {
+    group?: { displayName?: string }
+    splits?: { team?: { id: number }; stat?: Record<string, unknown> }[]
+  }[]
+  let otherTeams = false
+  const lineFor = (name: string) => {
+    const splits = groups.find((entry) => entry.group?.displayName === name)?.splits ?? []
+    if (splits.some((split) => split.team && split.team.id !== teamId)) otherTeams = true
+    return splits.find((split) => split.team?.id === teamId)?.stat ?? null
+  }
+  const hitting = lineFor("hitting")
+  const pitching = lineFor("pitching")
+  return { hitting, pitching, otherTeams }
 }
 
 export async function getPlayerGameLog(
@@ -172,6 +202,8 @@ type ApiGame = {
   officialDate: string
   gamesInSeries: number
   seriesGameNumber: number
+  /** e.g. "AL Division Series" */
+  seriesDescription?: string
   status?: { detailedState?: string; abstractGameState?: string }
   teams: {
     away: { team: { id: number; name: string }; score?: number; leagueRecord?: { wins: number } }
@@ -186,13 +218,25 @@ export async function getPostseason(season: number): Promise<PostseasonSeries[]>
     "Postseason"
   )
   const result: PostseasonSeries[] = []
-  for (const entry of (json.series ?? []) as { series: { id: string }; games: ApiGame[] }[]) {
-    const games = [...entry.games].sort((a, b) => a.seriesGameNumber - b.seriesGameNumber)
-    if (games.length === 0) continue
-    const round = entry.series.id[0] as PostseasonSeries["round"]
+  const entries = (json.series ?? []) as { series: { id: string }; games: ApiGame[] }[]
+  // For some seasons (e.g. 2003) the API mixes two matchups under one series id
+  const matchups = entries.flatMap((entry) => {
+    const byTeams = new Map<string, ApiGame[]>()
+    for (const game of entry.games) {
+      const key = [game.teams.away.team.id, game.teams.home.team.id].sort((a, b) => a - b).join("-")
+      byTeams.set(key, [...(byTeams.get(key) ?? []), game])
+    }
+    return [...byTeams].map(([key, games]) => ({
+      seriesId: entry.series.id,
+      id: byTeams.size > 1 ? `${entry.series.id}-${key}` : entry.series.id,
+      games: games.sort((a, b) => a.seriesGameNumber - b.seriesGameNumber),
+    }))
+  })
+  for (const { seriesId, id, games } of matchups) {
+    const round = seriesId[0] as PostseasonSeries["round"]
     if (!["F", "D", "L", "W"].includes(round)) continue
-    const number = Number(entry.series.id.split("_")[1])
     const first = games[0]
+    const prefix = first.seriesDescription?.slice(0, 2)
     const bestOf = first.gamesInSeries
     const latest = [...games].reverse().find((g) => g.status?.abstractGameState === "Final") ?? null
     const ids = [first.teams.away.team, first.teams.home.team]
@@ -211,9 +255,9 @@ export async function getPostseason(season: number): Promise<PostseasonSeries[]>
     const winner = teams.find((team) => team.wins >= needed)
     if (winner) winner.isWinner = true
     result.push({
-      id: entry.series.id,
+      id,
       round,
-      league: round === "W" ? null : round === "L" ? (number === 1 ? "AL" : "NL") : number <= 2 ? "AL" : "NL",
+      league: round !== "W" && (prefix === "AL" || prefix === "NL") ? prefix : null,
       bestOf,
       teams,
       winnerId: winner?.id ?? null,

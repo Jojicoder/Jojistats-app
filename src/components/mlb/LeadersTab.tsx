@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { getLeaders, MLB_SEASON, type LeaderCategory } from "../../api/mlb"
 import { useResetOnChange } from "../../hooks/useResetOnChange"
+import SeasonSelect from "./SeasonSelect"
 
 const LABELS: Record<string, string> = {
   homeRuns: "Home runs",
@@ -85,17 +86,7 @@ export default function LeadersTab() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
         <h2 className="text-xs font-black uppercase tracking-widest text-green-900">{season} MLB League Leaders</h2>
-        <div className="flex gap-2">
-          {[MLB_SEASON, MLB_SEASON - 1].map((year) => (
-            <button
-              key={year}
-              onClick={() => setSeason(year)}
-              className={`rounded-full px-3 py-1 text-xs font-bold ${year === season ? "bg-green-900 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"}`}
-            >
-              {year}
-            </button>
-          ))}
-        </div>
+        <SeasonSelect season={season} onChange={setSeason} />
       </div>
 
       {error && <div className="rounded-2xl bg-white p-6 text-sm text-red-500 shadow-sm">{error}</div>}

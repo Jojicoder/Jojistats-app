@@ -48,6 +48,7 @@ export type MLBTeam = {
   abbreviation: string
   teamName?: string
   locationName?: string
+  firstYearOfPlay?: string
   sport?: { id: number }
   league?: { id: number; name: string }
   division?: { id: number; name: string }
