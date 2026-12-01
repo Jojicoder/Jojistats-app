@@ -12,17 +12,13 @@ import TodayGamesTab from "../components/jbl/TodayGamesTab"
 import TeamIdentityTab from "../components/jbl/TeamIdentityTab"
 import { jblThemeStyle } from "../components/jbl/teamTheme"
 import { getJblData, type JblTeam } from "../api/jbl"
-
-type JblView = "team" | "today" | "news" | "standings" | "playoffs" | "draft" | "archive" | "leaders" | "players" | "identity"
+import { JBL_TABS, leagueTabs, parseView, type JblView } from "../config/leagueTabs"
 
 export default function JBLPage() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const requestedView = searchParams.get("view")
-  const initialView: JblView =
-    requestedView === "today" || requestedView === "news" || requestedView === "standings" || requestedView === "playoffs" || requestedView === "leaders" || requestedView === "draft" || requestedView === "archive" || requestedView === "players" || requestedView === "identity"
-      ? requestedView
-      : "team"
+  const initialView = parseView(JBL_TABS, requestedView)
   const initialTeamName = searchParams.get("team") ?? ""
   const [activeView, setActiveView] = useState<JblView>(initialView)
   const [jblTeams, setJblTeams] = useState<JblTeam[]>([])
@@ -84,19 +80,7 @@ export default function JBLPage() {
       }}
       activeView={activeView}
       onChangeView={handleChangeView}
-      tabs={[
-        { label: "Team Overview", view: "team" },
-        { label: "Players", view: "players" },
-        { label: "Today's Games", view: "today" },
-        { label: "News", view: "news" },
-        { label: "Standings", view: "standings" },
-        { label: "Leaders", view: "leaders" },
-        { label: "Playoffs", view: "playoffs" },
-        { label: "Draft", view: "draft" },
-        { label: "Archive", view: "archive" },
-        { label: "Team Identity", view: "identity" },
-        { label: "Back to Your Stats", href: "/stats" },
-      ]}
+      tabs={leagueTabs(JBL_TABS)}
     >
       {activeView === "team" && (
         <div className="rounded-2xl bg-white p-8 text-center shadow-sm">

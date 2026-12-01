@@ -7,6 +7,7 @@ import { filterRevealedGames } from "../components/jbl/gameReveal"
 import { jblThemeStyle, teamBadge, teamColors } from "../components/jbl/teamTheme"
 import { getStatColor } from "../components/mlb/playerStats"
 import type { GameData, SimBatter, SimPitcher } from "../components/jbl/types"
+import { JBL_TABS, leagueTabs } from "../config/leagueTabs"
 
 type StatColor = ReturnType<typeof getStatColor>
 
@@ -138,14 +139,9 @@ export default function JBLTeamPage() {
       }}
       activeView="team"
       onChangeView={() => {}}
-      tabs={[
-        { label: "Team Overview", view: "team" },
-        { label: "Players", href: `/jbl?team=${encodeURIComponent(team?.name ?? "")}&view=players` },
-        { label: "Today's Games", href: `/jbl?team=${encodeURIComponent(team?.name ?? "")}&view=today` },
-        { label: "Standings", href: `/jbl?team=${encodeURIComponent(team?.name ?? "")}&view=standings` },
-        { label: "Team Identity", href: `/jbl?team=${encodeURIComponent(team?.name ?? "")}&view=identity` },
-        { label: "Back to Your Stats", href: "/stats" },
-      ]}
+      tabs={leagueTabs(JBL_TABS, (view) =>
+        view === "team" ? undefined : `/jbl?team=${encodeURIComponent(team?.name ?? "")}&view=${view}`
+      )}
     >
       {loading && (
         <div className="rounded-2xl bg-white p-6 text-sm text-gray-500 shadow-sm">

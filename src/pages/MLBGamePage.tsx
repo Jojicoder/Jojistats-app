@@ -5,6 +5,7 @@ import MLBGameDetails from "../components/mlb/MLBGameDetails"
 import { getAllTeams } from "../api/mlb"
 import { applyGlobalMLBTheme, clearGlobalMLBTheme, getTeamThemeStyle } from "../components/mlb/teamTheme"
 import type { MLBTeam } from "../components/mlb/types"
+import { leagueTabs, MLB_TABS } from "../config/leagueTabs"
 
 export default function MLBGamePage() {
   const { gamePk: gamePkParam } = useParams()
@@ -49,13 +50,10 @@ export default function MLBGamePage() {
       }}
       activeView="today"
       onChangeView={() => {}}
-      tabs={[
-          { label: "Team Overview", href: selectedTeamId ? `/mlb/teams/${selectedTeamId}` : "/mlb?view=players" },
-          { label: "Players", href: `/mlb?${teamQuery}view=players` },
-          { label: "Today's Games", href: todayHref },
-          { label: "Standings", href: `/mlb?${teamQuery}view=standings` },
-          { label: "Back to Your Stats", href: "/stats" },
-      ]}
+      tabs={leagueTabs(MLB_TABS, (view) => {
+        if (view === "team") return selectedTeamId ? `/mlb/teams/${selectedTeamId}` : "/mlb?view=players"
+        return view === "today" ? todayHref : `/mlb?${teamQuery}view=${view}`
+      })}
     >
         {Number.isInteger(gamePk) && gamePk > 0 ? (
           <MLBGameDetails

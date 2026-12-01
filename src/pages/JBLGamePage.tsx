@@ -6,6 +6,7 @@ import { getJblData, getJblGameById, jblTeamSlug, type JblTeam } from "../api/jb
 import { jblThemeStyle } from "../components/jbl/teamTheme"
 import { normalizeGame } from "../components/jbl/stats"
 import type { GameData } from "../components/jbl/types"
+import { JBL_TABS, leagueTabs } from "../config/leagueTabs"
 
 export default function JBLGamePage() {
   const { gameId } = useParams()
@@ -75,13 +76,10 @@ export default function JBLGamePage() {
       }}
       activeView="today"
       onChangeView={() => {}}
-      tabs={[
-        { label: "Team Overview", href: teamOverviewHref },
-        { label: "Players", href: `/jbl?${teamQuery}view=players` },
-        { label: "Today's Games", href: todayHref },
-        { label: "Standings", href: `/jbl?${teamQuery}view=standings` },
-        { label: "Back to Your Stats", href: "/stats" },
-      ]}
+      tabs={leagueTabs(JBL_TABS, (view) => {
+        if (view === "team") return teamOverviewHref
+        return view === "today" ? todayHref : `/jbl?${teamQuery}view=${view}`
+      })}
     >
       {loading && <div className="p-4 text-sm text-gray-500">Loading game data...</div>}
       {!loading && error && (

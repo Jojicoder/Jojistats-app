@@ -26,12 +26,11 @@ selected team:
   Not merged into `MLBPage.tsx`'s view-switch; it's its own route so a team's
   overview has a clean, bookmarkable, team-scoped URL instead of
   `/mlb?view=team&teamId=N`.
-- Both pages wrap their content in the same `<PageShell>` (header team
-  picker + a `tabs` array: Team Overview / Players / Today's Games /
-  Standings / Back to Your Stats). Selecting "Team Overview" from the tabs
-  always navigates to `/mlb/teams/:id` (via `navigate()`), not a view-switch;
-  the other three tabs are `{ label, view }` entries that just flip
-  `activeView` and rewrite `?view=`.
+- Both pages wrap their content in the same `<PageShell>`. The tab list for
+  every MLB and JBL page (league, team and game) comes from
+  `src/config/leagueTabs.ts`; add new tabs there only. On `/mlb`, tabs flip
+  `activeView` and rewrite `?view=` (Team Overview navigates to
+  `/mlb/teams/:id`). On team and game pages they are links back to `/mlb`.
 - Team selection lives in the header dropdown (`headerProps.onChangeTeam`),
   shared across every view — changing team while on Players/Standings/Today's
   Games re-filters in place; changing team while on Team Overview navigates to

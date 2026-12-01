@@ -17,6 +17,7 @@ import type {
 } from "../components/mlb/types"
 import { getStatColor } from "../components/mlb/playerStats"
 import { applyGlobalMLBTheme, clearGlobalMLBTheme, getTeamThemeStyle } from "../components/mlb/teamTheme"
+import { leagueTabs, MLB_TABS } from "../config/leagueTabs"
 
 const POSITION_ORDER: Record<string, number> = {
   SP: 0, RP: 1, CL: 2, P: 3,
@@ -121,13 +122,9 @@ export default function MLBTeamPage() {
       }}
       activeView="team"
       onChangeView={() => {}}
-      tabs={[
-          { label: "Team Overview", view: "team" },
-          { label: "Players", href: `/mlb?teamId=${teamId}&view=players` },
-          { label: "Today's Games", href: `/mlb?teamId=${teamId}&view=today` },
-          { label: "Standings", href: `/mlb?teamId=${teamId}&view=standings` },
-          { label: "Back to Your Stats", href: "/stats" },
-      ]}
+      tabs={leagueTabs(MLB_TABS, (view) =>
+        view === "team" ? undefined : `/mlb?teamId=${teamId}&view=${view}`
+      )}
     >
         {loading && (
           <div className="rounded-2xl bg-white p-6 text-sm text-gray-500 shadow-sm">

@@ -9,22 +9,18 @@ import PlayoffsTab from "../components/mlb/PlayoffsTab"
 import StandingsTab from "../components/mlb/StandingsTab"
 import TodayGamesTab from "../components/mlb/TodayGamesTab"
 import { getAllTeams } from "../api/mlb"
+import { leagueTabs, MLB_TABS, parseView, type MlbView } from "../config/leagueTabs"
 import type { MLBTeam } from "../components/mlb/types"
 import { applyGlobalMLBTheme, clearGlobalMLBTheme, getTeamThemeStyle } from "../components/mlb/teamTheme"
-
-type MLBView = "team" | "today" | "standings" | "playoffs" | "archive" | "leaders" | "news" | "players"
 
 export default function MLBPage() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const requestedView = searchParams.get("view")
-  const initialView: MLBView =
-    requestedView === "today" || requestedView === "standings" || requestedView === "leaders" || requestedView === "news" || requestedView === "playoffs" || requestedView === "archive" || requestedView === "players"
-      ? requestedView
-      : "team"
+  const initialView = parseView(MLB_TABS, requestedView)
   const initialTeamId = Number(searchParams.get("teamId"))
   const initialPlayerId = Number(searchParams.get("playerId"))
-  const [activeView, setActiveView] = useState<MLBView>(initialView)
+  const [activeView, setActiveView] = useState<MlbView>(initialView)
   const [mlbTeams, setMlbTeams] = useState<MLBTeam[]>([])
   const [selectedTeamId, setSelectedTeamId] = useState<number | null>(
     Number.isInteger(initialTeamId) && initialTeamId > 0 ? initialTeamId : null
@@ -62,7 +58,7 @@ export default function MLBPage() {
   }
 
   const handleChangeView = (view: string) => {
-    const nextView = view as MLBView
+    const nextView = view as MlbView
     if (nextView === "team") {
       if (selectedTeamId) {
         navigate(`/mlb/teams/${selectedTeamId}`)
@@ -92,17 +88,7 @@ export default function MLBPage() {
       }}
       activeView={activeView}
       onChangeView={handleChangeView}
-      tabs={[
-          { label: "Team Overview", view: "team" },
-          { label: "Players", view: "players" },
-          { label: "Today's Games", view: "today" },
-          { label: "News", view: "news" },
-          { label: "Standings", view: "standings" },
-          { label: "Leaders", view: "leaders" },
-          { label: "Playoffs", view: "playoffs" },
-          { label: "Archive", view: "archive" },
-          { label: "Back to Your Stats", href: "/stats" },
-      ]}
+      tabs={leagueTabs(MLB_TABS)}
     >
         {activeView === "team" && (
           <div className="rounded-2xl bg-white p-8 text-center shadow-sm">
