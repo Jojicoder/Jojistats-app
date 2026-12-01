@@ -2,7 +2,7 @@ import { ALL_TEAMS, DIVISIONS, DIVISION_NAMES } from "../sim/jblSeason"
 import type { JblGameJson, JblSeasonJson } from "../sim/jblJsonTypes"
 
 /** Newest first. A season is used once its first game has been played; the oldest is the fallback. */
-const SEASON_CANDIDATES = [2027, 2026]
+export const JBL_SEASONS = [2027, 2026]
 const seasonRootOf = (season: number) => `/jbl/seasons/${season}`
 
 let activeSeasonPromise: Promise<number> | null = null
@@ -10,7 +10,7 @@ let activeSeasonPromise: Promise<number> | null = null
 /** The season the app shows: the newest one that already has a finished game. */
 export function getJblSeason(): Promise<number> {
   activeSeasonPromise ??= (async () => {
-    for (const season of SEASON_CANDIDATES.slice(0, -1)) {
+    for (const season of JBL_SEASONS.slice(0, -1)) {
       try {
         const response = await fetch(`${seasonRootOf(season)}/season.json`)
         if (!response.ok) continue
@@ -22,13 +22,14 @@ export function getJblSeason(): Promise<number> {
         // fall through to the next candidate
       }
     }
-    return SEASON_CANDIDATES[SEASON_CANDIDATES.length - 1]
+    return JBL_SEASONS[JBL_SEASONS.length - 1]
   })()
   return activeSeasonPromise
 }
 
-async function seasonRoot(): Promise<string> {
-  return seasonRootOf(await getJblSeason())
+/** Data folder of a season; the current one when none is given. */
+async function seasonRoot(season?: number): Promise<string> {
+  return seasonRootOf(season ?? (await getJblSeason()))
 }
 
 export type JblTeam = {
@@ -115,6 +116,8 @@ function slug(name: string) {
 }
 
 export const jblTeamSlug = slug
+/** Division a team plays in. */
+export const jblTeamDivision = leagueForTeam
 
 function teamAbbr(name: string) {
   return name.split(" ").slice(-1)[0].slice(0, 3).toUpperCase()
@@ -196,8 +199,8 @@ function buildStandings(teams: JblTeam[]): JblStandingLeague[] {
 async function loadGameDetails(
   schedule: JblScheduleGame[],
   gameFiles: string[],
+  root: string,
 ): Promise<JblGameJson[]> {
-  const root = await seasonRoot()
   const availableFiles = new Set(gameFiles)
   const detailFiles = schedule
     .map((game) => game.gameFile.replace(/^games\//, ""))
@@ -210,27 +213,34 @@ async function loadGameDetails(
   )
 }
 
-export async function getJblVisibleGames(asOfDate = todayKey()): Promise<JblGameJson[]> {
-  const root = await seasonRoot()
+export async function getJblVisibleGames(asOfDate = todayKey(), year?: number): Promise<JblGameJson[]> {
+  const root = await seasonRoot(year)
   const season = await fetchJson<JblSeasonJson>(`${root}/season.json`, "JBL season")
   const gameFiles = await fetchJson<string[]>(`${root}/games/index.json`, "JBL game index")
 
   return loadGameDetails(
     season.schedule.filter((game) => game.date <= asOfDate && Boolean(game.finalScore)),
     gameFiles,
+    root,
   )
 }
 
-export async function getJblScheduleForDate(date: string): Promise<JblScheduleGame[]> {
-  const root = await seasonRoot()
+export async function getJblScheduleForDate(date: string, year?: number): Promise<JblScheduleGame[]> {
+  const root = await seasonRoot(year)
   const season = await fetchJson<JblSeasonJson>(`${root}/season.json`, "JBL season")
   return season.schedule.filter((game) => game.date === date)
+}
+
+export function jblGameSeason(gameId: string) {
+  const year = Number(gameId.slice(0, 4))
+  return JBL_SEASONS.includes(year) ? year : undefined
 }
 
 export async function getJblGameById(
   gameId: string,
 ): Promise<{ game: JblGameJson; schedule: JblScheduleGame } | null> {
-  const root = await seasonRoot()
+  // Game ids start with their season, e.g. 2026-001
+  const root = await seasonRoot(jblGameSeason(gameId))
   const season = await fetchJson<JblSeasonJson>(`${root}/season.json`, "JBL season")
   let schedule: JblScheduleGame | undefined = season.schedule.find((candidate) => candidate.gameId === gameId)
   if (!schedule) {
@@ -297,14 +307,22 @@ export async function getJblStats(season?: number): Promise<JblSeasonStats | nul
   return (await fetchJsonOrNull(`${seasonRootOf(year)}/stats.json`)) as JblSeasonStats | null
 }
 
-/** Seasons that have at least one finished game, newest first (the archive's season picker). */
-export async function getJblArchiveSeasons(): Promise<number[]> {
-  const found: number[] = []
-  for (const season of SEASON_CANDIDATES) {
-    const data = (await fetchJsonOrNull(`${seasonRootOf(season)}/season.json`)) as JblSeasonJson | null
-    if (data?.schedule?.some((game) => Boolean(game.finalScore))) found.push(season)
+export type JblSeasonOverview = {
+  /** The schedule is available. */
+  published: boolean
+  /** At least one game has a result. */
+  played: boolean
+  openingDay: string | null
+}
+
+export async function getJblSeasonOverview(season: number): Promise<JblSeasonOverview> {
+  const data = (await fetchJsonOrNull(`${seasonRootOf(season)}/season.json`)) as JblSeasonJson | null
+  const dates = (data?.schedule ?? []).map((game) => game.date).sort()
+  return {
+    published: dates.length > 0,
+    played: data?.schedule?.some((game) => Boolean(game.finalScore)) ?? false,
+    openingDay: dates[0] ?? null,
   }
-  return found
 }
 
 /** Final (or current) standings and postseason of any published season. */
@@ -325,15 +343,15 @@ export async function getJblSeasonArchive(season: number): Promise<JblSeasonArch
 /** Engine-published draft files for one season (draft/draft.json etc.). */
 export type JblDraftFiles = { season: number; draft: unknown; prospects: unknown; changes: unknown; progression: unknown | null }
 
-/** Newest season that has a draft published (the draft exists before the first game is played). */
-export async function getJblDraft(): Promise<JblDraftFiles | null> {
+/** The draft of one season, or the newest published one (a draft exists before its first game). */
+export async function getJblDraft(year?: number): Promise<JblDraftFiles | null> {
   const getJson = async (url: string) => {
     const response = await fetch(url)
     if (!response.ok) return null
     if (!(response.headers.get("content-type") ?? "").includes("json")) return null
     return response.json() as Promise<unknown>
   }
-  for (const season of SEASON_CANDIDATES) {
+  for (const season of year ? [year] : JBL_SEASONS) {
     try {
       const root = seasonRootOf(season)
       const [draft, prospects, changes, progression] = await Promise.all([
@@ -351,8 +369,8 @@ export async function getJblDraft(): Promise<JblDraftFiles | null> {
 }
 
 /** Engine-published postseason (null until playoffs.json exists for the season). */
-export async function getJblPlayoffs(): Promise<unknown | null> {
-  const root = await seasonRoot()
+export async function getJblPlayoffs(year?: number): Promise<unknown | null> {
+  const root = await seasonRoot(year)
   try {
     const response = await fetch(`${root}/playoffs.json`)
     if (!response.ok) return null
@@ -364,15 +382,15 @@ export async function getJblPlayoffs(): Promise<unknown | null> {
   }
 }
 
-export async function getJblData(asOfDate = todayKey()): Promise<JblData> {
-  const root = await seasonRoot()
+export async function getJblData(asOfDate = todayKey(), year?: number): Promise<JblData> {
+  const root = await seasonRoot(year)
   const season = await fetchJson<JblSeasonJson>(`${root}/season.json`, "JBL season")
   const gameFiles = await fetchJson<string[]>(`${root}/games/index.json`, "JBL game index")
   const visibleSchedule = season.schedule
     .filter((game) => game.date <= asOfDate)
     .filter((game) => Boolean(game.finalScore))
   const todaySchedule = visibleSchedule.filter((game) => game.date === asOfDate)
-  const games = await loadGameDetails(todaySchedule, gameFiles)
+  const games = await loadGameDetails(todaySchedule, gameFiles, root)
   const teams = hydrateTeams(season, visibleSchedule)
 
   return {

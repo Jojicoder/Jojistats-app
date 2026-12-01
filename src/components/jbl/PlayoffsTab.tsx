@@ -3,6 +3,7 @@ import { Link } from "react-router-dom"
 import { getJblData, getJblPlayoffs, type JblStandingLeague } from "../../api/jbl"
 import { buildBracket, seedPlayoffTeams, seedsFromPlayoffs, type BracketSeries, type BracketSlot, type PlayoffsJson } from "./playoffs"
 import { teamBadge, teamColors } from "./teamTheme"
+import { useKeepJblSeason } from "../../hooks/useKeepJblSeason"
 
 function SlotRow({
   slot,
@@ -15,6 +16,7 @@ function SlotRow({
   isWinner: boolean
   isLoser: boolean
 }) {
+  const keepSeason = useKeepJblSeason()
   if (slot.kind === "tbd") {
     return (
       <div className="flex items-center gap-3 px-3 py-2.5 text-sm text-gray-300">
@@ -31,7 +33,7 @@ function SlotRow({
       <span className="w-5 text-center font-mono text-xs font-bold text-gray-400">{slot.seed}</span>
       {teamBadge(slot.team.name, "md")}
       <Link
-        to={`/jbl/teams/${slot.team.id}`}
+        to={keepSeason(`/jbl/teams/${slot.team.id}`)}
         className="min-w-0 flex-1 truncate text-sm font-bold hover:underline"
         style={{ color: c.primary }}
       >
@@ -43,6 +45,7 @@ function SlotRow({
 }
 
 function SeriesCard({ series }: { series: BracketSeries }) {
+  const keepSeason = useKeepJblSeason()
   const played = series.wins.top + series.wins.bottom > 0 || series.winner !== null
   return (
     <div className="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-black/5">
@@ -68,7 +71,7 @@ function SeriesCard({ series }: { series: BracketSeries }) {
           {series.games.map((gameId, index) => (
             <Link
               key={gameId}
-              to={`/jbl/games/${gameId}`}
+              to={keepSeason(`/jbl/games/${gameId}`)}
               className="rounded bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-600 hover:bg-gray-200"
             >
               G{index + 1}
@@ -80,14 +83,14 @@ function SeriesCard({ series }: { series: BracketSeries }) {
   )
 }
 
-export default function PlayoffsTab() {
+export default function PlayoffsTab({ season }: { season: number }) {
   const [standings, setStandings] = useState<JblStandingLeague[] | null>(null)
   const [playoffs, setPlayoffs] = useState<PlayoffsJson | null>(null)
   const [error, setError] = useState("")
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([getJblData(), getJblPlayoffs() as Promise<PlayoffsJson | null>])
+    Promise.all([getJblData(undefined, season), getJblPlayoffs(season) as Promise<PlayoffsJson | null>])
       .then(([data, results]) => {
         if (cancelled) return
         setStandings(data.standings)
@@ -99,7 +102,7 @@ export default function PlayoffsTab() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [season])
 
   const bracket = useMemo(() => {
     if (!standings) return null

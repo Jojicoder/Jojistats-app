@@ -2,7 +2,10 @@ import { useEffect, useState } from "react"
 import { useNavigate, useParams, useSearchParams } from "react-router-dom"
 import PageShell from "../components/layout/PageShell"
 import GameDetails from "../components/jbl/GameDetails"
-import { getJblData, getJblGameById, jblTeamSlug, type JblTeam } from "../api/jbl"
+import { getJblGameById, JBL_SEASONS, jblGameSeason, jblTeamSlug } from "../api/jbl"
+import SeasonPicker from "../components/layout/SeasonPicker"
+import { useJblSeason } from "../hooks/useJblSeason"
+import { ALL_TEAMS } from "../sim/jblSeason"
 import { jblThemeStyle } from "../components/jbl/teamTheme"
 import { normalizeGame } from "../components/jbl/stats"
 import type { GameData } from "../components/jbl/types"
@@ -15,16 +18,13 @@ export default function JBLGamePage() {
   const selectedTeamName = searchParams.get("team") ?? ""
   const selectedDate = searchParams.get("date")
 
-  const [teams, setTeams] = useState<JblTeam[]>([])
+  const { season: chosenSeason, current } = useJblSeason()
+  // A game belongs to the season in its id, whatever the URL says
+  const season = (gameId && jblGameSeason(gameId)) || chosenSeason
+  const seasonQuery = season !== null && season !== current ? `&season=${season}` : ""
   const [game, setGame] = useState<GameData | null>(null)
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    getJblData()
-      .then((data) => setTeams([...data.teams].sort((a, b) => a.name.localeCompare(b.name))))
-      .catch(() => {})
-  }, [])
 
   useEffect(() => {
     if (!gameId) return
@@ -68,17 +68,28 @@ export default function JBLGamePage() {
       contentClassName="mx-auto w-full max-w-screen-2xl flex-1 px-3 pb-3 pt-2 sm:px-4 sm:pb-4 sm:pt-2"
       headerProps={{
         teamName: selectedTeamName,
-        teams: teams.map((team) => team.name),
+        teams: [...ALL_TEAMS].sort((a, b) => a.localeCompare(b)),
+        seasonControl: season !== null && current !== null && (
+          <SeasonPicker
+            season={season}
+            seasons={JBL_SEASONS}
+            current={current}
+            onChange={(next) => navigate(`/jbl?${teamQuery}view=today${next === current ? "" : `&season=${next}`}`)}
+          />
+        ),
         onChangeTeam: (name) => {
-          navigate(`/jbl?team=${encodeURIComponent(name)}&view=today`)
+          navigate(`/jbl?team=${encodeURIComponent(name)}&view=today${seasonQuery}`)
         },
         placeholder: "Select a JBL team...",
       }}
       activeView="today"
       onChangeView={() => {}}
       tabs={leagueTabs(JBL_TABS, (view) => {
-        if (view === "team") return teamOverviewHref
-        return view === "today" ? todayHref : `/jbl?${teamQuery}view=${view}`
+        // The team page path has no query of its own, the other links do
+        if (view === "team") {
+          return selectedTeamName ? `${teamOverviewHref}${seasonQuery.replace("&", "?")}` : `${teamOverviewHref}${seasonQuery}`
+        }
+        return `${view === "today" ? todayHref : `/jbl?${teamQuery}view=${view}`}${seasonQuery}`
       })}
     >
       {loading && <div className="p-4 text-sm text-gray-500">Loading game data...</div>}

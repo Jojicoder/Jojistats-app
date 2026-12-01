@@ -472,8 +472,10 @@ function TeamRosterExplorer({
 
 export default function PlayersTab({
   selectedTeamName,
+  season,
 }: {
   selectedTeamName?: string
+  season: number
 }) {
   const [mode, setMode] = useState<SimPlayerMode>("batting")
   const [batters, setBatters] = useState<SimBatter[]>([])
@@ -487,8 +489,8 @@ export default function PlayersTab({
 
     async function load() {
       try {
-        const { visibleThrough } = await getJblData()
-        const games = filterRevealedGames(await getJblVisibleGames(visibleThrough))
+        const { visibleThrough } = await getJblData(undefined, season)
+        const games = filterRevealedGames(await getJblVisibleGames(visibleThrough, season))
         if (cancelled) return
         setBatters(battingFromGames(games))
         setPitchers(pitchingFromGames(games))
@@ -504,7 +506,7 @@ export default function PlayersTab({
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [season])
 
   const filteredBatters = selectedTeamName ? batters.filter((p) => p.team === selectedTeamName) : batters
   const filteredPitchers = selectedTeamName ? pitchers.filter((p) => p.team === selectedTeamName) : pitchers

@@ -2,6 +2,7 @@ import { Link } from "react-router-dom"
 import { jblTeamSlug } from "../../api/jbl"
 import { teamBadge } from "./teamTheme"
 import type { GameEvent } from "./types"
+import { useKeepJblSeason } from "../../hooks/useKeepJblSeason"
 
 function countHitsAndErrors(events: GameEvent[]) {
   let awayHits = 0
@@ -56,6 +57,7 @@ export default function JBLScoreboard({
   selectedIsTop: boolean | null
   onSelectHalfInning: (inning: number, isTop: boolean) => void
 }) {
+  const keepSeason = useKeepJblSeason()
   const inningCount = Math.max(lineScore.away.length, lineScore.home.length, 9)
   const inningNumbers = Array.from({ length: inningCount }, (_, i) => i + 1)
   const { awayHits, homeHits, awayErrors, homeErrors } = countHitsAndErrors(events)
@@ -91,7 +93,7 @@ export default function JBLScoreboard({
             <tr key={row.side} className={`font-bold text-gray-800 ${rowIndex === 0 ? "" : "border-t border-gray-200"}`}>
               <td className="px-3 py-3 text-left">
                 <Link
-                  to={`/jbl/teams/${jblTeamSlug(row.name)}`}
+                  to={keepSeason(`/jbl/teams/${jblTeamSlug(row.name)}`)}
                   className="flex items-center gap-2 rounded-lg transition hover:opacity-75"
                 >
                   {teamBadge(row.name)}

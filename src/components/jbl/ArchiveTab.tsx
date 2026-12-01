@@ -1,16 +1,17 @@
 import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
-import { getJblArchiveSeasons, getJblSeasonArchive, getJblStats, jblTeamSlug, type JblSeasonArchive, type JblSeasonStats, type JblTeam } from "../../api/jbl"
+import { getJblSeasonArchive, getJblStats, jblTeamSlug, type JblSeasonArchive, type JblSeasonStats, type JblTeam } from "../../api/jbl"
 import { leaderBoards } from "./leaderBoards"
 import type { PlayoffsJson } from "./playoffs"
 import { teamBadge, teamColors } from "./teamTheme"
-import { useResetOnChange } from "../../hooks/useResetOnChange"
+import { useKeepJblSeason } from "../../hooks/useKeepJblSeason"
 
 const ROUND_ORDER = ["Wild Card Series", "Division Series", "Championship Series"]
 
 function TeamLink({ name, size = "md" }: { name: string; size?: "md" | "lg" | "xl" }) {
+  const keepSeason = useKeepJblSeason()
   return (
-    <Link to={`/jbl/teams/${jblTeamSlug(name)}`} className="flex items-center gap-2 hover:underline">
+    <Link to={keepSeason(`/jbl/teams/${jblTeamSlug(name)}`)} className="flex items-center gap-2 hover:underline">
       {teamBadge(name, size)}
       <span className="font-bold" style={{ color: teamColors(name).primary }}>{name}</span>
     </Link>
@@ -27,28 +28,11 @@ function Highlight({ label, team, value }: { label: string; team: JblTeam; value
   )
 }
 
-export default function ArchiveTab() {
-  const [seasons, setSeasons] = useState<number[] | null>(null)
-  const [season, setSeason] = useState<number | null>(null)
+export default function ArchiveTab({ season }: { season: number }) {
   const [archive, setArchive] = useState<JblSeasonArchive | null>(null)
   const [stats, setStats] = useState<JblSeasonStats | null>(null)
 
   useEffect(() => {
-    getJblArchiveSeasons()
-      .then((list) => {
-        setSeasons(list)
-        setSeason(list[0] ?? null)
-      })
-      .catch(() => setSeasons([]))
-  }, [])
-
-  useResetOnChange([season], () => {
-    setArchive(null)
-    setStats(null)
-  })
-
-  useEffect(() => {
-    if (season === null) return
     let cancelled = false
     getJblStats(season).then((result) => !cancelled && setStats(result)).catch(() => {})
     getJblSeasonArchive(season).then((result) => !cancelled && setArchive(result)).catch(() => {})
@@ -60,11 +44,6 @@ export default function ArchiveTab() {
   const teams = useMemo(() => archive?.standings.flatMap((d) => d.teams).filter((t) => t.hasStats) ?? [], [archive])
   const playoffs = archive?.playoffs as PlayoffsJson | null
 
-  if (seasons === null) return <div className="p-4 text-sm text-gray-500">Loading...</div>
-  if (seasons.length === 0) {
-    return <div className="rounded-2xl bg-white p-6 text-sm text-gray-500 shadow-sm">No seasons have been played yet.</div>
-  }
-
   const complete = archive ? archive.playedGames >= archive.totalGames : false
   const best = (pick: (t: JblTeam) => number, dir: 1 | -1) =>
     [...teams].sort((a, b) => dir * (pick(b) - pick(a)))[0]
@@ -74,21 +53,6 @@ export default function ArchiveTab() {
 
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
-        <h2 className="text-xs font-black uppercase tracking-widest text-green-900">Season Archive</h2>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {seasons.map((year) => (
-            <button
-              key={year}
-              onClick={() => setSeason(year)}
-              className={`rounded-full px-4 py-1.5 text-sm font-bold ${year === season ? "bg-green-900 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"}`}
-            >
-              {year}
-            </button>
-          ))}
-        </div>
-      </div>
-
       {!archive ? (
         <div className="p-4 text-sm text-gray-500">Loading...</div>
       ) : (

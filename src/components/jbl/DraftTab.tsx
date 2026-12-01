@@ -3,6 +3,7 @@ import { Link } from "react-router-dom"
 import { getJblDraft, jblTeamSlug } from "../../api/jbl"
 import { teamBadge, teamColors } from "./teamTheme"
 import { useResetOnChange } from "../../hooks/useResetOnChange"
+import { useKeepJblSeason } from "../../hooks/useKeepJblSeason"
 
 type Pick = { round: number; pickInRound: number; overall: number; team: string; prospectId: number }
 type Prospect = {
@@ -58,11 +59,12 @@ function Overall({ value }: { value: number }) {
 }
 
 function PickRow({ pick, prospect, promoted }: { pick: Pick; prospect?: Prospect; promoted: boolean }) {
+  const keepSeason = useKeepJblSeason()
   return (
     <tr className="border-t border-gray-100">
       <td className="px-3 py-2 text-xs font-bold tabular-nums text-gray-400">{pick.overall}</td>
       <td className="px-3 py-2">
-        <Link to={`/jbl/teams/${jblTeamSlug(pick.team)}`} className="flex items-center gap-2 text-sm font-semibold text-gray-800 hover:underline">
+        <Link to={keepSeason(`/jbl/teams/${jblTeamSlug(pick.team)}`)} className="flex items-center gap-2 text-sm font-semibold text-gray-800 hover:underline">
           {teamBadge(pick.team, "md")}
           <span className="hidden sm:inline">{pick.team}</span>
         </Link>
@@ -84,7 +86,14 @@ function PickRow({ pick, prospect, promoted }: { pick: Pick; prospect?: Prospect
   )
 }
 
-export default function DraftTab({ selectedTeamName }: { selectedTeamName?: string }) {
+export default function DraftTab({
+  selectedTeamName,
+  season,
+}: {
+  selectedTeamName?: string
+  /** Leave out for the newest draft. */
+  season?: number
+}) {
   const [data, setData] = useState<DraftData | null>(null)
   const [loading, setLoading] = useState(true)
   const [teamFilter, setTeamFilter] = useState(selectedTeamName ?? "")
@@ -92,7 +101,7 @@ export default function DraftTab({ selectedTeamName }: { selectedTeamName?: stri
 
   useEffect(() => {
     let cancelled = false
-    getJblDraft()
+    getJblDraft(season)
       .then((files) => {
         if (cancelled || !files) return
         const draft = files.draft as { season: number; seed: number; rounds: number; picks: Pick[] }
@@ -113,7 +122,7 @@ export default function DraftTab({ selectedTeamName }: { selectedTeamName?: stri
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [season])
 
   useResetOnChange([selectedTeamName], () => setTeamFilter(selectedTeamName ?? ""))
 
@@ -128,7 +137,9 @@ export default function DraftTab({ selectedTeamName }: { selectedTeamName?: stri
     return (
       <div className="rounded-2xl bg-white p-8 text-center shadow-sm">
         <p className="text-sm font-bold text-gray-700">No draft yet</p>
-        <p className="mt-1 text-sm text-gray-500">The draft results appear here once the next season's draft has been run.</p>
+        <p className="mt-1 text-sm text-gray-500">
+          {season ? `There is no published draft for ${season}.` : "The draft results appear here once the next season's draft has been run."}
+        </p>
       </div>
     )
   }

@@ -6,6 +6,7 @@ import { fmtAvg } from "./stats"
 import { teamBadge, teamColors } from "./teamTheme"
 import type { SimTeam } from "./types"
 import { compareRecord } from "./playoffs"
+import { useKeepJblSeason } from "../../hooks/useKeepJblSeason"
 
 function sortStandingsTeams(teams: SimTeam[]) {
   const leagueOrder = new Map(ALL_TEAMS.map((team, index) => [team, index]))
@@ -26,6 +27,7 @@ function StandingsCard({
   teams: SimTeam[]
   selectedTeamId?: string
 }) {
+  const keepSeason = useKeepJblSeason()
   const sorted = sortStandingsTeams(teams)
   const leader = sorted.find((team) => team.hasStats)
 
@@ -64,7 +66,7 @@ function StandingsCard({
                   <div className="flex min-w-0 items-center gap-3">
                     {teamBadge(team.name, "xl")}
                     <Link
-                      to={`/jbl/teams/${team.id}`}
+                      to={keepSeason(`/jbl/teams/${team.id}`)}
                       className="truncate font-bold hover:underline"
                       style={{ color: c.primary }}
                     >
@@ -108,6 +110,7 @@ function wildCardRace(standings: JblStandingLeague[]) {
 }
 
 function WildCardCard({ standings, selectedTeamId }: { standings: JblStandingLeague[]; selectedTeamId?: string }) {
+  const keepSeason = useKeepJblSeason()
   const race = wildCardRace(standings)
   return (
     <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 lg:max-w-2xl">
@@ -141,7 +144,7 @@ function WildCardCard({ standings, selectedTeamId }: { standings: JblStandingLea
                 <div className="flex min-w-0 items-center gap-3">
                   {teamBadge(team.name, "lg")}
                   <Link
-                    to={`/jbl/teams/${team.id}`}
+                    to={keepSeason(`/jbl/teams/${team.id}`)}
                     className="truncate font-bold hover:underline"
                     style={{ color: teamColors(team.name).primary }}
                   >
@@ -164,8 +167,10 @@ function WildCardCard({ standings, selectedTeamId }: { standings: JblStandingLea
 
 export default function StandingsTab({
   selectedTeamId,
+  season,
 }: {
   selectedTeamId?: string
+  season: number
 }) {
   const [standings, setStandings] = useState<JblStandingLeague[] | null>(null)
   const [error, setError] = useState("")
@@ -173,7 +178,7 @@ export default function StandingsTab({
 
   useEffect(() => {
     let cancelled = false
-    getJblData()
+    getJblData(undefined, season)
       .then(({ standings }) => {
         if (!cancelled) setStandings(standings)
       })
@@ -183,7 +188,7 @@ export default function StandingsTab({
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [season])
 
   if (!standings && !error) return <div className="p-4 text-sm text-gray-500">Loading...</div>
   if (error) return <div className="rounded-2xl bg-white p-6 shadow-sm text-sm text-red-500">{error}</div>

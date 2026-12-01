@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
-import { getJblScheduleForDate, jblTeamSlug, type JblScheduleGame } from "../../api/jbl"
+import { getJblScheduleForDate, JBL_SEASONS, jblTeamSlug, type JblScheduleGame } from "../../api/jbl"
 import { teamBadge, teamColors } from "./teamTheme"
 import { gameStorageKey, isGameRevealed } from "./gameReveal"
+import { useKeepJblSeason } from "../../hooks/useKeepJblSeason"
+import { useResetOnChange } from "../../hooks/useResetOnChange"
 
 function formatLocalDate(date: Date) {
   const year = date.getFullYear()
@@ -44,26 +46,52 @@ function PlayIcon() {
 
 export default function TodayGamesTab({
   selectedTeamName,
+  season,
+  current,
+  openingDay,
 }: {
   selectedTeamName?: string
+  season: number
+  current: number
+  openingDay: string | null
 }) {
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const keepSeason = useKeepJblSeason()
   const today = formatLocalDate(new Date())
   const requestedDate = searchParams.get("date")
-  const initialDate = requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate)
-    ? requestedDate
-    : today
-  const [selectedDate, setSelectedDate] = useState(initialDate)
+  const requestedYear = Number(requestedDate?.slice(0, 4))
+  // On the current season any date can be browsed, apart from another season's
+  const hasRequestedDate =
+    /^\d{4}-\d{2}-\d{2}$/.test(requestedDate ?? "") &&
+    (requestedYear === season || (season === current && !JBL_SEASONS.includes(requestedYear)))
+  // Other seasons start on their opening day
+  const selectedDate = hasRequestedDate ? requestedDate! : season === current ? today : openingDay ?? today
   const [games, setGames] = useState<JblScheduleGame[] | null>(null)
   const [error, setError] = useState("")
+
+  /** Picking a day in another JBL season also moves the header to it. */
+  const setSelectedDate = (date: string) =>
+    setSearchParams((params) => {
+      const next = new URLSearchParams(params)
+      const year = Number(date.slice(0, 4))
+      if (JBL_SEASONS.includes(year)) {
+        if (year === current) next.delete("season")
+        else next.set("season", String(year))
+      }
+      next.set("date", date)
+      return next
+    }, { replace: true })
+
+  useResetOnChange([selectedDate], () => {
+    setGames(null)
+    setError("")
+  })
 
   useEffect(() => {
     let cancelled = false
 
     const loadGames = () => {
-      setGames(null)
-      setError("")
-      getJblScheduleForDate(selectedDate)
+      getJblScheduleForDate(selectedDate, season)
         .then((data) => {
           if (!cancelled) setGames(data)
         })
@@ -76,7 +104,7 @@ export default function TodayGamesTab({
     return () => {
       cancelled = true
     }
-  }, [selectedDate])
+  }, [selectedDate, season])
 
   const displayDate = parseLocalDate(selectedDate)
   const isToday = selectedDate === today
@@ -175,14 +203,14 @@ export default function TodayGamesTab({
           <div className="mt-4 flex justify-center gap-2">
             <button
               type="button"
-              onClick={() => setSelectedDate((date) => shiftDate(date, -1))}
+              onClick={() => setSelectedDate(shiftDate(selectedDate, -1))}
               className="rounded-xl bg-[#f7f8f3] px-4 py-2 text-sm font-semibold text-green-900"
             >
               Previous day
             </button>
             <button
               type="button"
-              onClick={() => setSelectedDate((date) => shiftDate(date, 1))}
+              onClick={() => setSelectedDate(shiftDate(selectedDate, 1))}
               className="rounded-xl bg-[#f7f8f3] px-4 py-2 text-sm font-semibold text-green-900"
             >
               Next day
@@ -256,7 +284,7 @@ export default function TodayGamesTab({
                       <div className="flex items-center gap-2">
                         {teamBadge(side.name, "lg")}
                         <Link
-                          to={`/jbl/teams/${jblTeamSlug(side.name)}`}
+                          to={keepSeason(`/jbl/teams/${jblTeamSlug(side.name)}`)}
                           className={`text-sm font-semibold hover:underline ${
                             side.won ? "text-green-900" : "text-gray-700"
                           }`}
@@ -292,9 +320,9 @@ export default function TodayGamesTab({
                   </p>
                 </div>
                 <Link
-                  to={`/jbl/games/${game.gameId}?team=${
+                  to={keepSeason(`/jbl/games/${game.gameId}?team=${
                     encodeURIComponent(selectedTeamName ?? game.away)
-                  }&date=${selectedDate}`}
+                  }&date=${selectedDate}`)}
                   className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-center text-sm font-semibold text-green-900 transition hover:bg-gray-50"
                 >
                   <PlayIcon />

@@ -323,7 +323,7 @@ export function buildNews(
     const raLeader = [...finalTable].sort((a, b) => a.ra - b.ra)[0]
     add({
       id: "season-run-leaders", date: lastDate, category: "season", teams: [rsLeader.t, raLeader.t], importance: 2,
-      headline: "Best offense and best pitching of 2026",
+      headline: `Best offense and best pitching of ${year}`,
       body: `${rsLeader.t} scored the most runs (${rsLeader.rs}); ${raLeader.t} allowed the fewest (${raLeader.ra}).`,
     })
   }

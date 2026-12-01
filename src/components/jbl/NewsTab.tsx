@@ -5,6 +5,7 @@ import { DIVISIONS, DIVISION_NAMES } from "../../sim/jblSeason"
 import { buildDraftNews, buildNews, NEWS_CATEGORY_LABELS, type NewsCategory, type NewsItem } from "./news"
 import type { PlayoffsJson } from "./playoffs"
 import { teamBadge, teamColors } from "./teamTheme"
+import { useKeepJblSeason } from "../../hooks/useKeepJblSeason"
 
 const PAGE_SIZE = 30
 const CATEGORY_ORDER: (NewsCategory | "all")[] = ["all", "offseason", "playoffs", "season", "standings", "streaks", "milestones", "games"]
@@ -22,6 +23,7 @@ function formatDate(date: string) {
 }
 
 function NewsCard({ item }: { item: NewsItem }) {
+  const keepSeason = useKeepJblSeason()
   const lead = item.teams[0]
   const color = lead ? teamColors(lead).primary : "#6b7280"
   return (
@@ -47,7 +49,7 @@ function NewsCard({ item }: { item: NewsItem }) {
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {item.gameId && (
               <Link
-                to={`/jbl/games/${item.gameId}`}
+                to={keepSeason(`/jbl/games/${item.gameId}`)}
                 className="rounded-full bg-green-900 px-3 py-1 text-xs font-bold text-white hover:bg-green-800"
               >
                 Watch the game
@@ -56,7 +58,7 @@ function NewsCard({ item }: { item: NewsItem }) {
             {item.teams.slice(0, 3).map((team) => (
               <Link
                 key={team}
-                to={`/jbl/teams/${jblTeamSlug(team)}`}
+                to={keepSeason(`/jbl/teams/${jblTeamSlug(team)}`)}
                 className="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-600 hover:bg-gray-200"
               >
                 {team}
@@ -69,7 +71,17 @@ function NewsCard({ item }: { item: NewsItem }) {
   )
 }
 
-export default function NewsTab({ selectedTeamName }: { selectedTeamName?: string }) {
+export default function NewsTab({
+  selectedTeamName,
+  season,
+  played,
+  isCurrent,
+}: {
+  selectedTeamName?: string
+  season: number
+  played: boolean
+  isCurrent: boolean
+}) {
   const [news, setNews] = useState<NewsItem[] | null>(null)
   const [error, setError] = useState("")
   const [category, setCategory] = useState<NewsCategory | "all">("all")
@@ -79,10 +91,15 @@ export default function NewsTab({ selectedTeamName }: { selectedTeamName?: strin
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([getJblData(), getJblPlayoffs(), getJblDraft().catch(() => null)])
+    Promise.all([
+      played ? getJblData(undefined, season) : null,
+      played ? getJblPlayoffs(season) : null,
+      // The current season also announces the next draft
+      getJblDraft(isCurrent ? undefined : season).catch(() => null),
+    ])
       .then(([data, playoffs, draft]) => {
         if (cancelled) return
-        const items = buildNews(data.season, playoffs as PlayoffsJson | null, DIVISIONS, DIVISION_NAMES)
+        const items = data ? buildNews(data.season, playoffs as PlayoffsJson | null, DIVISIONS, DIVISION_NAMES) : []
         if (draft) items.push(...buildDraftNews(draft))
         setNews(items.sort((a, b) => b.date.localeCompare(a.date) || b.importance - a.importance))
       })
@@ -92,7 +109,7 @@ export default function NewsTab({ selectedTeamName }: { selectedTeamName?: strin
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [season, played, isCurrent])
 
   const filtered = useMemo(() => {
     if (!news) return []

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
 import PageShell from "../components/layout/PageShell"
-import { getJblData, getJblSeason, getJblVisibleGames, type JblTeam } from "../api/jbl"
+import { getJblData, getJblVisibleGames, type JblTeam, getJblSeasonOverview, JBL_SEASONS, jblTeamSlug } from "../api/jbl"
 import { battingFromGames, fmtAvg, pitchingFromGames } from "../components/jbl/stats"
 import { filterRevealedGames } from "../components/jbl/gameReveal"
 import { jblThemeStyle, teamBadge, teamColors } from "../components/jbl/teamTheme"
@@ -9,6 +9,11 @@ import { getStatColor } from "../components/mlb/playerStats"
 import type { GameData, SimBatter, SimPitcher } from "../components/jbl/types"
 import { JBL_TABS, leagueTabs } from "../config/leagueTabs"
 import SectionCard from "../components/ui/SectionCard"
+import SeasonPicker from "../components/layout/SeasonPicker"
+import { useJblSeason } from "../hooks/useJblSeason"
+import { useKeepJblSeason } from "../hooks/useKeepJblSeason"
+import { useResetOnChange } from "../hooks/useResetOnChange"
+import { ALL_TEAMS } from "../sim/jblSeason"
 
 type StatColor = ReturnType<typeof getStatColor>
 
@@ -69,18 +74,33 @@ export default function JBLTeamPage() {
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(true)
 
-  const [season, setSeason] = useState<number | null>(null)
+  const { season, current, setSeason } = useJblSeason()
+  const keepSeason = useKeepJblSeason()
+
+  useResetOnChange([season], () => {
+    setTeams([])
+    setBatters([])
+    setPitchers([])
+    setGames([])
+    setError("")
+    setLoading(true)
+  })
 
   useEffect(() => {
+    if (season === null) return
+    const year = season
     let cancelled = false
 
     async function load() {
       try {
-        setSeason(await getJblSeason())
-        const { teams, visibleThrough } = await getJblData()
-        const rawGames = filterRevealedGames(await getJblVisibleGames(visibleThrough))
+        if (!(await getJblSeasonOverview(year)).played) {
+          if (!cancelled) setError(`No games have been played in ${year} yet.`)
+          return
+        }
+        const { teams, visibleThrough } = await getJblData(undefined, year)
+        const rawGames = filterRevealedGames(await getJblVisibleGames(visibleThrough, year))
         if (cancelled) return
-        setTeams([...teams].sort((a, b) => a.name.localeCompare(b.name)))
+        setTeams(teams)
         setBatters(battingFromGames(rawGames))
         setPitchers(pitchingFromGames(rawGames))
         setGames(rawGames as unknown as GameData[])
@@ -95,12 +115,13 @@ export default function JBLTeamPage() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [season])
 
   const team = teams.find((candidate) => candidate.id === teamId) ?? null
+  // Known even before the season's data arrives, so the header keeps its team
+  const teamName = ALL_TEAMS.find((name) => jblTeamSlug(name) === teamId) ?? ""
   const handleChangeTeam = (name: string) => {
-    const selected = teams.find((candidate) => candidate.name === name)
-    if (selected) navigate(`/jbl/teams/${selected.id}`)
+    if (name) navigate(keepSeason(`/jbl/teams/${jblTeamSlug(name)}`))
   }
 
   const teamBatters = useMemo(
@@ -122,17 +143,20 @@ export default function JBLTeamPage() {
   return (
     <PageShell
       variant="mlb"
-      style={jblThemeStyle(team?.name ?? "")}
+      style={jblThemeStyle(teamName)}
       headerProps={{
-        teamName: team?.name ?? "",
-        teams: teams.map((candidate) => candidate.name),
+        teamName,
+        teams: [...ALL_TEAMS].sort((a, b) => a.localeCompare(b)),
+        seasonControl: season !== null && current !== null && (
+          <SeasonPicker season={season} seasons={JBL_SEASONS} current={current} onChange={setSeason} />
+        ),
         onChangeTeam: handleChangeTeam,
         placeholder: "Select a JBL team...",
       }}
       activeView="team"
       onChangeView={() => {}}
       tabs={leagueTabs(JBL_TABS, (view) =>
-        view === "team" ? undefined : `/jbl?team=${encodeURIComponent(team?.name ?? "")}&view=${view}`
+        view === "team" ? undefined : keepSeason(`/jbl?team=${encodeURIComponent(teamName)}&view=${view}`)
       )}
     >
       {loading && (
@@ -202,7 +226,7 @@ export default function JBLTeamPage() {
                         {teamBatters.map((p) => (
                           <Link
                             key={`bat-${p.name}`}
-                            to={`/jbl?team=${encodeURIComponent(team.name)}&view=players&player=${encodeURIComponent(p.name)}`}
+                            to={keepSeason(`/jbl?team=${encodeURIComponent(team.name)}&view=players&player=${encodeURIComponent(p.name)}`)}
                             className="flex items-center gap-3 rounded-xl bg-[#f7f8f3] px-3 py-2.5 transition hover:bg-[#eef0e9] hover:shadow-sm"
                           >
                             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-green-200 bg-green-50 text-xs font-bold text-green-900">
@@ -222,7 +246,7 @@ export default function JBLTeamPage() {
                           return (
                             <Link
                               key={`pit-${p.name}`}
-                              to={`/jbl?team=${encodeURIComponent(team.name)}&view=players&player=${encodeURIComponent(p.name)}`}
+                              to={keepSeason(`/jbl?team=${encodeURIComponent(team.name)}&view=players&player=${encodeURIComponent(p.name)}`)}
                               className="flex items-center gap-3 rounded-xl bg-[#f7f8f3] px-3 py-2.5 transition hover:bg-[#eef0e9] hover:shadow-sm"
                             >
                               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-blue-200 bg-blue-50 text-xs font-bold text-blue-900">
@@ -278,7 +302,7 @@ export default function JBLTeamPage() {
                           return (
                             <Link
                               key={game.gameId}
-                              to={`/jbl/games/${game.gameId}?team=${encodeURIComponent(team.name)}&date=${game.date}`}
+                              to={keepSeason(`/jbl/games/${game.gameId}?team=${encodeURIComponent(team.name)}&date=${game.date}`)}
                               className="block rounded-xl bg-[#f7f8f3] px-3 py-3 transition hover:bg-[#eef0e9]"
                             >
                               <div className="flex items-center gap-3">

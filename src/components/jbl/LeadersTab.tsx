@@ -3,8 +3,10 @@ import { Link } from "react-router-dom"
 import { getJblStats, jblTeamSlug, type JblSeasonStats } from "../../api/jbl"
 import { teamBadge, teamColors } from "./teamTheme"
 import { leaderBoards, type Board } from "./leaderBoards"
+import { useKeepJblSeason } from "../../hooks/useKeepJblSeason"
 
 function LeaderCard({ board }: { board: Board }) {
+  const keepSeason = useKeepJblSeason()
   const [first, ...rest] = board.entries
   if (!first) return null
   const color = teamColors(first.team).primary
@@ -15,7 +17,7 @@ function LeaderCard({ board }: { board: Board }) {
         {teamBadge(first.team, "xl")}
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-black text-gray-900">{first.name}</div>
-          <Link to={`/jbl/teams/${jblTeamSlug(first.team)}`} className="truncate text-xs text-gray-500 hover:underline">
+          <Link to={keepSeason(`/jbl/teams/${jblTeamSlug(first.team)}`)} className="truncate text-xs text-gray-500 hover:underline">
             {first.team}
           </Link>
         </div>
@@ -36,12 +38,12 @@ function LeaderCard({ board }: { board: Board }) {
   )
 }
 
-export default function LeadersTab() {
+export default function LeadersTab({ season }: { season: number }) {
   const [stats, setStats] = useState<JblSeasonStats | null | undefined>(undefined)
 
   useEffect(() => {
-    getJblStats().then(setStats).catch(() => setStats(null))
-  }, [])
+    getJblStats(season).then(setStats).catch(() => setStats(null))
+  }, [season])
 
   const data = useMemo(() => (stats ? leaderBoards(stats) : null), [stats])
 
