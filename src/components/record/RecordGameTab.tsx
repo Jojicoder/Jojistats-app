@@ -31,6 +31,8 @@ import type {
   PitchingEntryData,
 } from "../../types"
 import type { GameRow } from "../../api/supabase-api"
+import { OpponentNamesContext } from "./OpponentNamesContext"
+import { useOpponentNames } from "../../hooks/useOpponentNames"
 
 function getPreferredPlayer(players: Player[], preferredPlayerId?: string) {
   return (preferredPlayerId && players.find((p) => p.id === preferredPlayerId)) || players[0] || null
@@ -75,6 +77,7 @@ export default function RecordGameTab() {
 
   const teamSavedEntries = useMemo(() => Object.values(savedEntriesByPlayer).flat(), [savedEntriesByPlayer])
   const teamSavedPitchingEntries = useMemo(() => Object.values(pitchingEntriesByPlayer).flat(), [pitchingEntriesByPlayer])
+  const opponentNames = useOpponentNames(teamId, seasonGames)
   const savedEntries = useMemo(
     () => (activePlayer ? savedEntriesByPlayer[activePlayer.id] : undefined) ?? [],
     [activePlayer, savedEntriesByPlayer]
@@ -262,52 +265,54 @@ export default function RecordGameTab() {
         </div>
       )}
 
-      <RecordGamePage
-        activePlayer={activePlayer}
-        allPlayers={allPlayers}
-        onSelectPlayer={handleSelectPlayer}
-        currentEntry={currentEntry}
-        gameMeta={gameMeta}
-        savedEntries={savedEntries}
-        savedPitchingEntries={savedPitchingEntries}
-        teamSavedEntries={teamSavedEntries}
-        teamSavedPitchingEntries={teamSavedPitchingEntries}
-        savedGames={seasonGames}
-        onGameMetaChange={setGameMeta}
-        onEntryChange={setCurrentEntry}
-        onSaveGame={crudHandlers.handleSaveGame}
-        teamName={teamName}
-        seasonYear={activePlayer.seasonYear}
-        isEditingSavedEntry={editingSavedEntryId !== null}
-        isEditingSavedPitchingEntry={editingSavedPitchingEntry !== null}
-        editingSavedEntryId={editingSavedEntryId}
-        editingSavedPitchingEntryId={editingSavedPitchingEntry?.id ?? null}
-        onStartEditSavedEntry={crudHandlers.handleStartEditSavedEntry}
-        onUpdateSavedEntry={crudHandlers.handleUpdateSavedEntry}
-        onUpdateSavedGame={crudHandlers.handleSaveGame}
-        onUpdateSavedGameMeta={crudHandlers.handleUpdateSavedGameMeta}
-        onCancelEditSavedEntry={crudHandlers.handleCancelEditSavedEntry}
-        onDeleteSavedEntry={crudHandlers.handleDeleteSavedEntry}
-        onDeleteSavedGame={crudHandlers.handleDeleteSavedGame}
-        onStartEditSavedPitchingEntry={crudHandlers.handleStartEditSavedPitchingEntry}
-        onUpdateSavedPitchingEntry={crudHandlers.handleUpdateSavedPitchingEntry}
-        onCancelEditSavedPitchingEntry={crudHandlers.handleCancelEditSavedPitchingEntry}
-        onDeleteSavedPitchingEntry={crudHandlers.handleDeleteSavedPitchingEntry}
-        editingGamePositions={editingSavedEntry?.gamePositions}
-        recordMode={recordMode}
-        setRecordMode={setRecordMode}
-        pitchingEntry={pitchingEntry}
-        onPitchingEntryChange={setPitchingEntry}
-        onSavePitchingGame={crudHandlers.handleSavePitchingGame}
-        isPitchingSaveDisabled={
-          !gameMeta.date.trim() || !gameMeta.opponent.trim() ||
-          pitchingEntry.earnedRuns > pitchingEntry.runsAllowed
-        }
-        saveError={saveError}
-        saveSuccess={saveSuccess}
-        onClearSaveError={() => setSaveError("")}
-        onNewGame={crudHandlers.handleNewGame}
-      />
+      <OpponentNamesContext.Provider value={opponentNames}>
+        <RecordGamePage
+          activePlayer={activePlayer}
+          allPlayers={allPlayers}
+          onSelectPlayer={handleSelectPlayer}
+          currentEntry={currentEntry}
+          gameMeta={gameMeta}
+          savedEntries={savedEntries}
+          savedPitchingEntries={savedPitchingEntries}
+          teamSavedEntries={teamSavedEntries}
+          teamSavedPitchingEntries={teamSavedPitchingEntries}
+          savedGames={seasonGames}
+          onGameMetaChange={setGameMeta}
+          onEntryChange={setCurrentEntry}
+          onSaveGame={crudHandlers.handleSaveGame}
+          teamName={teamName}
+          seasonYear={activePlayer.seasonYear}
+          isEditingSavedEntry={editingSavedEntryId !== null}
+          isEditingSavedPitchingEntry={editingSavedPitchingEntry !== null}
+          editingSavedEntryId={editingSavedEntryId}
+          editingSavedPitchingEntryId={editingSavedPitchingEntry?.id ?? null}
+          onStartEditSavedEntry={crudHandlers.handleStartEditSavedEntry}
+          onUpdateSavedEntry={crudHandlers.handleUpdateSavedEntry}
+          onUpdateSavedGame={crudHandlers.handleSaveGame}
+          onUpdateSavedGameMeta={crudHandlers.handleUpdateSavedGameMeta}
+          onCancelEditSavedEntry={crudHandlers.handleCancelEditSavedEntry}
+          onDeleteSavedEntry={crudHandlers.handleDeleteSavedEntry}
+          onDeleteSavedGame={crudHandlers.handleDeleteSavedGame}
+          onStartEditSavedPitchingEntry={crudHandlers.handleStartEditSavedPitchingEntry}
+          onUpdateSavedPitchingEntry={crudHandlers.handleUpdateSavedPitchingEntry}
+          onCancelEditSavedPitchingEntry={crudHandlers.handleCancelEditSavedPitchingEntry}
+          onDeleteSavedPitchingEntry={crudHandlers.handleDeleteSavedPitchingEntry}
+          editingGamePositions={editingSavedEntry?.gamePositions}
+          recordMode={recordMode}
+          setRecordMode={setRecordMode}
+          pitchingEntry={pitchingEntry}
+          onPitchingEntryChange={setPitchingEntry}
+          onSavePitchingGame={crudHandlers.handleSavePitchingGame}
+          isPitchingSaveDisabled={
+            !gameMeta.date.trim() || !gameMeta.opponent.trim() ||
+            pitchingEntry.earnedRuns > pitchingEntry.runsAllowed
+          }
+          saveError={saveError}
+          saveSuccess={saveSuccess}
+          onClearSaveError={() => setSaveError("")}
+          onNewGame={crudHandlers.handleNewGame}
+        />
+      </OpponentNamesContext.Provider>
     </div>
   )
 }

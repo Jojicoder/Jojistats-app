@@ -15,6 +15,8 @@ import type { GameRow } from "../../api/supabase-api"
 import RecordGamePage from "../record/RecordGamePage"
 import MyStatsPage from "../player/MyStatsPage"
 import MyPitchingStatsPage from "../player/MyPitchingStatsPage"
+import { OpponentNamesContext } from "../record/OpponentNamesContext"
+import { useOpponentNames } from "../../hooks/useOpponentNames"
 
 type MainDashboardProps = {
   activePlayer: Player
@@ -205,6 +207,8 @@ export default function MainDashboard({
     }))
   }
 
+  const opponentNames = useOpponentNames(Number(activePlayer.teamId), savedGames)
+
   /* ---------------- VIEW ---------------- */
 
   if (activeView === "stats" && mode === "pitching") {
@@ -222,52 +226,54 @@ export default function MainDashboard({
   }
 
   return activeView === "record" ? (
-    <RecordGamePage
-      activePlayer={activePlayer}
-      allPlayers={allPlayers}
-      onSelectPlayer={handleRecordSelectPlayer}
-      showRosterPanel={false}
-      currentEntry={currentEntry}
-      gameMeta={gameMeta}
-      savedEntries={savedEntries}
-      savedPitchingEntries={savedPitchingEntries}
-      teamSavedEntries={teamSavedEntries}
-      teamSavedPitchingEntries={teamSavedPitchingEntries}
-      savedGames={savedGames}
-      onGameMetaChange={setGameMeta}
-      onEntryChange={handleEntryChange}
-      onSaveGame={handleSaveGame}
-      teamName={teamName}
-      seasonYear={gameMeta.seasonYear}
-      isEditingSavedEntry={editingSavedEntryId !== null}
-      isEditingSavedPitchingEntry={editingSavedPitchingEntry !== null}
-      editingSavedEntryId={editingSavedEntryId}
-      editingSavedPitchingEntryId={editingSavedPitchingEntry?.id ?? null}
-      editingGamePositions={editingSavedEntry?.gamePositions}
-      onStartEditSavedEntry={handleStartEditSavedEntry}
-      onUpdateSavedEntry={handleUpdateSavedEntry}
-      onUpdateSavedGame={handleUpdateSavedGame}
-      onUpdateSavedGameMeta={handleUpdateSavedGameMeta}
-      onCancelEditSavedEntry={handleCancelEditSavedEntry}
-      onDeleteSavedEntry={handleDeleteSavedEntry}
-      onDeleteSavedGame={handleDeleteSavedGame}
-      onStartEditSavedPitchingEntry={handleStartEditSavedPitchingEntry}
-      onUpdateSavedPitchingEntry={handleUpdateSavedPitchingEntry}
-      onCancelEditSavedPitchingEntry={handleCancelEditSavedPitchingEntry}
-      onDeleteSavedPitchingEntry={handleDeleteSavedPitchingEntry}
-      saveSuccess={saveSuccess}
-      recordMode={recordMode}
-      setRecordMode={setRecordMode}
-      pitchingEntry={pitchingEntry}
-      onPitchingEntryChange={setPitchingEntry}
-      onSavePitchingGame={handleSavePitchingGame}
-      isPitchingSaveDisabled={
-        !gameMeta.date.trim() ||
-        !gameMeta.opponent.trim() ||
-        pitchingEntry.earnedRuns > pitchingEntry.runsAllowed
-      }
-      onGameModeChange={onGameModeChange}
-    />
+    <OpponentNamesContext.Provider value={opponentNames}>
+      <RecordGamePage
+        activePlayer={activePlayer}
+        allPlayers={allPlayers}
+        onSelectPlayer={handleRecordSelectPlayer}
+        showRosterPanel={false}
+        currentEntry={currentEntry}
+        gameMeta={gameMeta}
+        savedEntries={savedEntries}
+        savedPitchingEntries={savedPitchingEntries}
+        teamSavedEntries={teamSavedEntries}
+        teamSavedPitchingEntries={teamSavedPitchingEntries}
+        savedGames={savedGames}
+        onGameMetaChange={setGameMeta}
+        onEntryChange={handleEntryChange}
+        onSaveGame={handleSaveGame}
+        teamName={teamName}
+        seasonYear={gameMeta.seasonYear}
+        isEditingSavedEntry={editingSavedEntryId !== null}
+        isEditingSavedPitchingEntry={editingSavedPitchingEntry !== null}
+        editingSavedEntryId={editingSavedEntryId}
+        editingSavedPitchingEntryId={editingSavedPitchingEntry?.id ?? null}
+        editingGamePositions={editingSavedEntry?.gamePositions}
+        onStartEditSavedEntry={handleStartEditSavedEntry}
+        onUpdateSavedEntry={handleUpdateSavedEntry}
+        onUpdateSavedGame={handleUpdateSavedGame}
+        onUpdateSavedGameMeta={handleUpdateSavedGameMeta}
+        onCancelEditSavedEntry={handleCancelEditSavedEntry}
+        onDeleteSavedEntry={handleDeleteSavedEntry}
+        onDeleteSavedGame={handleDeleteSavedGame}
+        onStartEditSavedPitchingEntry={handleStartEditSavedPitchingEntry}
+        onUpdateSavedPitchingEntry={handleUpdateSavedPitchingEntry}
+        onCancelEditSavedPitchingEntry={handleCancelEditSavedPitchingEntry}
+        onDeleteSavedPitchingEntry={handleDeleteSavedPitchingEntry}
+        saveSuccess={saveSuccess}
+        recordMode={recordMode}
+        setRecordMode={setRecordMode}
+        pitchingEntry={pitchingEntry}
+        onPitchingEntryChange={setPitchingEntry}
+        onSavePitchingGame={handleSavePitchingGame}
+        isPitchingSaveDisabled={
+          !gameMeta.date.trim() ||
+          !gameMeta.opponent.trim() ||
+          pitchingEntry.earnedRuns > pitchingEntry.runsAllowed
+        }
+        onGameModeChange={onGameModeChange}
+      />
+    </OpponentNamesContext.Provider>
   ) : (
       <MyStatsPage
         activePlayer={activePlayer}

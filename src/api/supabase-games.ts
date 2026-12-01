@@ -60,6 +60,17 @@ function parseGamePositions(value: string[] | null | undefined): Position[] {
   return value.filter((position): position is Position => validPositions.has(position as Position))
 }
 
+/** Opponent names from every season of a team, newest game first. */
+export async function fetchOpponentNames(teamId: number): Promise<string[]> {
+  const { data, error } = await supabase
+    .from("games")
+    .select("opponent_name")
+    .eq("team_id", teamId)
+    .order("game_date", { ascending: false })
+  if (error) throw error
+  return (data ?? []).map((row) => String(row.opponent_name ?? ""))
+}
+
 export async function fetchPitchingEntriesByPlayer(
   teamId: number,
   seasonYear: number

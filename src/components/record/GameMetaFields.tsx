@@ -1,4 +1,6 @@
+import { useContext, useId } from "react"
 import type { DraftGameMeta } from "../../types"
+import { OpponentNamesContext } from "./OpponentNamesContext"
 
 // Props for the game metadata input section.
 // This component edits game-level fields such as date, opponent,
@@ -27,6 +29,8 @@ export default function GameMetaFields({
   showScore = false,
   teamName = "Team",
 }: GameMetaFieldsProps) {
+  const opponentNames = useContext(OpponentNamesContext)
+  const opponentListId = useId()
   const handleDateChange = (nextDate: string) => {
     const derivedYear =
       nextDate.trim() !== "" ? Number(nextDate.slice(0, 4)) : gameMeta.seasonYear
@@ -87,8 +91,15 @@ export default function GameMetaFields({
               onGameMetaChange({ ...gameMeta, opponent: e.target.value })
             }
             placeholder="e.g. Tigers"
+            list={opponentListId}
+            autoComplete="off"
             className="rounded-xl border border-gray-200 bg-[#f7f8f3] px-3 py-3 sm:py-2 outline-none focus:border-green-700 focus:bg-white"
           />
+          <datalist id={opponentListId}>
+            {opponentNames.map((name) => (
+              <option key={name} value={name} />
+            ))}
+          </datalist>
         </div>
       </div>
 
