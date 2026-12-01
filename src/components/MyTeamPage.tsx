@@ -2,6 +2,8 @@ import { useMemo, useState } from "react"
 import type { Player, Team, SavedBattingGameEntry, SavedPitchingGameEntry, DraftGameMeta } from "../types"
 import { calcBattingMetrics, calcPitchingMetrics, fmtRate, fmtIp, fmtStealPct } from "../utils/metrics"
 import { getStatColor } from "./mlb/playerStats"
+import SectionCard from "./ui/SectionCard"
+import ColorStatTile from "./ui/ColorStatTile"
 
 type Props = {
   team: Team | null
@@ -202,7 +204,7 @@ export default function MyTeamPage({ team, players, savedEntriesByPlayer, pitchi
           <div className="min-w-0 flex-1 space-y-5">
 
             {/* Roster */}
-            <Card title="Roster">
+            <SectionCard title="Roster">
               {sortedRoster.length === 0 ? (
                 <p className="mt-4 text-sm text-gray-400">No players on this team.</p>
               ) : (
@@ -220,10 +222,10 @@ export default function MyTeamPage({ team, players, savedEntriesByPlayer, pitchi
                   ))}
                 </div>
               )}
-            </Card>
+            </SectionCard>
 
             {/* Team Batting */}
-            <Card title="Team Batting">
+            <SectionCard title="Team Batting">
               <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3">
                 {[
                   { label: "AVG", value: teamBatting.ab > 0 ? fmtRate(teamBatting.avg) : "—" },
@@ -233,13 +235,13 @@ export default function MyTeamPage({ team, players, savedEntriesByPlayer, pitchi
                   { label: "RBI", value: String(teamBatting.rbi) },
                   { label: "SB",  value: String(teamBatting.sb) },
                   { label: "SB%", value: fmtStealPct(teamBatting.sb, teamBatting.cs) },
-                ].map((s) => <StatTile key={s.label} label={s.label} value={s.value} />)}
+                ].map((s) => <ColorStatTile key={s.label} label={s.label} value={s.value} color={tileColor(s.label, s.value)} />)}
               </div>
-            </Card>
+            </SectionCard>
 
             {/* Team Pitching */}
             {teamPitching.games > 0 && (
-              <Card title="Team Pitching">
+              <SectionCard title="Team Pitching">
                 <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3">
                   {[
                     { label: "ERA",  value: teamPitching.outs > 0 ? teamPitching.era.toFixed(2) : "—" },
@@ -247,13 +249,13 @@ export default function MyTeamPage({ team, players, savedEntriesByPlayer, pitchi
                     { label: "IP",   value: fmtIp(teamPitching.outs) },
                     { label: "SO",   value: String(teamPitching.so) },
                     { label: "BB",   value: String(teamPitching.bb) },
-                  ].map((s) => <StatTile key={s.label} label={s.label} value={s.value} />)}
+                  ].map((s) => <ColorStatTile key={s.label} label={s.label} value={s.value} color={tileColor(s.label, s.value)} />)}
                 </div>
-              </Card>
+              </SectionCard>
             )}
 
             {/* Batting Leaderboard */}
-            <Card title="Batting Leaderboard">
+            <SectionCard title="Batting Leaderboard">
               <p className="mt-1 text-xs text-gray-400">Qualifying: {MIN_PA}+ PA · Click column to sort</p>
               <div className="mt-3 overflow-x-auto">
                 <table className="w-full text-sm">
@@ -315,11 +317,11 @@ export default function MyTeamPage({ team, players, savedEntriesByPlayer, pitchi
                   </tbody>
                 </table>
               </div>
-            </Card>
+            </SectionCard>
 
             {/* Pitching Leaderboard */}
             {(playerPitchingStats.qualifying.length > 0 || playerPitchingStats.others.length > 0) && (
-              <Card title="Pitching Leaderboard">
+              <SectionCard title="Pitching Leaderboard">
                 <p className="mt-1 text-xs text-gray-400">Qualifying: 3.0+ IP · Click column to sort</p>
                 <div className="mt-3 overflow-x-auto">
                   <table className="w-full text-sm">
@@ -372,7 +374,7 @@ export default function MyTeamPage({ team, players, savedEntriesByPlayer, pitchi
                     </tbody>
                   </table>
                 </div>
-              </Card>
+              </SectionCard>
             )}
           </div>
 
@@ -401,27 +403,12 @@ export default function MyTeamPage({ team, players, savedEntriesByPlayer, pitchi
 
 /* ── Sub-components ── */
 
-function Card({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="rounded-2xl bg-white p-4 shadow-sm sm:p-5">
-      <h2 className="text-base font-bold text-gray-900">{title}</h2>
-      {children}
-    </div>
-  )
-}
-
 const NO_COLOR_LABELS = new Set(["SB", "CS"])
 
-function StatTile({ label, value }: { label: string; value: string }) {
-  const color = NO_COLOR_LABELS.has(label)
+function tileColor(label: string, value: string) {
+  return NO_COLOR_LABELS.has(label)
     ? { bg: "bg-[#f7f8f3]", lbl: "text-gray-400", val: "text-gray-900" }
     : getStatColor(label, value, "jaa")
-  return (
-    <div className={`rounded-xl p-3 text-center ${color.bg}`}>
-      <p className={`text-xs font-bold uppercase tracking-widest ${color.lbl}`}>{label}</p>
-      <p className={`mt-1.5 text-xl font-extrabold ${color.val}`}>{value}</p>
-    </div>
-  )
 }
 
 function SortTh<T extends string>({

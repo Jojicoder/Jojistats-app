@@ -17,6 +17,7 @@ import { calcBattingMetrics, calcPitchingMetrics, fmtDecimal, fmtIp, fmtRate, fm
 import ManagerBattingSection, { sortLineup } from "../components/ManagerBattingSection"
 import ManagerPitchingSection from "../components/ManagerPitchingSection"
 import { getPositionGroup } from "../utils/positions"
+import SummaryCard from "../components/ui/SummaryCard"
 
 type ManagerMode = "batting" | "pitching"
 type LineupStyle = "balanced" | "obp" | "power" | "contact"
@@ -241,7 +242,7 @@ export default function TeamManagerPage() {
                     { label: "SB", value: String(teamTotals.sb), sub: "stolen bases" },
                     { label: "SB%", value: fmtStealPct(teamTotals.sb, teamTotals.cs), sub: "steal rate" },
                   ].map(({ label, value, sub, accent }) => (
-                    <ManagerSummaryCard key={label} label={label} value={value} sub={sub} accent={accent} />
+                    <SummaryCard key={label} label={label} value={value} sub={sub} accent={accent} />
                   ))}
                 </>
               ) : (
@@ -254,7 +255,7 @@ export default function TeamManagerPage() {
                     { label: "SO", value: String(teamPitchingTotals.so), sub: "strikeouts" },
                     { label: "BB", value: String(teamPitchingTotals.bb), sub: "walks" },
                   ].map(({ label, value, sub, accent }) => (
-                    <ManagerSummaryCard key={label} label={label} value={value} sub={sub} accent={accent} />
+                    <SummaryCard key={label} label={label} value={value} sub={sub} accent={accent} />
                   ))}
                 </>
               )}
@@ -300,16 +301,6 @@ export default function TeamManagerPage() {
           </div>
         )}
       </main>
-    </div>
-  )
-}
-
-function ManagerSummaryCard({ label, value, sub, accent = false }: { label: string; value: string; sub?: string; accent?: boolean }) {
-  return (
-    <div className={`rounded-2xl p-4 shadow-sm sm:p-5 ${accent ? "bg-green-800 text-white" : "border border-gray-100 bg-white"}`}>
-      <p className={`text-xs font-bold uppercase tracking-widest ${accent ? "text-green-300" : "text-gray-400"}`}>{label}</p>
-      <p className={`mt-2 text-3xl font-extrabold tracking-tight ${accent ? "text-white" : "text-green-950"}`}>{value}</p>
-      {sub && <p className={`mt-1 text-xs ${accent ? "text-green-400" : "text-gray-400"}`}>{sub}</p>}
     </div>
   )
 }

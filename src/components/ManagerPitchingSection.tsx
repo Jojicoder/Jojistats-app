@@ -1,6 +1,7 @@
 import type { Player } from "../types"
 import { calcPitchingMetrics, fmtDecimal, fmtIp } from "../utils/metrics"
 import { getPlayerLabel } from "./gameLiveUtils"
+import SectionCard from "./ui/SectionCard"
 
 type PitchingSummary = {
   player: Player
@@ -32,7 +33,7 @@ export default function ManagerPitchingSection({
   return (
     <>
       <section className="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:grid-cols-4">
-        <MgrCard title="Pitching Leaders">
+        <SectionCard roomy title="Pitching Leaders">
           <div className="mt-4 space-y-2">
             {[
               { label: "ERA",  text: pitchingLeaders.byEra  ? pitchingLeaders.byEra.player.name  : "", val: pitchingLeaders.byEra  ? fmtDecimal(pitchingLeaders.byEra.metrics.era)   : "—" },
@@ -49,7 +50,7 @@ export default function ManagerPitchingSection({
               </div>
             ))}
           </div>
-        </MgrCard>
+        </SectionCard>
 
         <div className="rounded-2xl bg-white p-5 shadow-sm xl:col-span-2">
           <h2 className="text-base font-bold text-gray-900">Pitcher Usage</h2>
@@ -72,7 +73,7 @@ export default function ManagerPitchingSection({
           </div>
         </div>
 
-        <MgrCard title="Staff Notes">
+        <SectionCard roomy title="Staff Notes">
           <div className="mt-4 space-y-2">
             {[
               { label: "Pitchers",    val: String(positionBalance.Pitchers) },
@@ -86,7 +87,7 @@ export default function ManagerPitchingSection({
               </div>
             ))}
           </div>
-        </MgrCard>
+        </SectionCard>
       </section>
 
       <section className="rounded-2xl bg-white p-5 shadow-sm">
@@ -158,14 +159,5 @@ export default function ManagerPitchingSection({
         </div>
       </section>
     </>
-  )
-}
-
-function MgrCard({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="rounded-2xl bg-white p-5 shadow-sm sm:p-6">
-      <h2 className="text-base font-bold text-gray-900">{title}</h2>
-      {children}
-    </div>
   )
 }

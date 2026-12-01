@@ -16,6 +16,7 @@ import ArchivePitchingTable from "../components/ArchivePitchingTable"
 import type { SavedBattingGameEntry, SavedPitchingGameEntry } from "../types"
 import { calcPitchingMetrics, fmtDecimal, fmtIp, fmtRate } from "../utils/metrics"
 import { buildAwards, summarizeSeason } from "../utils/seasonSummary"
+import SummaryCard from "../components/ui/SummaryCard"
 
 const ARCHIVE_TABS = [
   { key: "overview", label: "Overview" },
@@ -513,26 +514,6 @@ export default function SeasonArchivePage({ embedded = false, team = null }: Sea
           </div>
         )}
       </main>
-    </div>
-  )
-}
-
-function SummaryCard({
-  label, value, sub, accent = false,
-}: {
-  label: string; value: string; sub?: string; accent?: boolean
-}) {
-  return (
-    <div className={`rounded-2xl p-4 shadow-sm sm:p-5 ${accent ? "bg-green-800 text-white" : "bg-white border border-gray-100"}`}>
-      <p className={`text-xs font-bold uppercase tracking-widest ${accent ? "text-green-300" : "text-gray-400"}`}>
-        {label}
-      </p>
-      <p className={`mt-2 text-3xl font-extrabold tracking-tight ${accent ? "text-white" : "text-green-950"}`}>
-        {value}
-      </p>
-      {sub && (
-        <p className={`mt-1 text-xs ${accent ? "text-green-400" : "text-gray-400"}`}>{sub}</p>
-      )}
     </div>
   )
 }

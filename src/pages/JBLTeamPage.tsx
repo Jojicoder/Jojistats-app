@@ -8,6 +8,7 @@ import { jblThemeStyle, teamBadge, teamColors } from "../components/jbl/teamThem
 import { getStatColor } from "../components/mlb/playerStats"
 import type { GameData, SimBatter, SimPitcher } from "../components/jbl/types"
 import { JBL_TABS, leagueTabs } from "../config/leagueTabs"
+import SectionCard from "../components/ui/SectionCard"
 
 type StatColor = ReturnType<typeof getStatColor>
 
@@ -46,15 +47,6 @@ function StatTile({
       <p className={`mt-1.5 text-xl font-extrabold sm:text-2xl ${resolved.val}`}>{value}</p>
       {detail && <p className="mt-0.5 text-xs text-gray-400">{detail}</p>}
     </div>
-  )
-}
-
-function Card({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="rounded-2xl bg-white p-4 shadow-sm sm:p-5">
-      <h2 className="text-base font-bold text-gray-900">{title}</h2>
-      {children}
-    </section>
   )
 }
 
@@ -205,7 +197,7 @@ export default function JBLTeamPage() {
 
                 <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
                   <div className="min-w-0 flex-1 space-y-5">
-                    <Card title="Roster">
+                    <SectionCard title="Roster">
                       <div className="mt-4 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                         {teamBatters.map((p) => (
                           <Link
@@ -247,9 +239,9 @@ export default function JBLTeamPage() {
                           )
                         })}
                       </div>
-                    </Card>
+                    </SectionCard>
 
-                    <Card title="Team Batting">
+                    <SectionCard title="Team Batting">
                       <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3">
                         <StatTile label="AVG" value={fmtAvg(teamAvg)} />
                         <StatTile label="OBP" value={fmtAvg(teamObp)} />
@@ -257,9 +249,9 @@ export default function JBLTeamPage() {
                         <StatTile label="HR" value={String(teamHr)} />
                         <StatTile label="RBI" value={String(teamRbi)} />
                       </div>
-                    </Card>
+                    </SectionCard>
 
-                    <Card title="Team Pitching">
+                    <SectionCard title="Team Pitching">
                       <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3">
                         <StatTile label="ERA" value={teamEra.toFixed(2)} />
                         <StatTile label="WHIP" value={teamWhip.toFixed(2)} />
@@ -267,7 +259,7 @@ export default function JBLTeamPage() {
                         <StatTile label="W" value={String(teamWins)} />
                         <StatTile label="SV" value={String(teamSaves)} />
                       </div>
-                    </Card>
+                    </SectionCard>
                   </div>
 
                   <aside className="shrink-0 lg:w-72">

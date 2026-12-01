@@ -18,6 +18,8 @@ import type {
 import { getStatColor } from "../components/mlb/playerStats"
 import { applyGlobalMLBTheme, clearGlobalMLBTheme, getTeamThemeStyle } from "../components/mlb/teamTheme"
 import { leagueTabs, MLB_TABS } from "../config/leagueTabs"
+import SectionCard from "../components/ui/SectionCard"
+import ColorStatTile from "../components/ui/ColorStatTile"
 
 const POSITION_ORDER: Record<string, number> = {
   SP: 0, RP: 1, CL: 2, P: 3,
@@ -182,7 +184,7 @@ export default function MLBTeamPage() {
 
             <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
               <div className="min-w-0 flex-1 space-y-5">
-                <Card title="Roster">
+                <SectionCard title="Roster">
                   <div className="mt-4 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                     {sortedRoster.map((player) => (
                       <Link
@@ -202,27 +204,27 @@ export default function MLBTeamPage() {
                       </Link>
                     ))}
                   </div>
-                </Card>
+                </SectionCard>
 
-                <Card title="Team Batting">
+                <SectionCard title="Team Batting">
                   <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3">
-                    <StatTile label="AVG" value={String(stats.hitting.avg ?? "—")} />
-                    <StatTile label="OBP" value={String(stats.hitting.obp ?? "—")} />
-                    <StatTile label="OPS" value={String(stats.hitting.ops ?? "—")} />
-                    <StatTile label="HR" value={String(stats.hitting.homeRuns ?? "—")} />
-                    <StatTile label="RBI" value={String(stats.hitting.rbi ?? "—")} />
+                    <MlbStatTile label="AVG" value={String(stats.hitting.avg ?? "—")} />
+                    <MlbStatTile label="OBP" value={String(stats.hitting.obp ?? "—")} />
+                    <MlbStatTile label="OPS" value={String(stats.hitting.ops ?? "—")} />
+                    <MlbStatTile label="HR" value={String(stats.hitting.homeRuns ?? "—")} />
+                    <MlbStatTile label="RBI" value={String(stats.hitting.rbi ?? "—")} />
                   </div>
-                </Card>
+                </SectionCard>
 
-                <Card title="Team Pitching">
+                <SectionCard title="Team Pitching">
                   <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3">
-                    <StatTile label="ERA" value={String(stats.pitching.era ?? "—")} />
-                    <StatTile label="WHIP" value={String(stats.pitching.whip ?? "—")} />
-                    <StatTile label="IP" value={String(stats.pitching.inningsPitched ?? "—")} />
-                    <StatTile label="SO" value={String(stats.pitching.strikeOuts ?? "—")} />
-                    <StatTile label="BB" value={String(stats.pitching.baseOnBalls ?? "—")} />
+                    <MlbStatTile label="ERA" value={String(stats.pitching.era ?? "—")} />
+                    <MlbStatTile label="WHIP" value={String(stats.pitching.whip ?? "—")} />
+                    <MlbStatTile label="IP" value={String(stats.pitching.inningsPitched ?? "—")} />
+                    <MlbStatTile label="SO" value={String(stats.pitching.strikeOuts ?? "—")} />
+                    <MlbStatTile label="BB" value={String(stats.pitching.baseOnBalls ?? "—")} />
                   </div>
-                </Card>
+                </SectionCard>
               </div>
 
               <aside className="shrink-0 lg:w-72">
@@ -243,15 +245,6 @@ export default function MLBTeamPage() {
           </div>
         )}
     </PageShell>
-  )
-}
-
-function Card({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="rounded-2xl bg-white p-4 shadow-sm sm:p-5">
-      <h2 className="text-base font-bold text-gray-900">{title}</h2>
-      {children}
-    </section>
   )
 }
 
@@ -298,21 +291,6 @@ function getRecordColor(winPercentage: number): StatColor {
   return NEUTRAL_STAT_COLOR
 }
 
-function StatTile({ label, value }: { label: string; value: string }) {
-  const color = getStatColor(label, value)
-
-  return (
-    <div className={`rounded-xl p-3 text-center ${color.bg}`}>
-      <p className={`text-xs font-bold uppercase tracking-widest ${color.lbl}`}>
-        {label}
-      </p>
-      <p className={`mt-1.5 text-xl font-extrabold ${color.val}`}>
-        {value}
-      </p>
-    </div>
-  )
-}
-
 function GameResult({ game, teamId }: { game: MLBGame; teamId: number }) {
   const teamSide = game.teams.home.team.id === teamId ? game.teams.home : game.teams.away
   const opponent = game.teams.home.team.id === teamId ? game.teams.away : game.teams.home
@@ -347,4 +325,8 @@ function GameResult({ game, teamId }: { game: MLBGame; teamId: number }) {
       </div>
     </div>
   )
+}
+
+function MlbStatTile({ label, value }: { label: string; value: string }) {
+  return <ColorStatTile label={label} value={value} color={getStatColor(label, value)} />
 }

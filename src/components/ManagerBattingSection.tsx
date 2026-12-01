@@ -2,6 +2,7 @@ import type { Player, SavedBattingGameEntry } from "../types"
 import { calcBattingMetrics, fmtRate, fmtStealPct } from "../utils/metrics"
 import type { LeagueConfig, LineupScoreWeights } from "../config/leagueConfig"
 import { getPlayerLabel } from "./gameLiveUtils"
+import SectionCard from "./ui/SectionCard"
 
 type BattingSummary = {
   player: Player
@@ -86,7 +87,7 @@ export default function ManagerBattingSection({
   return (
     <>
       <section className="grid grid-cols-1 gap-5 xl:grid-cols-4">
-        <MgrCard title="Team Leaders">
+        <SectionCard roomy title="Team Leaders">
           <p className="mt-1 text-[11px] font-bold uppercase tracking-widest text-gray-400">
             Min {leagueConfig.manager.minimumRatePa} PA for AVG
           </p>
@@ -107,9 +108,9 @@ export default function ManagerBattingSection({
               </div>
             ))}
           </div>
-        </MgrCard>
+        </SectionCard>
 
-        <MgrCard title="Hot Players">
+        <SectionCard roomy title="Hot Players">
           <p className="mt-1 text-[11px] font-bold uppercase tracking-widest text-gray-400">
             Min {leagueConfig.manager.minimumRatePa} PA
           </p>
@@ -125,9 +126,9 @@ export default function ManagerBattingSection({
               ))
             )}
           </div>
-        </MgrCard>
+        </SectionCard>
 
-        <MgrCard title="Cold Players">
+        <SectionCard roomy title="Cold Players">
           <div className="mt-4 space-y-2">
             {coldPlayers.length === 0 ? (
               <p className="text-sm text-gray-400">No batting data yet.</p>
@@ -140,9 +141,9 @@ export default function ManagerBattingSection({
               ))
             )}
           </div>
-        </MgrCard>
+        </SectionCard>
 
-        <MgrCard title="Position Balance">
+        <SectionCard roomy title="Position Balance">
           <div className="mt-4 space-y-2">
             {Object.entries(positionBalance).map(([label, count]) => (
               <div key={label} className="flex items-center justify-between gap-3 rounded-xl bg-[#f7f8f3] px-3 py-2.5">
@@ -151,7 +152,7 @@ export default function ManagerBattingSection({
               </div>
             ))}
           </div>
-        </MgrCard>
+        </SectionCard>
       </section>
 
       <section className="rounded-2xl bg-white p-5 shadow-sm">
@@ -236,14 +237,5 @@ export default function ManagerBattingSection({
         </div>
       </section>
     </>
-  )
-}
-
-function MgrCard({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="rounded-2xl bg-white p-5 shadow-sm sm:p-6">
-      <h2 className="text-base font-bold text-gray-900">{title}</h2>
-      {children}
-    </div>
   )
 }
