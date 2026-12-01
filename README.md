@@ -51,7 +51,7 @@ Supabase (PostgreSQL)
 - `batting_game_stats` and `pitching_game_stats` are separate tables joined to `games`, not embedded columns. This allows a player to have a batting entry and a pitching entry in the same game independently.
 - `user_access` maps an email to a `(team_id, player_id, role)` triple. Supabase RLS policies use this to restrict which rows each user can read or write.
 
-> **Note:** The repo also contains `joji-stats-api/` — an Express + MySQL backend that was the original write layer. It was replaced by direct Supabase writes before it was ever used in production. It is now dead code.
+> **Note:** An earlier Express + MySQL backend was replaced by direct Supabase writes before it was ever used in production. It is not part of this repository.
 
 ---
 
@@ -103,6 +103,10 @@ npm run dev
 | `batting_game_stats` | Per-game batting stats linked to a player and game |
 | `pitching_game_stats` | Per-game pitching stats linked to a player and game |
 | `user_access` | Maps a user email to a `(team_id, player_id, role)` triple for RLS |
+| `profiles` | Avatar and season goals for each signed-in user |
+| `contact_messages` | Messages from the contact form |
+
+Team, player, game and stat data can be read without signing in. Writing requires an account with the right role. See [supabase/README.md](supabase/README.md).
 
 ---
 
@@ -168,21 +172,25 @@ Overall, the most difficult part of this project was not just learning each tool
 ```
 JojiStats-Front/
 ├── src/
-│   ├── api/
-│   │   ├── api.ts              # write operations (Supabase)
-│   │   ├── supabase-api.ts     # read operations (Supabase)
-│   │   └── supabase-client.ts  # Supabase client init
-│   ├── components/             # UI components + feature hooks
-│   │   ├── useGameMode.ts      # live game orchestrator hook
-│   │   ├── useLiveLineup.ts
-│   │   ├── useLiveGameDraft.ts
-│   │   ├── useLivePlayEditor.ts
-│   │   ├── useRunnerControls.ts
-│   │   ├── RecordGamePage.utils.ts  # state transition logic
-│   │   └── RecordGamePage.types.ts  # domain types for live game
-│   ├── hooks/
-│   │   └── useGameStats.ts     # stat aggregation hook
-│   ├── pages/                  # route-level page components
-│   └── types.ts                # shared domain types
-└── joji-stats-api/             # (unused) Express + MySQL backend
+│   ├── api/                # Supabase, MLB and JBL data access
+│   ├── components/
+│   │   ├── record/         # live and standard game recording
+│   │   ├── team/           # My Team, manager and team setup
+│   │   ├── player/         # personal stats and trend charts
+│   │   ├── admin/          # admin dashboard
+│   │   ├── archive/        # season archive pieces
+│   │   ├── layout/         # header, tabs, sidebar, footer
+│   │   ├── contact/        # contact form
+│   │   ├── ui/             # shared cards and tiles
+│   │   ├── mlb/            # MLB pages
+│   │   └── jbl/            # JBL pages
+│   ├── config/             # league settings and tab lists
+│   ├── hooks/              # stateful logic, including game recording
+│   ├── pages/              # route-level components
+│   ├── sim/                # JBL season data types and teams
+│   ├── utils/              # stat calculations and helpers
+│   └── types.ts            # shared domain types
+├── supabase/               # database notes, SQL and edge functions
+├── scripts/                # JBL data scripts
+└── docs/
 ```
