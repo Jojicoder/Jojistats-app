@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { useNavigate, useSearchParams } from "react-router-dom"
 import {
   fetchPlayers,
   fetchPlayersByTeam,
@@ -52,6 +52,9 @@ async function loadVisiblePlayers(teamId: string | number, seasonYear: number) {
   return sortPlayersByJersey(rows.map(mapPlayerRow).filter((p) => !p.isArchived))
 }
 
+export const STATS_VIEWS = ["stats", "myteam", "record", "setup", "manager", "player", "archive"] as const
+export type StatsView = (typeof STATS_VIEWS)[number]
+
 /* -------------------- hook -------------------- */
 
 export function useStatsPageLoader() {
@@ -71,7 +74,11 @@ export function useStatsPageLoader() {
   const [isRestrictedUser, setIsRestrictedUser] = useState(false)
   const [userRole, setUserRole] = useState<"player" | "recorder" | "manager" | "admin" | null>(null)
   const [accessStatus, setAccessStatus] = useState<"public" | "assigned" | "awaiting">("public")
-  const [view, setView] = useState<"stats" | "myteam" | "record" | "setup" | "archive">("stats")
+  const [searchParams, setSearchParams] = useSearchParams()
+  const requestedView = searchParams.get("view")
+  const view: StatsView = STATS_VIEWS.find((candidate) => candidate === requestedView) ?? "stats"
+  const setView = (next: StatsView) => setSearchParams(next === "stats" ? {} : { view: next })
+  const previousViewRef = useRef(view)
   const [setupSeasonYear, setSetupSeasonYear] = useState(new Date().getFullYear())
   const [setupActivePlayerId, setSetupActivePlayerId] = useState("")
   const lastSetupTeamIdRef = useRef("")
@@ -140,7 +147,8 @@ export function useStatsPageLoader() {
         const isAdmin = userEmail === "admin@jojistats.com"
 
         if (isAdmin) {
-          navigate("/admin", { replace: true })
+          // Keep ?view= so that tab links also work for the admin
+          navigate(`/admin${window.location.search}`, { replace: true })
           return
         }
 
@@ -250,6 +258,25 @@ export function useStatsPageLoader() {
 
     load()
   }, [navigate])
+
+  /* -------------------- refresh after recording -------------------- */
+
+  const refreshAfterRecording = useEffectEvent(async () => {
+    if (!activeTeam) return
+    try {
+      const { batting, pitching } = await loadTeamEntries(activeTeam.id, activeTeam.currentSeasonYear)
+      setSavedEntriesByPlayer(batting)
+      setPitchingEntriesByPlayer(pitching)
+    } catch (error) {
+      console.error(error)
+    }
+  })
+
+  useEffect(() => {
+    const previous = previousViewRef.current
+    previousViewRef.current = view
+    if (previous === "record" && view !== "record") refreshAfterRecording()
+  }, [view])
 
   /* -------------------- team switch -------------------- */
 

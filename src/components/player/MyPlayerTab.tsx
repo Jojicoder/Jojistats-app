@@ -1,31 +1,18 @@
 import { useEffect, useMemo, useState } from "react"
-import { Link, useNavigate } from "react-router-dom"
-import { supabase } from "../api/supabase-client"
-import { withAvatarCacheBust, subscribeAvatarUpdated } from "../utils/avatar"
+import { useNavigate } from "react-router-dom"
+import { supabase } from "../../api/supabase-client"
 import {
   fetchPitchingEntriesByPlayer,
   fetchSavedEntriesByPlayer,
   fetchPlayers,
   fetchTeamById,
   fetchUserAccessByEmail,
-} from "../api/supabase-api"
-import type { Player, SavedBattingGameEntry, SavedPitchingGameEntry, Team } from "../types"
-import { calcBattingMetrics, calcPitchingMetrics } from "../utils/metrics"
-import PlayerBattingTab from "../components/player/PlayerBattingTab"
-import PlayerPitchingTab from "../components/player/PlayerPitchingTab"
-
-export type ProfileGoals = {
-  avgGoal: string
-  hrGoal: string
-  rbiGoal: string
-  eraGoal: string
-  soGoal: string
-  whipGoal: string
-  seasonGoal: string
-  avatarUrl: string
-}
-
-export type PitchingRoleKey = "starter" | "reliever" | "closer"
+} from "../../api/supabase-api"
+import type { Player, SavedBattingGameEntry, SavedPitchingGameEntry, Team } from "../../types"
+import { calcBattingMetrics, calcPitchingMetrics } from "../../utils/metrics"
+import PlayerBattingTab from "./PlayerBattingTab"
+import PlayerPitchingTab from "./PlayerPitchingTab"
+import type { PitchingRoleKey, ProfileGoals } from "./goalTypes"
 
 const defaultGoals: ProfileGoals = {
   avgGoal: ".350",
@@ -35,7 +22,6 @@ const defaultGoals: ProfileGoals = {
   soGoal: "50",
   whipGoal: "1.20",
   seasonGoal: "Hit .350 this season",
-  avatarUrl: "",
 }
 
 type PlayerTab = "batting" | "pitching"
@@ -85,7 +71,7 @@ function sortPitchingEntries(entries: SavedPitchingGameEntry[]) {
   })
 }
 
-export default function PlayerPage() {
+export default function MyPlayerTab() {
   const navigate = useNavigate()
   const [userId, setUserId] = useState("")
   const [player, setPlayer] = useState<Player | null>(null)
@@ -117,12 +103,11 @@ export default function PlayerPage() {
 
         const { data: profile } = await supabase
           .from("profiles")
-          .select("avatar_url, season_goal, avg_goal, hr_goal, rbi_goal, era_goal, so_goal, whip_goal")
+          .select("season_goal, avg_goal, hr_goal, rbi_goal, era_goal, so_goal, whip_goal")
           .eq("id", data.user.id)
           .maybeSingle()
 
         setGoals({
-          avatarUrl: profile?.avatar_url ? withAvatarCacheBust(profile.avatar_url) : "",
           seasonGoal: profile?.season_goal ?? defaultGoals.seasonGoal,
           avgGoal: profile?.avg_goal ?? defaultGoals.avgGoal,
           hrGoal: profile?.hr_goal == null ? defaultGoals.hrGoal : String(profile.hr_goal),
@@ -139,7 +124,7 @@ export default function PlayerPage() {
 
         const access = await fetchUserAccessByEmail(email)
         if (!access) {
-          setErrorMessage("No Player Page access has been assigned.")
+          setErrorMessage("No My Page access has been assigned.")
           return
         }
 
@@ -170,15 +155,13 @@ export default function PlayerPage() {
         setPitchingEntries(sortPitchingEntries(savedPitchingEntries[assignedPlayer.id] ?? []))
       } catch (error) {
         console.error(error)
-        setErrorMessage(error instanceof Error ? `Failed to load player page: ${error.message}` : "Failed to load player page.")
+        setErrorMessage(error instanceof Error ? `Failed to load your page: ${error.message}` : "Failed to load your page.")
       } finally {
         setIsLoading(false)
       }
     }
     load()
   }, [navigate])
-
-  useEffect(() => subscribeAvatarUpdated(userId, (url) => setGoals((prev) => ({ ...prev, avatarUrl: url }))), [userId])
 
   useEffect(() => {
     if (!player) return
@@ -196,11 +179,6 @@ export default function PlayerPage() {
     [entries]
   )
   const pitchingRole = player ? resolvePitchingRole(player) : null
-
-  const handleLogout = async () => {
-    await supabase.auth.signOut()
-    navigate("/login", { replace: true })
-  }
 
   const handleSaveGoals = async () => {
     if (!userId) return
@@ -225,109 +203,78 @@ export default function PlayerPage() {
   }
 
   return (
-    <div className="flex flex-1 flex-col bg-[#f7f8f3]">
-      <header className="border-b border-gray-200 bg-white px-4 py-3 shadow-sm">
-        <div className="flex w-full items-center justify-between gap-4">
-          <Link to="/stats" className="flex items-center gap-3">
-            <img src="/logo.png" alt="JojiStats logo" className="h-12 w-12 rounded-full object-cover" />
-            <p className="text-2xl font-extrabold uppercase tracking-tight text-green-900 sm:text-4xl">Joji Stats</p>
-          </Link>
-          <div className="flex items-center gap-3">
-            <Link to="/stats" className="rounded-lg border border-green-900 px-3 py-2 text-sm font-semibold text-green-900 hover:bg-green-50">
-              Stats
-            </Link>
+    <div className="w-full min-w-0">
+    {isLoading ? (
+      <div className="flex items-center gap-3 text-sm text-gray-500">
+        <div className="h-5 w-5 animate-spin rounded-full border-2 border-green-900 border-t-transparent" />
+        Loading...
+      </div>
+    ) : errorMessage ? (
+      <div className="rounded-2xl bg-white p-6 text-red-700 shadow-sm">{errorMessage}</div>
+    ) : player && team ? (
+      <div className="space-y-6">
+        <section className="rounded-2xl bg-white p-5 shadow-sm sm:p-6">
+          <p className="text-xs font-bold uppercase tracking-widest text-green-700">My Page</p>
+          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-gray-900">
+            {player.jerseyNumber != null ? `#${player.jerseyNumber} ` : ""}{player.name}
+          </h1>
+          <p className="mt-1 text-sm text-gray-500">
+            {pitchingRole ? pitchingRoleLabels[pitchingRole] : player.positions.join(", ")} · {team.name} · {team.currentSeasonYear} Season
+          </p>
+          <p className="mt-4 rounded-xl bg-[#f7f8f3] px-4 py-3 text-sm font-medium text-green-900">
+            Goal: {goals.seasonGoal || "Not set"}
+          </p>
+        </section>
+
+        <div className="flex gap-2">
+          {(["batting", "pitching"] as const).map((tab) => (
             <button
+              key={tab}
               type="button"
-              onClick={handleLogout}
-              className="rounded-lg bg-green-900 px-3 py-2 text-sm font-semibold text-white hover:bg-green-800"
+              onClick={() => setActiveTab(tab)}
+              className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+                activeTab === tab
+                  ? "bg-green-900 text-white"
+                  : "border border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
+              }`}
             >
-              Logout
+              {tab === "batting" ? "Batting" : "Pitching"}
             </button>
-            <button
-              type="button"
-              onClick={() => navigate("/profile")}
-              className="h-10 w-10 overflow-hidden rounded-full border border-gray-200"
-              aria-label="Open profile"
-            >
-              <img src={goals.avatarUrl || "/logo.png"} alt="avatar" className="h-full w-full object-cover" />
-            </button>
-          </div>
+          ))}
         </div>
-      </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6">
-        {isLoading ? (
-          <div className="flex items-center gap-3 text-sm text-gray-500">
-            <div className="h-5 w-5 animate-spin rounded-full border-2 border-green-900 border-t-transparent" />
-            Loading...
-          </div>
-        ) : errorMessage ? (
-          <div className="rounded-2xl bg-white p-6 text-red-700 shadow-sm">{errorMessage}</div>
-        ) : player && team ? (
-          <div className="space-y-6">
-            <section className="rounded-2xl bg-white p-5 shadow-sm sm:p-6">
-              <p className="text-xs font-bold uppercase tracking-widest text-green-700">My Player Page</p>
-              <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-gray-900">
-                {player.jerseyNumber != null ? `#${player.jerseyNumber} ` : ""}{player.name}
-              </h1>
-              <p className="mt-1 text-sm text-gray-500">
-                {pitchingRole ? pitchingRoleLabels[pitchingRole] : player.positions.join(", ")} · {team.name} · {team.currentSeasonYear} Season
-              </p>
-              <p className="mt-4 rounded-xl bg-[#f7f8f3] px-4 py-3 text-sm font-medium text-green-900">
-                Goal: {goals.seasonGoal || "Not set"}
-              </p>
-            </section>
-
-            <div className="flex gap-2">
-              {(["batting", "pitching"] as const).map((tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  onClick={() => setActiveTab(tab)}
-                  className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
-                    activeTab === tab
-                      ? "bg-green-900 text-white"
-                      : "border border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
-                  }`}
-                >
-                  {tab === "batting" ? "Batting" : "Pitching"}
-                </button>
-              ))}
-            </div>
-
-            {activeTab === "batting" ? (
-              <PlayerBattingTab
-                entries={entries}
-                allTeamEntries={allTeamEntries}
-                team={team}
-                metrics={metrics}
-                recentMetrics={recentMetrics}
-                bestGame={bestGame}
-                goals={goals}
-                isEditingGoals={isEditingGoals}
-                isSavingGoals={isSavingGoals}
-                setGoals={setGoals}
-                onEditGoals={() => setIsEditingGoals(true)}
-                onSaveGoals={handleSaveGoals}
-              />
-            ) : (
-              <PlayerPitchingTab
-                entries={pitchingEntries}
-                team={team}
-                metrics={pitchingMetrics}
-                recentMetrics={recentPitchingMetrics}
-                pitchingRole={pitchingRole}
-                goals={goals}
-                isEditingGoals={isEditingGoals}
-                isSavingGoals={isSavingGoals}
-                setGoals={setGoals}
-                onEditGoals={() => setIsEditingGoals(true)}
-                onSaveGoals={handleSaveGoals}
-              />
-            )}
-          </div>
-        ) : null}
-      </main>
+        {activeTab === "batting" ? (
+          <PlayerBattingTab
+            entries={entries}
+            allTeamEntries={allTeamEntries}
+            team={team}
+            metrics={metrics}
+            recentMetrics={recentMetrics}
+            bestGame={bestGame}
+            goals={goals}
+            isEditingGoals={isEditingGoals}
+            isSavingGoals={isSavingGoals}
+            setGoals={setGoals}
+            onEditGoals={() => setIsEditingGoals(true)}
+            onSaveGoals={handleSaveGoals}
+          />
+        ) : (
+          <PlayerPitchingTab
+            entries={pitchingEntries}
+            team={team}
+            metrics={pitchingMetrics}
+            recentMetrics={recentPitchingMetrics}
+            pitchingRole={pitchingRole}
+            goals={goals}
+            isEditingGoals={isEditingGoals}
+            isSavingGoals={isSavingGoals}
+            setGoals={setGoals}
+            onEditGoals={() => setIsEditingGoals(true)}
+            onSaveGoals={handleSaveGoals}
+          />
+        )}
+      </div>
+    ) : null}
     </div>
   )
 }

@@ -1,7 +1,6 @@
 import { useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { supabase } from "../api/supabase-client"
-import { fetchUserAccessByEmail } from "../api/supabase-api"
 
 export default function LoginPage() {
   const navigate = useNavigate()
@@ -9,34 +8,10 @@ export default function LoginPage() {
   const [password, setPassword] = useState("")
   const [isLoading, setIsLoading] = useState(false)
 
-  const redirectAfterLogin = async (nextEmail: string | null | undefined) => {
-    const normalizedEmail = nextEmail?.trim().toLowerCase()
-
-    if (normalizedEmail === "admin@jojistats.com") {
-      navigate("/admin", { replace: true })
-      return
-    }
-
-    if (normalizedEmail) {
-      const access = await fetchUserAccessByEmail(normalizedEmail)
-
-      if (access?.role === "recorder") {
-        navigate("/record-game", { replace: true })
-        return
-      }
-
-      if (access?.role === "manager") {
-        navigate("/manager", { replace: true })
-        return
-      }
-
-      if (access?.role === "player") {
-        navigate("/player", { replace: true })
-        return
-      }
-    }
-
-    navigate("/stats", { replace: true })
+  // Everyone lands on the Stats page; its tabs cover each role
+  const redirectAfterLogin = (nextEmail: string | null | undefined) => {
+    const isAdmin = nextEmail?.trim().toLowerCase() === "admin@jojistats.com"
+    navigate(isAdmin ? "/admin" : "/stats", { replace: true })
   }
 
   const handleLogin = async (event: { preventDefault(): void }) => {
@@ -55,7 +30,7 @@ export default function LoginPage() {
         return
       }
 
-      await redirectAfterLogin(data.user?.email ?? email)
+      redirectAfterLogin(data.user?.email ?? email)
     } finally {
       setIsLoading(false)
     }

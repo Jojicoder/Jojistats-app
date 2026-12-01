@@ -15,15 +15,11 @@ const ForgotPasswordPage = lazy(() => import("./pages/ForgotPasswordPage"))
 const LandingPage = lazy(() => import("./pages/LandingPage"))
 const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"))
 const StatsPage = lazy(() => import("./pages/StatsPage"))
-const GameRecordPage = lazy(() => import("./pages/GameRecordPage"))
 const LoginPage = lazy(() => import("./pages/LoginPage"))
 const SignupPage = lazy(() => import("./pages/SignupPage"))
 const AwaitingAccessPage = lazy(() => import("./pages/AwaitingAccessPage"))
 const ProfilePage = lazy(() => import("./pages/ProfilePage"))
 const ContactPage = lazy(() => import("./pages/ContactPage"))
-const TeamManagerPage = lazy(() => import("./pages/TeamManagerPage"))
-const PlayerPage = lazy(() => import("./pages/PlayerPage"))
-const SeasonArchivePage = lazy(() => import("./pages/SeasonArchivePage"))
 const MLBPage = lazy(() => import("./pages/MLBPage"))
 const MLBTeamPage = lazy(() => import("./pages/MLBTeamPage"))
 const MLBGamePage = lazy(() => import("./pages/MLBGamePage"))
@@ -81,11 +77,11 @@ export default function App() {
               <Route path="/stats" element={<StatsPage />} />
               <Route path="/states" element={<Navigate to="/stats" replace />} />
 
-              <Route path="/record-game" element={<GameRecordPage />} />
+              <Route path="/record-game" element={<Navigate to="/stats?view=record" replace />} />
 
-              <Route path="/manager" element={<TeamManagerPage />} />
-              <Route path="/player" element={<PlayerPage />} />
-              <Route path="/seasons" element={<SeasonArchivePage />} />
+              <Route path="/manager" element={<Navigate to="/stats?view=manager" replace />} />
+              <Route path="/player" element={<Navigate to="/stats?view=player" replace />} />
+              <Route path="/seasons" element={<Navigate to="/stats?view=archive" replace />} />
               <Route path="/sim" element={<Navigate to="/jbl" replace />} />
               <Route path="/jbl" element={<JBLPage />} />
               <Route path="/jbl/teams/:teamId" element={<JBLTeamPage />} />

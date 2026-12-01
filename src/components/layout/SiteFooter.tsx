@@ -6,8 +6,8 @@ const exploreLinks = [
   { label: "My Stats", to: "/stats" },
   { label: "MLB", to: "/mlb" },
   { label: "JBL", to: "/jbl" },
-  { label: "Team Manager", to: "/manager" },
-  { label: "Seasons", to: "/seasons" },
+  { label: "Team Manager", to: "/stats?view=manager" },
+  { label: "Seasons", to: "/stats?view=archive" },
 ]
 
 export default function SiteFooter() {

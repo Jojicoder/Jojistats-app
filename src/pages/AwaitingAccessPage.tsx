@@ -2,12 +2,11 @@ import { useCallback, useEffect, useState } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import { fetchUserAccessByEmail } from "../api/supabase-api"
 import { supabase } from "../api/supabase-client"
+import Header from "../components/layout/Header"
 
 function getAccessDestination(email: string, role: string | null | undefined) {
   if (email === "admin@jojistats.com") return "/admin"
-  if (role === "recorder") return "/record-game"
-  if (role === "manager") return "/manager"
-  if (role === "player") return "/player"
+  if (role === "recorder" || role === "manager" || role === "player") return "/stats"
   return null
 }
 
@@ -69,31 +68,9 @@ export default function AwaitingAccessPage() {
     return () => window.clearInterval(intervalId)
   }, [checkAccess])
 
-  const handleLogout = async () => {
-    await supabase.auth.signOut()
-    navigate("/login", { replace: true })
-  }
-
   return (
     <div className="flex flex-1 flex-col bg-[#f7f8f3]">
-      <header className="border-b border-gray-200 bg-white px-4 py-3 shadow-sm">
-        <div className="flex w-full items-center justify-between gap-4">
-          <Link to="/stats" className="flex items-center gap-3">
-            <img src="/logo.png" alt="JojiStats logo" className="h-12 w-12 rounded-full object-cover" />
-            <p className="text-2xl font-extrabold uppercase tracking-tight text-green-900 sm:text-4xl">
-              Joji Stats
-            </p>
-          </Link>
-
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="rounded-lg bg-green-900 px-3 py-2 text-sm font-semibold text-white hover:bg-green-800"
-          >
-            Logout
-          </button>
-        </div>
-      </header>
+      <Header />
 
       <main className="flex flex-1 items-center justify-center px-4 py-10">
         <section className="w-full max-w-md rounded-2xl bg-white p-6 text-center shadow-sm">

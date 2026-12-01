@@ -6,7 +6,7 @@ import TeamManagerDashboard from "../team/TeamManagerDashboard"
 import UserAccessPanel from "./UserAccessPanel"
 import ContactMessagesPanel from "./ContactMessagesPanel"
 import MyTeamPage from "../team/MyTeamPage"
-import SeasonArchivePage from "../../pages/SeasonArchivePage"
+import SeasonArchive from "../archive/SeasonArchive"
 import {
   applyGlobalTheme,
   isJunksTeam,
@@ -14,6 +14,7 @@ import {
   resetGlobalTheme,
 } from "../../utils/teamTheme"
 import { useEffect, useState } from "react"
+import { useSearchParams } from "react-router-dom"
 import {
   fetchTeams,
   fetchPlayers,
@@ -40,7 +41,8 @@ import type {
   UserAccess,
 } from "../../types"
 
-type ActiveView = "stats" | "record" | "myteam" | "manager" | "team" | "access" | "contact" | "archive"
+const ADMIN_VIEWS = ["stats", "record", "myteam", "manager", "team", "access", "contact", "archive"] as const
+type ActiveView = (typeof ADMIN_VIEWS)[number]
 type StatMode = "batting" | "pitching"
 
 function createInitialGameMeta(seasonYear?: number): DraftGameMeta {
@@ -84,7 +86,11 @@ export default function Layout() {
   const [players, setPlayers] = useState<Player[]>([])
   const [activeTeamId, setActiveTeamId] = useState("")
   const [activePlayerId, setActivePlayerId] = useState("")
-  const [activeView, setActiveView] = useState<ActiveView>("stats")
+  // Links such as /stats?view=manager reach admins as /admin?view=manager
+  const [searchParams, setSearchParams] = useSearchParams()
+  const requestedView = searchParams.get("view")
+  const activeView: ActiveView = ADMIN_VIEWS.find((view) => view === requestedView) ?? "stats"
+  const setActiveView = (next: ActiveView) => setSearchParams(next === "stats" ? {} : { view: next })
   const [mode, setMode] = useState<StatMode>("batting")
   const [isGameMode, setIsGameMode] = useState(false)
 
@@ -315,7 +321,7 @@ export default function Layout() {
       contentClassName="mx-auto flex w-full max-w-screen-2xl flex-1 flex-col gap-3 p-3 lg:flex-row lg:items-start lg:p-4"
     >
         {activeView === "archive" ? (
-          <SeasonArchivePage key={activeTeam?.id} embedded team={activeTeam} />
+          <SeasonArchive key={activeTeam?.id} team={activeTeam} />
         ) : activeView === "myteam" ? (
           <MyTeamPage
             team={activeTeam}

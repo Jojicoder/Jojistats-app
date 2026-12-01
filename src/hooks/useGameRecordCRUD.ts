@@ -46,6 +46,7 @@ type Input = {
   teamId: number | null
   seasonYear: number
   gameMeta: DraftGameMeta
+  currentEntry: BattingEntryData
   pitchingEntry: PitchingEntryData
   editingSavedEntry: SavedBattingGameEntry | null
   editingSavedEntryId: string | null
@@ -58,7 +59,6 @@ type Input = {
   setPitchingEntry: Dispatch<SetStateAction<PitchingEntryData>>
   setSavedEntriesByPlayer: Dispatch<SetStateAction<Record<string, SavedBattingGameEntry[]>>>
   setPitchingEntriesByPlayer: Dispatch<SetStateAction<Record<string, SavedPitchingGameEntry[]>>>
-  setSavedEntries: Dispatch<SetStateAction<SavedBattingGameEntry[]>>
   setSeasonGames: Dispatch<SetStateAction<GameRow[]>>
   setGameMeta: Dispatch<SetStateAction<DraftGameMeta>>
   setEditingSavedEntryId: Dispatch<SetStateAction<string | null>>
@@ -67,6 +67,7 @@ type Input = {
   setPreEditSnapshot: Dispatch<SetStateAction<{ gameMeta: DraftGameMeta; currentEntry: BattingEntryData } | null>>
   setRecordMode: Dispatch<SetStateAction<"batting" | "pitching">>
   enqueueOfflineGame: (payload: ReturnType<typeof buildFullGamePayload>) => void
+  clearDraft: () => void
 }
 
 export function useGameRecordCRUD({
@@ -75,6 +76,7 @@ export function useGameRecordCRUD({
   teamId,
   seasonYear,
   gameMeta,
+  currentEntry,
   pitchingEntry,
   editingSavedEntry,
   editingSavedEntryId,
@@ -87,7 +89,6 @@ export function useGameRecordCRUD({
   setPitchingEntry,
   setSavedEntriesByPlayer,
   setPitchingEntriesByPlayer,
-  setSavedEntries,
   setSeasonGames,
   setGameMeta,
   setEditingSavedEntryId,
@@ -96,6 +97,7 @@ export function useGameRecordCRUD({
   setPreEditSnapshot,
   setRecordMode,
   enqueueOfflineGame,
+  clearDraft,
 }: Input) {
   const refreshAll = async (year: number) => {
     if (teamId == null || !activePlayer) return null
@@ -106,7 +108,6 @@ export function useGameRecordCRUD({
     ])
     setSavedEntriesByPlayer(refreshed)
     setPitchingEntriesByPlayer(refreshedPitching)
-    setSavedEntries(refreshed[activePlayer.id] ?? [])
     setSeasonGames(refreshedGames)
     return refreshedGames
   }
@@ -118,6 +119,21 @@ export function useGameRecordCRUD({
     setCurrentEntry(emptyBattingEntry)
     setPitchingEntry(emptyPitchingEntry)
     setRecordMode("batting")
+  }
+
+  const showSaved = () => {
+    setSaveSuccess("Saved")
+    setTimeout(() => setSaveSuccess(""), 3000)
+  }
+
+  /** Puts back the form as it was before a saved entry was opened for editing. */
+  const restorePreEditState = () => {
+    setPreEditSnapshot(null)
+    setGameMeta(preEditSnapshot?.gameMeta ?? {
+      date: "", opponent: "", location: "", seasonYear,
+      matchNumber: getNextMatchNumber(seasonGames),
+    })
+    setCurrentEntry(preEditSnapshot?.currentEntry ?? emptyBattingEntry)
   }
 
   const handleSaveGame = async (
@@ -145,6 +161,8 @@ export function useGameRecordCRUD({
         matchNumber: getNextMatchNumber(refreshedGames ?? []),
       })
       clearEditing()
+      showSaved()
+      clearDraft()
     } catch (err) {
       const message = err instanceof Error ? err.message : "Save failed"
       setSaveError(message)
@@ -153,7 +171,7 @@ export function useGameRecordCRUD({
   }
 
   const handleStartEditSavedEntry = (savedEntry: SavedBattingGameEntry) => {
-    if (!editingSavedEntryId) setPreEditSnapshot({ gameMeta, currentEntry: emptyBattingEntry })
+    if (!editingSavedEntryId) setPreEditSnapshot({ gameMeta, currentEntry })
     setEditingSavedEntryId(savedEntry.id)
     setEditingSavedEntry(savedEntry)
     setGameMeta(savedEntry.gameMeta)
@@ -194,11 +212,12 @@ export function useGameRecordCRUD({
       await refreshAll(nextGameMeta.seasonYear)
       setEditingSavedEntryId(null)
       setEditingSavedEntry(null)
-      setCurrentEntry(emptyBattingEntry)
-      setSaveSuccess("Saved")
-      setTimeout(() => setSaveSuccess(""), 3000)
+      showSaved()
+      restorePreEditState()
+      clearDraft()
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : "Update failed")
+      throw err
     }
   }
 
@@ -219,7 +238,7 @@ export function useGameRecordCRUD({
       await refreshAll(nextGameMeta.seasonYear)
       setEditingSavedEntryId(null)
       setEditingSavedEntry(null)
-      setCurrentEntry(emptyBattingEntry)
+      restorePreEditState()
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : "Update failed")
       throw err
@@ -227,13 +246,10 @@ export function useGameRecordCRUD({
   }
 
   const handleCancelEditSavedEntry = () => {
-    const snap = preEditSnapshot
-    setPreEditSnapshot(null)
     setEditingSavedEntryId(null)
     setEditingSavedEntry(null)
     setEditingSavedPitchingEntry(null)
-    setGameMeta(snap?.gameMeta ?? { date: "", opponent: "", location: "", seasonYear, matchNumber: 1 })
-    setCurrentEntry(snap?.currentEntry ?? emptyBattingEntry)
+    restorePreEditState()
     setPitchingEntry(emptyPitchingEntry)
     setRecordMode("batting")
   }
@@ -244,7 +260,8 @@ export function useGameRecordCRUD({
     setSaveError("")
     try {
       await deleteBattingStatEntry(savedEntry.statId, savedEntry.gameId)
-      await refreshAll(seasonYear)
+      const refreshedGames = await refreshAll(seasonYear)
+      setGameMeta((prev) => ({ ...prev, matchNumber: getNextMatchNumber(refreshedGames ?? []) }))
       if (editingSavedEntryId === savedEntry.id) {
         setEditingSavedEntryId(null)
         setEditingSavedEntry(null)
@@ -317,8 +334,7 @@ export function useGameRecordCRUD({
       await refreshAll(nextGameMeta.seasonYear)
       setEditingSavedPitchingEntry(null)
       setPitchingEntry(emptyPitchingEntry)
-      setSaveSuccess("Saved")
-      setTimeout(() => setSaveSuccess(""), 3000)
+      showSaved()
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : "Pitching update failed")
       throw err
@@ -372,6 +388,7 @@ export function useGameRecordCRUD({
       date: "", opponent: "", location: "", seasonYear,
       matchNumber: getNextMatchNumber(seasonGames),
     })
+    clearDraft()
   }
 
   return {

@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from "react"
 import type { SavedPitchingGameEntry, Team } from "../../types"
-import type { ProfileGoals, PitchingRoleKey } from "../../pages/PlayerPage"
+import type { ProfileGoals, PitchingRoleKey } from "./goalTypes"
 import PitchingTrendChart from "./PitchingTrendChart"
 import { getStatColor } from "../mlb/playerStats"
 import { calcPitchingMetrics, fmtDecimal, fmtIp } from "../../utils/metrics"

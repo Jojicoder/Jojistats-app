@@ -1,22 +1,18 @@
 import { useEffect, useMemo, useState } from "react"
-import { Link, useNavigate } from "react-router-dom"
-import { supabase } from "../api/supabase-client"
+import { supabase } from "../../api/supabase-client"
 import {
   fetchGamesBySeason,
   fetchPitchingEntriesByPlayer,
   fetchPlayers,
   fetchSavedEntriesByPlayer,
-  fetchTeamById,
-  fetchTeams,
-  fetchUserAccessByEmail,
-} from "../api/supabase-api"
-import type { GameRow, PlayerRow, TeamRow } from "../api/supabase-api"
-import ArchiveAwards from "../components/archive/ArchiveAwards"
-import ArchivePitchingTable from "../components/archive/ArchivePitchingTable"
-import type { SavedBattingGameEntry, SavedPitchingGameEntry } from "../types"
-import { calcPitchingMetrics, fmtDecimal, fmtIp, fmtRate } from "../utils/metrics"
-import { buildAwards, summarizeSeason } from "../utils/seasonSummary"
-import SummaryCard from "../components/ui/SummaryCard"
+} from "../../api/supabase-api"
+import type { GameRow, PlayerRow } from "../../api/supabase-api"
+import ArchiveAwards from "./ArchiveAwards"
+import ArchivePitchingTable from "./ArchivePitchingTable"
+import type { SavedBattingGameEntry, SavedPitchingGameEntry } from "../../types"
+import { calcPitchingMetrics, fmtDecimal, fmtIp, fmtRate } from "../../utils/metrics"
+import { buildAwards, summarizeSeason } from "../../utils/seasonSummary"
+import SummaryCard from "../ui/SummaryCard"
 
 const ARCHIVE_TABS = [
   { key: "overview", label: "Overview" },
@@ -64,21 +60,14 @@ function buildRoster(
     .sort((a, b) => b.avg - a.avg)
 }
 
-type SeasonArchivePageProps = {
-  embedded?: boolean
+type Props = {
   /** Team chosen in the surrounding header. Remount with a new `key` when it changes. */
   team?: { id: string; name: string } | null
 }
 
-export default function SeasonArchivePage({ embedded = false, team = null }: SeasonArchivePageProps) {
-  const navigate = useNavigate()
-  const headerTeamId = team ? Number(team.id) : null
-  const headerTeamName = team?.name ?? ""
-  const [isAdmin, setIsAdmin] = useState(false)
-  const [isGuest, setIsGuest] = useState(false)
-  const [allTeams, setAllTeams] = useState<TeamRow[]>([])
-  const [teamId, setTeamId] = useState<number | null>(null)
-  const [teamName, setTeamName] = useState("")
+export default function SeasonArchive({ team = null }: Props) {
+  const teamId = team ? Number(team.id) : null
+  const teamName = team?.name ?? ""
   const [availableSeasons, setAvailableSeasons] = useState<number[]>([])
   const [selectedSeason, setSelectedSeason] = useState<number | null>(null)
   const [players, setPlayers] = useState<PlayerRow[]>([])
@@ -86,68 +75,20 @@ export default function SeasonArchivePage({ embedded = false, team = null }: Sea
   const [entriesByPlayer, setEntriesByPlayer] = useState<Record<string, SavedBattingGameEntry[]>>({})
   const [pitchingByPlayer, setPitchingByPlayer] = useState<Record<string, SavedPitchingGameEntry[]>>({})
   const [activeTab, setActiveTab] = useState<ArchiveTab>("overview")
-  const [isLoading, setIsLoading] = useState(true)
+  const [isLoading, setIsLoading] = useState(teamId != null)
   const [isSeasonLoading, setIsSeasonLoading] = useState(false)
   const [errorMessage, setErrorMessage] = useState("")
 
-  const loadSeasonsForTeam = async (id: number) => {
-    const { data: gamesData } = await supabase
-      .from("games").select("season_year").eq("team_id", id)
-    const years = [...new Set((gamesData ?? []).map((r) => r.season_year as number))].sort((a, b) => b - a)
-    setAvailableSeasons(years)
-    setSelectedSeason(years[0] ?? null)
-  }
-
-  const handleSelectTeam = async (id: number, name: string) => {
-    setTeamId(id)
-    setTeamName(name)
-    setSelectedSeason(null)
-    setAvailableSeasons([])
-    setGames([])
-    setPlayers([])
-    setEntriesByPlayer({})
-    setPitchingByPlayer({})
-    await loadSeasonsForTeam(id)
-  }
-
   useEffect(() => {
+    if (teamId == null) return
     const load = async () => {
       try {
-        setIsLoading(true)
-        const { data } = await supabase.auth.getUser()
-        const email = data.user?.email?.trim().toLowerCase()
-        const isGuestUser = !data.user || !email
-        setIsGuest(isGuestUser)
-
-        const isAdminUser = email === "admin@jojistats.com"
-        setIsAdmin(isAdminUser)
-
-        if (headerTeamId != null) {
-          setTeamId(headerTeamId)
-          setTeamName(headerTeamName)
-          await loadSeasonsForTeam(headerTeamId)
-          return
-        }
-
-        // Guests can browse any active team; database policies limit them to reading
-        if (isGuestUser || isAdminUser) {
-          const teams = (await fetchTeams()).filter((t) => !isGuestUser || !t.is_archived)
-          setAllTeams(teams)
-          const first = teams[0]
-          if (!first) return
-          setTeamId(first.id)
-          setTeamName(first.name)
-          await loadSeasonsForTeam(first.id)
-          return
-        }
-
-        const access = await fetchUserAccessByEmail(email)
-        if (!access) { setErrorMessage("No team access assigned."); return }
-
-        const teamRow = await fetchTeamById(Number(access.team_id))
-        setTeamId(teamRow.id)
-        setTeamName(teamRow.name)
-        await loadSeasonsForTeam(teamRow.id)
+        const { data, error } = await supabase
+          .from("games").select("season_year").eq("team_id", teamId)
+        if (error) throw new Error(error.message)
+        const years = [...new Set((data ?? []).map((r) => r.season_year as number))].sort((a, b) => b - a)
+        setAvailableSeasons(years)
+        setSelectedSeason(years[0] ?? null)
       } catch (err) {
         setErrorMessage(err instanceof Error ? err.message : "Failed to load.")
       } finally {
@@ -155,7 +96,7 @@ export default function SeasonArchivePage({ embedded = false, team = null }: Sea
       }
     }
     load()
-  }, [headerTeamId, headerTeamName])
+  }, [teamId])
 
   useEffect(() => {
     if (teamId == null || selectedSeason == null) return
@@ -223,41 +164,11 @@ export default function SeasonArchivePage({ embedded = false, team = null }: Sea
 
   const hasPitching = teamPitching.outs > 0
 
-  const handleLogout = async () => {
-    await supabase.auth.signOut()
-    navigate("/login", { replace: true })
-  }
-
   return (
-    <div className={embedded ? "w-full" : "flex flex-1 flex-col bg-[#f7f8f3]"}>
-      {/* ── Header ── */}
-      {!embedded && (
-        <header className="border-b border-gray-200 bg-white px-4 py-3 shadow-sm">
-          <div className="mx-auto flex w-full max-w-screen-2xl items-center justify-between gap-4">
-            <Link to="/stats" className="flex items-center gap-2.5">
-              <img src="/logo.png" alt="JojiStats logo" className="h-10 w-10 rounded-full object-cover sm:h-11 sm:w-11" />
-              <span className="text-xl font-extrabold uppercase tracking-tight text-green-900 sm:text-3xl">
-                JojiStats
-              </span>
-            </Link>
-            <div className="flex items-center gap-2">
-              <Link to={isAdmin ? "/admin" : "/stats"} className="rounded-lg border border-green-900 px-3 py-2 text-sm font-semibold text-green-900 transition-colors hover:bg-green-50">
-                {isAdmin ? "Admin" : "Stats"}
-              </Link>
-              <button
-                type="button"
-                onClick={isGuest ? () => navigate("/login") : handleLogout}
-                className="rounded-lg bg-green-900 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-green-800"
-              >
-                {isGuest ? "Login" : "Logout"}
-              </button>
-            </div>
-          </div>
-        </header>
-      )}
-
-      <main className={embedded ? "w-full" : "mx-auto w-full max-w-screen-2xl px-3 py-6 sm:px-4 sm:py-8 lg:px-6"}>
-        {isLoading ? (
+    <div className="w-full">
+        {!team ? (
+          <div className="rounded-2xl bg-white p-6 text-sm text-gray-500 shadow-sm">No team selected.</div>
+        ) : isLoading ? (
           <div className="flex items-center gap-3 text-sm text-gray-500">
             <div className="h-5 w-5 animate-spin rounded-full border-2 border-green-900 border-t-transparent" />
             Loading...
@@ -266,29 +177,6 @@ export default function SeasonArchivePage({ embedded = false, team = null }: Sea
           <div className="rounded-2xl bg-white p-6 text-sm text-red-600 shadow-sm">{errorMessage}</div>
         ) : (
           <div className="space-y-6">
-
-            {/* ── Team Picker (admin and guests, standalone page only; embedded views use the header) ── */}
-            {!embedded && (isAdmin || isGuest) && allTeams.length > 1 && (
-              <section className="rounded-2xl bg-white p-5 shadow-sm">
-                <p className="text-xs font-bold uppercase tracking-widest text-gray-400">Team</p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {allTeams.map((t) => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => handleSelectTeam(t.id, t.name)}
-                      className={`rounded-full px-4 py-1.5 text-sm font-bold transition-colors ${
-                        teamId === t.id
-                          ? "bg-green-900 text-white shadow-sm"
-                          : "border border-gray-200 bg-white text-gray-600 hover:border-green-800 hover:text-green-900"
-                      }`}
-                    >
-                      {t.name}
-                    </button>
-                  ))}
-                </div>
-              </section>
-            )}
 
             {/* ── Title + Season Picker ── */}
             <section className="rounded-2xl border border-white/70 bg-white p-5 shadow-sm sm:p-6">
@@ -513,7 +401,6 @@ export default function SeasonArchivePage({ embedded = false, team = null }: Sea
             )}
           </div>
         )}
-      </main>
     </div>
   )
 }

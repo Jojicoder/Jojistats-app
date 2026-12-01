@@ -6,9 +6,10 @@ import type { UserAccess } from "../../types"
 import { subscribeAvatarUpdated, getUserAvatarCache, withAvatarCacheBust } from "../../utils/avatar"
 
 export type HeaderProps = {
-  teamName: string
-  teams: string[]
-  onChangeTeam: (teamName: string) => void
+  /** Leave out `teams` on pages that have no team to choose. */
+  teamName?: string
+  teams?: string[]
+  onChangeTeam?: (teamName: string) => void
   placeholder?: string
   isLoggedIn?: boolean
   accessRole?: UserAccess["role"] | null
@@ -29,7 +30,7 @@ function normalizeAccessRole(role: string | null | undefined) {
 }
 
 export default function Header({
-  teamName,
+  teamName = "",
   teams,
   onChangeTeam,
   placeholder,
@@ -163,25 +164,27 @@ export default function Header({
               Joji Stats
             </Link>
 
-            <select
-              value={teams.includes(teamName) ? teamName : ""}
-              onChange={(event) => onChangeTeam(event.target.value)}
-              className="mt-0.5 w-36 max-w-full rounded-md border border-gray-200 bg-white px-2 py-1 text-xs text-gray-700 xl:mt-1 xl:w-36"
-              disabled={teams.length === 0}
-            >
-              {teams.length === 0 ? (
-                <option value="">No teams</option>
-              ) : (
-                <>
-                  {placeholder && <option value="">{placeholder}</option>}
-                  {teams.map((team) => (
-                    <option key={team} value={team}>
-                      {team}
-                    </option>
-                  ))}
-                </>
-              )}
-            </select>
+            {teams && (
+              <select
+                value={teams.includes(teamName) ? teamName : ""}
+                onChange={(event) => onChangeTeam?.(event.target.value)}
+                className="mt-0.5 w-36 max-w-full rounded-md border border-gray-200 bg-white px-2 py-1 text-xs text-gray-700 xl:mt-1 xl:w-36"
+                disabled={teams.length === 0}
+              >
+                {teams.length === 0 ? (
+                  <option value="">No teams</option>
+                ) : (
+                  <>
+                    {placeholder && <option value="">{placeholder}</option>}
+                    {teams.map((team) => (
+                      <option key={team} value={team}>
+                        {team}
+                      </option>
+                    ))}
+                  </>
+                )}
+              </select>
+            )}
           </div>
         </div>
 
@@ -207,7 +210,7 @@ export default function Header({
 
                 {displayAccessRole === "recorder" && (
                   <Link
-                    to="/record-game"
+                    to="/stats?view=record"
                     className="whitespace-nowrap px-2.5 text-xs font-semibold text-green-900 hover:text-green-600 xl:px-3 xl:text-sm"
                   >
                     Record Game
@@ -216,7 +219,7 @@ export default function Header({
 
                 {displayAccessRole === "player" && (
                   <Link
-                    to="/player"
+                    to="/stats?view=player"
                     className="whitespace-nowrap px-2.5 text-xs font-semibold text-green-900 hover:text-green-600 xl:px-3 xl:text-sm"
                   >
                     My Player
@@ -225,7 +228,7 @@ export default function Header({
 
                 {displayAccessRole === "manager" && (
                   <Link
-                    to="/manager"
+                    to="/stats?view=manager"
                     className="whitespace-nowrap px-2.5 text-xs font-semibold text-green-900 hover:text-green-600 xl:px-3 xl:text-sm"
                   >
                     Manager

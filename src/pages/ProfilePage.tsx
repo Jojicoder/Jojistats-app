@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react"
-import { Link, useNavigate } from "react-router-dom"
+import { useNavigate } from "react-router-dom"
 import { supabase } from "../api/supabase-client"
 import { publishAvatarUpdated, withAvatarCacheBust } from "../utils/avatar"
+import Header from "../components/layout/Header"
 
 const positionOptions = [
   "P",
@@ -32,7 +33,6 @@ export default function ProfilePage() {
   const [teamName, setTeamName] = useState("")
   const [primaryPosition, setPrimaryPosition] = useState("")
   const [jerseyNumber, setJerseyNumber] = useState("")
-  const [isAdminUser, setIsAdminUser] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState("")
   const [isEditing, setIsEditing] = useState(false)
@@ -56,7 +56,6 @@ export default function ProfilePage() {
         const userEmail = data.user.email ?? ""
         setUserId(data.user.id)
         setEmail(userEmail)
-        setIsAdminUser(userEmail.trim().toLowerCase() === "admin@jojistats.com")
 
         const { data: profile, error } = await supabase
           .from("profiles")
@@ -199,11 +198,6 @@ export default function ProfilePage() {
     }
   }
 
-  const handleLogout = async () => {
-    await supabase.auth.signOut()
-    navigate("/login", { replace: true })
-  }
-
   /* ---------------- UI ---------------- */
 
   if (isLoading) {
@@ -216,39 +210,7 @@ export default function ProfilePage() {
 
   return (
     <div className="flex flex-1 flex-col bg-[#f7f8f3]">
-      {/* HEADER */}
-      <header className="border-b border-gray-200 bg-white px-4 py-3 shadow-sm">
-        <div className="flex w-full items-center justify-between gap-4">
-          <Link to="/stats" className="flex items-center gap-3">
-            <img
-              src="/logo.png"
-              alt="JojiStats logo"
-              className="h-12 w-12 shrink-0 rounded-full object-cover"
-            />
-
-            <p className="text-2xl font-extrabold uppercase tracking-tight text-green-900 sm:text-4xl">
-              Joji Stats
-            </p>
-          </Link>
-
-          <div className="flex items-center gap-3">
-            <Link
-              to={isAdminUser ? "/admin" : "/stats"}
-              className="rounded-lg border border-green-900 px-3 py-2 text-sm font-semibold text-green-900 hover:bg-green-50"
-            >
-              {isAdminUser ? "Admin" : "Stats"}
-            </Link>
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="rounded-lg bg-green-900 px-3 py-2 text-sm font-semibold text-white hover:bg-green-800"
-            >
-              Logout
-            </button>
-          </div>
-        </div>
-      </header>
+      <Header />
 
       {/* CONTENT */}
       <main className="mx-auto max-w-2xl p-6">
