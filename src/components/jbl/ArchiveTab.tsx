@@ -74,7 +74,7 @@ export default function ArchiveTab({ season }: { season: number }) {
               </div>
             )}
             {teams.length > 0 && (
-              <div className="mt-4 grid gap-2 sm:grid-cols-3">
+              <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
                 <Highlight label="Best record" team={bestRecord} value={`${bestRecord.wins}-${bestRecord.losses}`} />
                 <Highlight label="Most runs scored" team={topOffense} value={`${topOffense.rs} runs`} />
                 <Highlight label="Fewest runs allowed" team={topPitching} value={`${topPitching.ra} runs`} />
@@ -87,7 +87,7 @@ export default function ArchiveTab({ season }: { season: number }) {
               <h3 className="text-xs font-black uppercase tracking-widest text-gray-500">
                 {complete ? "Awards" : "Award race"}
               </h3>
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {[
                   stats.awards.mvp && { label: "MVP", ...stats.awards.mvp, detail: `${stats.awards.mvp.pos} · ${stats.awards.mvp.value} batting runs` },
                   stats.awards.bestPitcher && { label: "Best pitcher", ...stats.awards.bestPitcher, detail: `${stats.awards.bestPitcher.role} · ${stats.awards.bestPitcher.value} runs saved` },
@@ -105,7 +105,7 @@ export default function ArchiveTab({ season }: { season: number }) {
                   ))}
               </div>
               <h4 className="mt-4 text-[11px] font-bold uppercase tracking-wider text-gray-400">Stat leaders</h4>
-              <ul className="mt-1 grid gap-x-6 sm:grid-cols-2">
+              <ul className="mt-1 grid grid-cols-1 gap-x-6 sm:grid-cols-2">
                 {(() => {
                   const boards = leaderBoards(stats)
                   const pick = [
@@ -168,10 +168,11 @@ export default function ArchiveTab({ season }: { season: number }) {
             </div>
           )}
 
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {archive.standings.map((division) => (
               <div key={division.name} className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
                 <div className="px-4 py-3 text-xs font-black uppercase tracking-widest text-green-900">{division.name}</div>
+                <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="text-[10px] font-black uppercase tracking-widest text-gray-400">
@@ -196,6 +197,7 @@ export default function ArchiveTab({ season }: { season: number }) {
                       ))}
                   </tbody>
                 </table>
+                </div>
               </div>
             ))}
           </div>

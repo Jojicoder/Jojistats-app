@@ -1018,7 +1018,7 @@ export default function StrikeZoneView({
           <span
             className="font-black tracking-widest select-none whitespace-nowrap"
             style={{
-              fontSize: outcomeLabel === "STRIKEOUT" ? "3.5rem" : "2.8rem",
+              fontSize: outcomeLabel === "STRIKEOUT" ? "clamp(1.6rem, 10vw, 3.5rem)" : "clamp(1.5rem, 9vw, 2.8rem)",
               color: om?.color ?? swingDisplay?.color ?? "#10b981",
               textShadow: `0 0 22px ${om?.shadow ?? `${swingDisplay?.color ?? "#10b981"}88`}, 0 2px 8px rgba(0,0,0,0.95)`,
               opacity: 0.95,
@@ -1031,7 +1031,7 @@ export default function StrikeZoneView({
               <span
                 className="font-black uppercase tracking-widest select-none"
                 style={{
-                  fontSize: "1.5rem",
+                  fontSize: "clamp(0.9rem, 5vw, 1.5rem)",
                   color: swingDisplay.color,
                   textShadow: `0 0 16px ${swingDisplay.color}88, 0 2px 6px rgba(0,0,0,0.9)`,
                 }}

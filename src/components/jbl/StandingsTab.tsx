@@ -36,14 +36,15 @@ function StandingsCard({
       <div className="px-4 py-3">
         <h3 className="text-xs font-black uppercase tracking-widest text-green-900">{title}</h3>
       </div>
+      <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-gray-100 text-xs font-bold text-gray-400">
-            <th className="px-4 pb-2 text-left">Team</th>
-            <th className="px-2 pb-2 text-right">W</th>
-            <th className="px-2 pb-2 text-right">L</th>
-            <th className="px-2 pb-2 text-right">PCT</th>
-            <th className="px-4 pb-2 text-right">GB</th>
+            <th className="px-2 pb-2 sm:px-4 text-left">Team</th>
+            <th className="px-1.5 pb-2 text-right sm:px-2">W</th>
+            <th className="px-1.5 pb-2 text-right sm:px-2">L</th>
+            <th className="px-1.5 pb-2 text-right sm:px-2">PCT</th>
+            <th className="px-2 pb-2 sm:px-4 text-right">GB</th>
           </tr>
         </thead>
         <tbody>
@@ -62,29 +63,31 @@ function StandingsCard({
                   isSelected ? "border-l-4 border-l-green-900 bg-green-50" : ""
                 }`}
               >
-                <td className="px-4 py-3.5">
-                  <div className="flex min-w-0 items-center gap-3">
-                    {teamBadge(team.name, "xl")}
+                <td className="px-2 py-3.5 sm:px-4">
+                  <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+                    <span className="hidden sm:inline-flex">{teamBadge(team.name, "xl")}</span>
+                    <span className="inline-flex sm:hidden">{teamBadge(team.name, "md")}</span>
                     <Link
                       to={keepSeason(`/jbl/teams/${team.id}`)}
-                      className="truncate font-bold hover:underline"
+                      className="font-bold leading-tight hover:underline sm:truncate"
                       style={{ color: c.primary }}
                     >
                       {team.name}
                     </Link>
                   </div>
                 </td>
-                <td className="px-2 py-3.5 text-right font-mono font-semibold text-gray-700">{team.wins}</td>
-                <td className="px-2 py-3.5 text-right font-mono text-gray-500">{team.losses}</td>
-                <td className="px-2 py-3.5 text-right font-mono text-gray-500">
+                <td className="px-1.5 py-3.5 text-right sm:px-2 font-mono font-semibold text-gray-700">{team.wins}</td>
+                <td className="px-1.5 py-3.5 text-right sm:px-2 font-mono text-gray-500">{team.losses}</td>
+                <td className="px-1.5 py-3.5 text-right sm:px-2 font-mono text-gray-500">
                   {team.hasStats ? fmtAvg(team.pct) : "—"}
                 </td>
-                <td className="px-4 py-3.5 text-right font-mono text-gray-400">{gb}</td>
+                <td className="px-2 py-3.5 sm:px-4 text-right font-mono text-gray-400">{gb}</td>
               </tr>
             )
           })}
         </tbody>
       </table>
+      </div>
     </div>
   )
 }
@@ -120,15 +123,16 @@ function WildCardCard({ standings, selectedTeamId }: { standings: JblStandingLea
           Division leaders are already in. The 3 best of the remaining teams take the wild card spots.
         </p>
       </div>
+      <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-gray-100 text-xs font-bold text-gray-400">
-            <th className="w-8 px-4 pb-2 text-left">#</th>
+            <th className="w-8 px-2 pb-2 sm:px-4 text-left">#</th>
             <th className="pb-2 text-left">Team</th>
-            <th className="px-2 pb-2 text-right">W</th>
-            <th className="px-2 pb-2 text-right">L</th>
-            <th className="px-2 pb-2 text-right">PCT</th>
-            <th className="px-4 pb-2 text-right">WCGB</th>
+            <th className="px-1.5 pb-2 text-right sm:px-2">W</th>
+            <th className="px-1.5 pb-2 text-right sm:px-2">L</th>
+            <th className="px-1.5 pb-2 text-right sm:px-2">PCT</th>
+            <th className="px-2 pb-2 sm:px-4 text-right">WCGB</th>
           </tr>
         </thead>
         <tbody>
@@ -139,13 +143,14 @@ function WildCardCard({ standings, selectedTeamId }: { standings: JblStandingLea
                 team.id === selectedTeamId ? "border-l-4 border-l-green-900 bg-green-50" : ""
               }`}
             >
-              <td className="px-4 py-3 font-mono text-xs text-gray-400">{rank}</td>
+              <td className="px-2 py-3 font-mono sm:px-4 text-xs text-gray-400">{rank}</td>
               <td className="py-3">
-                <div className="flex min-w-0 items-center gap-3">
-                  {teamBadge(team.name, "lg")}
+                <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+                  <span className="hidden sm:inline-flex">{teamBadge(team.name, "lg")}</span>
+                    <span className="inline-flex sm:hidden">{teamBadge(team.name, "md")}</span>
                   <Link
                     to={keepSeason(`/jbl/teams/${team.id}`)}
-                    className="truncate font-bold hover:underline"
+                    className="font-bold leading-tight hover:underline sm:truncate"
                     style={{ color: teamColors(team.name).primary }}
                   >
                     {team.name}
@@ -161,6 +166,7 @@ function WildCardCard({ standings, selectedTeamId }: { standings: JblStandingLea
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   )
 }
@@ -227,9 +233,9 @@ export default function StandingsTab({
   return (
     <div className="space-y-4">
       {toggle}
-    <div className="grid gap-5 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
       {standings.map((league) => (
-        <section key={league.name} className="space-y-3">
+        <section key={league.name} className="min-w-0 space-y-3">
           <h2 className="px-1 text-sm font-black uppercase tracking-[0.18em] text-green-900">
             {league.name.toUpperCase()}
           </h2>

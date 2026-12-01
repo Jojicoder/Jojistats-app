@@ -69,7 +69,7 @@ export default function ArchiveTab({ season }: { season: number }) {
           {data.awards.length > 0 && (
             <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
               <h3 className="text-xs font-black uppercase tracking-widest text-gray-500">Awards</h3>
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {data.awards.map((award) => (
                   <div key={award.id} className="flex items-center gap-3 rounded-xl bg-gray-50 p-3">
                     <img
@@ -132,10 +132,11 @@ export default function ArchiveTab({ season }: { season: number }) {
             </div>
           )}
 
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {data.standings.map((division) => (
               <div key={division.name} className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
                 <div className="px-4 py-3 text-xs font-black uppercase tracking-widest text-green-900">{division.name}</div>
+                <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="text-[10px] font-black uppercase tracking-widest text-gray-400">
@@ -163,6 +164,7 @@ export default function ArchiveTab({ season }: { season: number }) {
                     ))}
                   </tbody>
                 </table>
+                </div>
               </div>
             ))}
           </div>

@@ -1019,7 +1019,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                 <span
                   className="font-black tracking-widest whitespace-nowrap"
                   style={{
-                    fontSize: "2.8rem",
+                    fontSize: "clamp(1.5rem, 9vw, 2.8rem)",
                     color: announcement.color,
                     textShadow: `0 0 22px ${announcement.color}88, 0 2px 8px rgba(0,0,0,0.95)`,
                     opacity: 0.95,
@@ -1031,7 +1031,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                   <span
                     className="font-black uppercase tracking-widest"
                     style={{
-                      fontSize: "1.5rem",
+                      fontSize: "clamp(0.9rem, 5vw, 1.5rem)",
                       color: "#e2e8f0",
                       textShadow: "0 2px 6px rgba(0,0,0,0.9)",
                     }}

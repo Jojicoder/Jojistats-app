@@ -172,7 +172,7 @@ export default function PlayoffsTab({ season }: { season: number }) {
                     <span className="font-bold" style={{ color: teamColors(team.name).primary }}>{team.name}</span>
                   </div>
                 </td>
-                <td className="px-2 py-2.5 text-xs text-gray-400">{team.league} · {seed <= 3 ? "Division winner" : "Wild card"}</td>
+                <td className="hidden px-2 py-2.5 text-xs text-gray-400 sm:table-cell">{team.league} · {seed <= 3 ? "Division winner" : "Wild card"}</td>
                 <td className="px-4 py-2.5 text-right font-mono text-gray-600">
                   {team.wins}-{team.losses}
                 </td>

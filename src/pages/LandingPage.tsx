@@ -81,7 +81,7 @@ export default function LandingPage() {
               alt="JojiStats logo"
               className="h-9 w-9 shrink-0 rounded-full object-cover sm:h-11 sm:w-11"
             />
-            <span className="block truncate text-xl font-extrabold uppercase tracking-tight text-green-900 sm:text-3xl">
+            <span className="block truncate text-base font-extrabold uppercase tracking-tight text-green-900 min-[360px]:text-xl sm:text-3xl">
               JojiStats
             </span>
           </Link>

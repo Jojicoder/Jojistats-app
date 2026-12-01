@@ -99,14 +99,14 @@ export default function StandingsTab({
             <h2 className="mb-3 text-sm font-extrabold uppercase tracking-widest text-green-900">
               {name}
             </h2>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {leagueDivs.map((div) => (
                 <div key={div.name} className="rounded-2xl bg-white p-4 shadow-sm">
                   <p className="mb-3 text-xs font-bold uppercase tracking-widest text-green-700">
                     {div.name.replace("American League", "AL").replace("National League", "NL")}
                   </p>
                   <div className="overflow-x-auto">
-                  <table className="w-full min-w-[300px] text-xs">
+                  <table className="w-full min-w-[260px] text-xs">
                     <thead>
                       <tr className="border-b border-gray-100 text-gray-400">
                         <th className="pb-1.5 text-left font-semibold">Team</th>
