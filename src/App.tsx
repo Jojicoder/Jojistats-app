@@ -8,7 +8,7 @@ import {
 } from "react-router-dom"
 
 import { supabase } from "./api/supabase-client"
-import SiteFooter from "./components/SiteFooter"
+import SiteFooter from "./components/layout/SiteFooter"
 
 const AdminPage = lazy(() => import("./pages/AdminPage"))
 const ForgotPasswordPage = lazy(() => import("./pages/ForgotPasswordPage"))

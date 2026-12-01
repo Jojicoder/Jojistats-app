@@ -10,7 +10,7 @@ import {
   fetchUserAccessByEmail,
 } from "../api/supabase-api"
 import { supabase } from "../api/supabase-client"
-import { applyGlobalTheme, isJunksTeam, JUNKS_THEME_STYLE, resetGlobalTheme } from "../components/teamTheme"
+import { applyGlobalTheme, isJunksTeam, JUNKS_THEME_STYLE, resetGlobalTheme } from "../utils/teamTheme"
 import { createPlayer, updatePlayer, archivePlayer, mapPlayerRow } from "../api/players"
 import { mapTeamRow } from "../api/teams"
 import type {

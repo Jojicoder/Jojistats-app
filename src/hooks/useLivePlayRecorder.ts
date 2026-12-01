@@ -10,8 +10,8 @@ import type {
   LivePlayResult,
   LivePitchResult,
   LivePitchingStats,
-} from "../components/RecordGamePage.types"
-import { emptyBases } from "../components/gameConstants"
+} from "../components/record/RecordGamePage.types"
+import { emptyBases } from "../components/record/gameConstants"
 import {
   buildLiveStatLine,
   isOutResult,
@@ -23,7 +23,7 @@ import {
   estimateRbiForBatting,
   estimateRunsForPitching,
   estimateEarnedRunsForPitching,
-} from "../components/gameStatUtils"
+} from "../utils/gameStatUtils"
 
 type Input = {
   liveGameTab: LiveGameTab

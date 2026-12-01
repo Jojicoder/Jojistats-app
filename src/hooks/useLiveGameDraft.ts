@@ -10,7 +10,7 @@ import type {
   RunnerOutAction,
   RunnerRbiAction,
   RunnerRunAction,
-} from "../components/RecordGamePage.types"
+} from "../components/record/RecordGamePage.types"
 
 type DraftState = {
   lineupIds: string[]

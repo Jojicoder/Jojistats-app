@@ -9,9 +9,9 @@ import type {
   RunnerOutAction,
   RunnerRbiAction,
   RunnerRunAction,
-} from "../components/RecordGamePage.types"
-import { emptyBases } from "../components/gameConstants"
-import { getNextHalfInning } from "../components/gameStatUtils"
+} from "../components/record/RecordGamePage.types"
+import { emptyBases } from "../components/record/gameConstants"
+import { getNextHalfInning } from "../utils/gameStatUtils"
 
 type Input = {
   liveInning: number

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
-import PageShell from "../components/PageShell"
+import PageShell from "../components/layout/PageShell"
 import {
   getAllTeams,
   getRoster,

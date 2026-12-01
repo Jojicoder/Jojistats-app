@@ -1,4 +1,4 @@
-import type { TabItem } from "../components/TopTabs"
+import type { TabItem } from "../components/layout/TopTabs"
 
 // The one place MLB and JBL tabs are listed. Add new tabs here so that the
 // league, team and game pages all show them.

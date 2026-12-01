@@ -7,9 +7,9 @@ import type {
   LivePitchResult,
   LivePlay,
   LivePlayResult,
-} from "../components/RecordGamePage.types"
-import { getActionTimeFromId } from "../components/gameStatUtils"
-import { recomputeLiveGame } from "../components/gameLiveUtils"
+} from "../components/record/RecordGamePage.types"
+import { getActionTimeFromId } from "../utils/gameStatUtils"
+import { recomputeLiveGame } from "../utils/gameLiveUtils"
 
 type LivePitchingStats = ReturnType<typeof recomputeLiveGame>["livePitchingEntry"]
 

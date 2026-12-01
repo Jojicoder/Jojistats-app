@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { useNavigate, useParams, useSearchParams } from "react-router-dom"
-import PageShell from "../components/PageShell"
+import PageShell from "../components/layout/PageShell"
 import MLBGameDetails from "../components/mlb/MLBGameDetails"
 import { getAllTeams } from "../api/mlb"
 import { applyGlobalMLBTheme, clearGlobalMLBTheme, getTeamThemeStyle } from "../components/mlb/teamTheme"

@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom"
-import ContactForm from "../components/ContactForm"
+import ContactForm from "../components/contact/ContactForm"
 
 const features = [
   {

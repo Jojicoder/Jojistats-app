@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
-import StrikeZoneView, { type PitchDot, type SwingInfo } from "../StrikeZoneView"
-import FieldView, { type BallTraj } from "../FieldView"
+import StrikeZoneView, { type PitchDot, type SwingInfo } from "../record/StrikeZoneView"
+import FieldView, { type BallTraj } from "../record/FieldView"
 import { teamBadge, teamColors } from "./teamTheme"
 import JBLScoreboard from "./JBLScoreboard"
 import { gameStorageKey, isGameRevealed, markGameWatched } from "./gameReveal"

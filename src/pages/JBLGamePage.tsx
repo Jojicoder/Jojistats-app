@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { useNavigate, useParams, useSearchParams } from "react-router-dom"
-import PageShell from "../components/PageShell"
+import PageShell from "../components/layout/PageShell"
 import GameDetails from "../components/jbl/GameDetails"
 import { getJblData, getJblGameById, jblTeamSlug, type JblTeam } from "../api/jbl"
 import { jblThemeStyle } from "../components/jbl/teamTheme"

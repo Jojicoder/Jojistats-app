@@ -1,0 +1,111 @@
+import { useMemo, useState } from "react"
+import type {
+  Player,
+  SavedBattingGameEntry,
+  SavedPitchingGameEntry,
+} from "../../types"
+
+type SidebarSortKey = "jersey" | "name" | "position"
+
+type SidebarProps = {
+  players: Player[]
+  activePlayerId: string
+  setActivePlayerId: (playerId: string) => void
+  savedEntriesByPlayer?: Record<string, SavedBattingGameEntry[]>
+  pitchingEntriesByPlayer?: Record<string, SavedPitchingGameEntry[]>
+  mode?: "batting" | "pitching"
+}
+
+export default function Sidebar({
+  players,
+  activePlayerId,
+  setActivePlayerId,
+}: SidebarProps) {
+  const [sortBy, setSortBy] = useState<SidebarSortKey>("jersey")
+
+  const sortedPlayers = useMemo(() => {
+    return [...players].sort((a, b) => {
+      if (sortBy === "name") return a.name.localeCompare(b.name)
+      if (sortBy === "position") {
+        const pos = a.positions[0].localeCompare(b.positions[0])
+        if (pos !== 0) return pos
+        return (a.jerseyNumber ?? 999) - (b.jerseyNumber ?? 999)
+      }
+      return (a.jerseyNumber ?? 999) - (b.jerseyNumber ?? 999)
+    })
+  }, [players, sortBy])
+
+  return (
+    <aside className="h-fit w-full shrink-0 rounded-2xl bg-white p-4 shadow-sm lg:w-72 lg:max-w-72">
+      <div className="flex min-w-0 flex-col gap-3 lg:block">
+        <div className="min-w-0">
+          <h2 className="text-base font-bold text-gray-900">Team Roster</h2>
+          <p className="mt-0.5 text-xs text-gray-400">{players.length} players</p>
+        </div>
+
+        <div className="min-w-0 lg:mt-4">
+          <label className="block text-xs font-bold uppercase tracking-widest text-gray-400">Sort by</label>
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as SidebarSortKey)}
+            className="mt-1 w-full min-w-0 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-600"
+          >
+            <option value="jersey">Jersey Number</option>
+            <option value="name">Name</option>
+            <option value="position">Position</option>
+          </select>
+        </div>
+      </div>
+
+      <div className="mt-3 flex flex-col gap-2">
+        {sortedPlayers.map((player) => {
+          const isActive = player.id === activePlayerId
+
+          return (
+            <button
+              key={player.id}
+              type="button"
+              onClick={() => setActivePlayerId(player.id)}
+              className={`flex w-full min-w-0 items-center gap-2 rounded-xl px-3 py-2.5 text-left transition ${
+                isActive
+                  ? "bg-green-900 text-white"
+                  : "bg-[#f7f8f3] text-gray-800 hover:bg-[#eef0e9]"
+              }`}
+            >
+              <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                isActive
+                  ? "bg-white/20 text-white"
+                  : "border border-green-200 bg-green-50 text-green-900"
+              }`}>
+                {player.jerseyNumber != null ? player.jerseyNumber : "—"}
+              </div>
+
+              <div className="min-w-0 flex-1 overflow-hidden">
+                <p className="truncate text-sm font-semibold">
+                  {player.name}
+                </p>
+                <p className={`mt-0.5 truncate text-xs ${isActive ? "text-green-200" : "text-gray-400"}`}>
+                  {formatPlayerPositions(player)}
+                </p>
+              </div>
+            </button>
+          )
+        })}
+      </div>
+    </aside>
+  )
+}
+
+function formatPitchingRole(role: Player["pitchingRole"]) {
+  if (role === "starter") return "SP"
+  if (role === "reliever") return "RP"
+  if (role === "closer") return "CL"
+  return null
+}
+
+function formatPlayerPositions(player: Player) {
+  const role = formatPitchingRole(player.pitchingRole)
+  return player.positions
+    .map((position) => position === "P" ? `P / ${role ?? "RP"}` : position)
+    .join(", ")
+}

@@ -11,7 +11,7 @@ import {
   fetchUserAccessByEmail,
 } from "../api/supabase-api"
 import { mapPlayerRow } from "../api/players"
-import RecordGamePage from "../components/RecordGamePage"
+import RecordGamePage from "../components/record/RecordGamePage"
 import {
   withLoadTimeout,
   readOfflineCache,

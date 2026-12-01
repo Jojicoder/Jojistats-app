@@ -10,8 +10,8 @@ import type {
   SavedBattingGameEntry,
   SavedPitchingGameEntry,
 } from "../types"
-import type { EditGameTab, LivePlay, RecordGamePageProps } from "../components/RecordGamePage.types"
-import { createEmptyBattingLine, createEmptyPitchingLine, gamePositionOptions } from "../components/gameConstants"
+import type { EditGameTab, LivePlay, RecordGamePageProps } from "../components/record/RecordGamePage.types"
+import { createEmptyBattingLine, createEmptyPitchingLine, gamePositionOptions } from "../components/record/gameConstants"
 import { validateScore } from "../utils/scoreValidation"
 
 type Input = {

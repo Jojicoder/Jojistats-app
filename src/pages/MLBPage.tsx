@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { useNavigate, useSearchParams } from "react-router-dom"
-import PageShell from "../components/PageShell"
+import PageShell from "../components/layout/PageShell"
 import PlayersTab from "../components/mlb/PlayersTab"
 import ArchiveTab from "../components/mlb/ArchiveTab"
 import LeadersTab from "../components/mlb/LeadersTab"

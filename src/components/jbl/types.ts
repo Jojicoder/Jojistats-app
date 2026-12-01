@@ -1,5 +1,5 @@
 import type { JblStandingLeague, JblTeam } from "../../api/jbl"
-import type { BallTraj } from "../FieldView"
+import type { BallTraj } from "../record/FieldView"
 
 export type SimTeam = JblTeam
 

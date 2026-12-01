@@ -11,8 +11,8 @@ import {
 } from "../api/supabase-api"
 import type { Player, SavedBattingGameEntry, SavedPitchingGameEntry, Team } from "../types"
 import { calcBattingMetrics, calcPitchingMetrics } from "../utils/metrics"
-import PlayerBattingTab from "../components/PlayerBattingTab"
-import PlayerPitchingTab from "../components/PlayerPitchingTab"
+import PlayerBattingTab from "../components/player/PlayerBattingTab"
+import PlayerPitchingTab from "../components/player/PlayerPitchingTab"
 
 export type ProfileGoals = {
   avgGoal: string

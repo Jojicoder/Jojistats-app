@@ -4,10 +4,10 @@ import type {
   GameHalf, BaseName, BasesState, LiveGameTab,
   LivePlay, LivePitchPlay, LiveInningSummary, LivePitchingStats,
   RecordGamePageProps,
-} from "../components/RecordGamePage.types"
-import { emptyBases } from "../components/gameConstants"
-import { buildPitchingEntryFromPlays } from "../components/gameStatUtils"
-import { aggregateLivePlays, aggregateLivePitchingPlays } from "../components/gameLiveUtils"
+} from "../components/record/RecordGamePage.types"
+import { emptyBases } from "../components/record/gameConstants"
+import { buildPitchingEntryFromPlays } from "../utils/gameStatUtils"
+import { aggregateLivePlays, aggregateLivePitchingPlays } from "../utils/gameLiveUtils"
 import { useLiveLineup } from "./useLiveLineup"
 import { useLiveGameDraft } from "./useLiveGameDraft"
 import { useLivePlayEditor } from "./useLivePlayEditor"

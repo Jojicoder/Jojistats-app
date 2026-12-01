@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
-import PageShell from "../components/PageShell"
+import PageShell from "../components/layout/PageShell"
 import { getJblData, getJblSeason, getJblVisibleGames, type JblTeam } from "../api/jbl"
 import { battingFromGames, fmtAvg, pitchingFromGames } from "../components/jbl/stats"
 import { filterRevealedGames } from "../components/jbl/gameReveal"

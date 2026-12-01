@@ -11,8 +11,8 @@ import {
   fetchUserAccessByEmail,
 } from "../api/supabase-api"
 import type { GameRow, PlayerRow, TeamRow } from "../api/supabase-api"
-import ArchiveAwards from "../components/ArchiveAwards"
-import ArchivePitchingTable from "../components/ArchivePitchingTable"
+import ArchiveAwards from "../components/archive/ArchiveAwards"
+import ArchivePitchingTable from "../components/archive/ArchivePitchingTable"
 import type { SavedBattingGameEntry, SavedPitchingGameEntry } from "../types"
 import { calcPitchingMetrics, fmtDecimal, fmtIp, fmtRate } from "../utils/metrics"
 import { buildAwards, summarizeSeason } from "../utils/seasonSummary"

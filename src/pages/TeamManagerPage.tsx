@@ -14,8 +14,8 @@ import {
 import { mapPlayerRow } from "../api/players"
 import type { Player, SavedBattingGameEntry, SavedPitchingGameEntry, Team } from "../types"
 import { calcBattingMetrics, calcPitchingMetrics, fmtDecimal, fmtIp, fmtRate, fmtStealPct } from "../utils/metrics"
-import ManagerBattingSection, { sortLineup } from "../components/ManagerBattingSection"
-import ManagerPitchingSection from "../components/ManagerPitchingSection"
+import ManagerBattingSection, { sortLineup } from "../components/team/ManagerBattingSection"
+import ManagerPitchingSection from "../components/team/ManagerPitchingSection"
 import { getPositionGroup } from "../utils/positions"
 import SummaryCard from "../components/ui/SummaryCard"
 
