@@ -56,3 +56,7 @@ export function calcPitchingMetrics(entries: SavedPitchingGameEntry[]) {
 export function fmtRate(v: number) { return v.toFixed(3).replace("0.", ".") }
 export function fmtDecimal(v: number) { return v.toFixed(2) }
 export function fmtIp(outs: number) { return `${Math.floor(outs / 3)}.${outs % 3}` }
+export function fmtStealPct(sb: number, cs: number) {
+  const attempts = sb + cs
+  return attempts > 0 ? fmtRate(sb / attempts) : "--"
+}

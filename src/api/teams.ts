@@ -1,4 +1,16 @@
 import { supabase } from "./supabase-client"
+import type { TeamRow } from "./supabase-teams"
+import type { Team } from "../types"
+
+export function mapTeamRow(team: TeamRow): Team {
+  return {
+    id: String(team.id),
+    name: team.name,
+    isArchived: Boolean(team.is_archived),
+    currentSeasonYear: team.current_season_year,
+    league: team.league ?? null,
+  }
+}
 
 export const createTeam = async (payload: {
   name: string

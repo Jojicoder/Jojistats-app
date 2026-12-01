@@ -1,5 +1,5 @@
 import type { Player, SavedBattingGameEntry } from "../types"
-import { calcBattingMetrics, fmtRate } from "../utils/metrics"
+import { calcBattingMetrics, fmtRate, fmtStealPct } from "../utils/metrics"
 import type { LeagueConfig, LineupScoreWeights } from "../config/leagueConfig"
 import { getPlayerLabel } from "./gameLiveUtils"
 
@@ -9,11 +9,6 @@ type BattingSummary = {
 }
 
 type LineupStyle = "balanced" | "obp" | "power" | "contact"
-
-function fmtStealPct(sb: number, cs: number) {
-  const attempts = sb + cs
-  return attempts > 0 ? fmtRate(sb / attempts) : "--"
-}
 
 function scoreWeights(values: Record<keyof LineupScoreWeights, number>, weights: LineupScoreWeights) {
   return Object.entries(weights).reduce(

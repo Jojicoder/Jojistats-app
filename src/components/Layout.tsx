@@ -26,13 +26,12 @@ import {
   upsertUserAccess,
 } from "../api/supabase-api"
 
-import { createTeam, updateTeam, archiveTeam } from "../api/teams"
-import { createPlayer, updatePlayer, archivePlayer } from "../api/players"
+import { createTeam, updateTeam, archiveTeam, mapTeamRow } from "../api/teams"
+import { createPlayer, updatePlayer, archivePlayer, mapPlayerRow } from "../api/players"
 
-import type { GameRow, PlayerRow, TeamRow } from "../api/supabase-api"
+import type { GameRow } from "../api/supabase-api"
 import type {
   Player,
-  Position,
   Team,
   SavedBattingGameEntry,
   SavedPitchingGameEntry,
@@ -43,29 +42,6 @@ import type {
 
 type ActiveView = "stats" | "record" | "myteam" | "manager" | "team" | "access" | "contact" | "archive"
 type StatMode = "batting" | "pitching"
-
-function mapTeamRow(team: TeamRow): Team {
-  return {
-    id: String(team.id),
-    name: team.name,
-    isArchived: Boolean(team.is_archived),
-    currentSeasonYear: team.current_season_year,
-    league: team.league ?? null,
-  }
-}
-
-function mapPlayerRow(player: PlayerRow): Player {
-  return {
-    id: String(player.id),
-    teamId: String(player.team_id),
-    name: player.name,
-    jerseyNumber: player.jersey_number,
-    positions: (player.position ?? "UTIL").split(",").map((s) => s.trim()) as Position[],
-    seasonYear: player.season_year,
-    isArchived: Boolean(player.is_archived),
-    pitchingRole: player.pitching_role ?? null,
-  }
-}
 
 function createInitialGameMeta(seasonYear?: number): DraftGameMeta {
   return {

@@ -13,25 +13,13 @@ import {
 } from "../api/supabase-api"
 import { mapPlayerRow } from "../api/players"
 import type { Player, SavedBattingGameEntry, SavedPitchingGameEntry, Team } from "../types"
-import { calcBattingMetrics, calcPitchingMetrics, fmtDecimal, fmtIp, fmtRate } from "../utils/metrics"
+import { calcBattingMetrics, calcPitchingMetrics, fmtDecimal, fmtIp, fmtRate, fmtStealPct } from "../utils/metrics"
 import ManagerBattingSection, { sortLineup } from "../components/ManagerBattingSection"
 import ManagerPitchingSection from "../components/ManagerPitchingSection"
+import { getPositionGroup } from "../utils/positions"
 
 type ManagerMode = "batting" | "pitching"
 type LineupStyle = "balanced" | "obp" | "power" | "contact"
-
-function getPositionGroup(position: string) {
-  if (position === "P") return "Pitchers"
-  if (position === "C") return "Catchers"
-  if (position === "LF" || position === "CF" || position === "RF") return "Outfielders"
-  if (position === "UTIL" || position === "DH") return "Utility"
-  return "Infielders"
-}
-
-function fmtStealPct(sb: number, cs: number) {
-  const attempts = sb + cs
-  return attempts > 0 ? fmtRate(sb / attempts) : "--"
-}
 
 export default function TeamManagerPage() {
   const navigate = useNavigate()

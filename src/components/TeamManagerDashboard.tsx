@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react"
 import type { Player, SavedBattingGameEntry, SavedPitchingGameEntry, Team } from "../types"
-import { calcBattingMetrics, calcPitchingMetrics, fmtRate, fmtDecimal, fmtIp } from "../utils/metrics"
+import { calcBattingMetrics, calcPitchingMetrics, fmtRate, fmtDecimal, fmtIp, fmtStealPct } from "../utils/metrics"
 import type { LeagueConfig, LineupScoreWeights } from "../config/leagueConfig"
 import { getLeagueConfig } from "../config/leagueConfig"
 import { getPlayerLabel } from "./gameLiveUtils"
+import { getPositionGroup } from "../utils/positions"
 
 type ManagerMode = "batting" | "pitching"
 type LineupStyle = "balanced" | "obp" | "power" | "contact"
@@ -20,19 +21,6 @@ type BattingSummary = {
   metrics: ReturnType<typeof calcBattingMetrics>
 }
 
-
-function getPositionGroup(position: string) {
-  if (position === "P") return "Pitchers"
-  if (position === "C") return "Catchers"
-  if (position === "LF" || position === "CF" || position === "RF") return "Outfielders"
-  if (position === "UTIL" || position === "DH") return "Utility"
-  return "Infielders"
-}
-
-function fmtStealPct(sb: number, cs: number) {
-  const attempts = sb + cs
-  return attempts > 0 ? fmtRate(sb / attempts) : "--"
-}
 
 function scoreWeights(values: Record<keyof LineupScoreWeights, number>, weights: LineupScoreWeights) {
   return Object.entries(weights).reduce(

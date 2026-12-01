@@ -11,40 +11,16 @@ import {
 } from "../api/supabase-api"
 import { supabase } from "../api/supabase-client"
 import { applyGlobalTheme, isJunksTeam, JUNKS_THEME_STYLE, resetGlobalTheme } from "../components/teamTheme"
-import { createPlayer, updatePlayer, archivePlayer } from "../api/players"
-import type { PlayerRow, TeamRow } from "../api/supabase-api"
+import { createPlayer, updatePlayer, archivePlayer, mapPlayerRow } from "../api/players"
+import { mapTeamRow } from "../api/teams"
 import type {
   Player,
-  Position,
   SavedBattingGameEntry,
   SavedPitchingGameEntry,
   Team,
 } from "../types"
 
 /* -------------------- helpers -------------------- */
-
-function mapTeamRow(team: TeamRow): Team {
-  return {
-    id: String(team.id),
-    name: team.name,
-    isArchived: Boolean(team.is_archived),
-    currentSeasonYear: team.current_season_year,
-    league: team.league ?? null,
-  }
-}
-
-function mapPlayerRow(player: PlayerRow): Player {
-  return {
-    id: String(player.id),
-    teamId: String(player.team_id),
-    name: player.name,
-    jerseyNumber: player.jersey_number,
-    positions: (player.position ?? "UTIL").split(",").map((s) => s.trim()) as Position[],
-    seasonYear: player.season_year,
-    isArchived: Boolean(player.is_archived),
-    pitchingRole: player.pitching_role ?? null,
-  }
-}
 
 function sortPlayersByJersey(players: Player[]) {
   return [...players].sort(

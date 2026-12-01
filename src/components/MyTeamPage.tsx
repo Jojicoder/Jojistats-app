@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react"
 import type { Player, Team, SavedBattingGameEntry, SavedPitchingGameEntry, DraftGameMeta } from "../types"
-import { calcBattingMetrics, calcPitchingMetrics, fmtRate, fmtIp } from "../utils/metrics"
+import { calcBattingMetrics, calcPitchingMetrics, fmtRate, fmtIp, fmtStealPct } from "../utils/metrics"
 import { getStatColor } from "./mlb/playerStats"
 
 type Props = {
@@ -54,11 +54,6 @@ function getPitchingVal(m: PitchingMetrics, col: PitchingCol): number {
     case "so":   return m.so
     case "bb":   return m.bb
   }
-}
-
-function fmtStealPct(sb: number, cs: number) {
-  const attempts = sb + cs
-  return attempts > 0 ? fmtRate(sb / attempts) : "--"
 }
 
 export default function MyTeamPage({ team, players, savedEntriesByPlayer, pitchingEntriesByPlayer }: Props) {
