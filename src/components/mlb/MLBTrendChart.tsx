@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 import { getStatColor } from "./playerStats"
 import type { MLBTeamStats } from "./types"
 import {
@@ -8,6 +8,7 @@ import {
   type ChartMetric, type WindowMode,
 } from "./MLBTrendChartUtils"
 import type { GameLogSplit } from "./types"
+import { useResetOnChange } from "../../hooks/useResetOnChange"
 
 const CW = 640
 const CH = 240
@@ -26,7 +27,7 @@ export default function MLBTrendChart({
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null)
   const [windowMode, setWindowMode] = useState<WindowMode>("recent")
 
-  useEffect(() => { setWindowMode("recent") }, [log])
+  useResetOnChange([log], () => setWindowMode("recent"))
 
   const recentLog = useMemo(() => log.slice(-15), [log])
   const displayLog = useMemo(

@@ -14,6 +14,7 @@ import type { ChartMetric } from "./JBLTrendChartUtils"
 import type { PitchingRoleKey } from "../../config/leagueConfig"
 import type { JblGameJson } from "../../sim/jblJsonTypes"
 import type { PitcherRoleAbbr, SimBatter, SimPitcher, SimPlayerMode } from "./types"
+import { useResetOnChange } from "../../hooks/useResetOnChange"
 
 // ── Batting ────────────────────────────────────────────────────────────────
 
@@ -263,9 +264,9 @@ function PlayerDetail({
   const canToggle = Boolean(battingData && pitchingData)
   const [statsMode, setStatsMode] = useState<"hitting" | "pitching">(entry.kind === "batter" ? "hitting" : "pitching")
 
-  useEffect(() => {
+  useResetOnChange([entry.name, entry.kind], () => {
     setStatsMode(entry.kind === "batter" ? "hitting" : "pitching")
-  }, [entry.name, entry.kind])
+  })
 
   const jerseyNumber = battingData?.jerseyNumber ?? pitchingData?.jerseyNumber ?? null
   const positionLabel = statsMode === "hitting"

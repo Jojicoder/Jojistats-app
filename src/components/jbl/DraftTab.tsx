@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { getJblDraft, jblTeamSlug } from "../../api/jbl"
 import { teamBadge, teamColors } from "./teamTheme"
+import { useResetOnChange } from "../../hooks/useResetOnChange"
 
 type Pick = { round: number; pickInRound: number; overall: number; team: string; prospectId: number }
 type Prospect = {
@@ -114,9 +115,7 @@ export default function DraftTab({ selectedTeamName }: { selectedTeamName?: stri
     }
   }, [])
 
-  useEffect(() => {
-    setTeamFilter(selectedTeamName ?? "")
-  }, [selectedTeamName])
+  useResetOnChange([selectedTeamName], () => setTeamFilter(selectedTeamName ?? ""))
 
   const promotedIds = useMemo(
     () => new Set((data?.changes ?? []).filter((c) => c.type === "promoted").map((c) => c.prospectId)),

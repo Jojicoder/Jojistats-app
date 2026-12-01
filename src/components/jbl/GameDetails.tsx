@@ -515,11 +515,14 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
   // inning, whether by normal advance or by jumping to it in the
   // scoreboard), bases/outs must reset here rather than falling through to
   // whatever a pitch/play from the *previous* half last recorded.
-  const currentBases  = eventState
-    ? eventState.bases
-    : halfIsMostRecent
-      ? { first: null, second: null, third: null }
-      : lastPitch?.bases ?? lastPlay?.bases ?? { first: null, second: null, third: null }
+  const currentBases = useMemo(
+    () => eventState
+      ? eventState.bases
+      : halfIsMostRecent
+        ? { first: null, second: null, third: null }
+        : lastPitch?.bases ?? lastPlay?.bases ?? { first: null, second: null, third: null },
+    [eventState, halfIsMostRecent, lastPitch, lastPlay]
+  )
   const currentOuts   = eventState
     ? eventState.outs
     : halfIsMostRecent
@@ -695,7 +698,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
     }
 
     return staff
-  }, [defendingTeamName, events, idx, pitcher])
+  }, [currentTop, defendingTeamName, events, idx, pitcher])
   const momentum = useMemo(() => {
     const battingScore = currentTop ? currentScore.away : currentScore.home
     const fieldingScore = currentTop ? currentScore.home : currentScore.away

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import { useResetOnChange } from "../../hooks/useResetOnChange"
 
 const PITCH_COLOR: Record<string, string> = {
   fastball: "#ff4444",
@@ -522,11 +523,11 @@ export default function StrikeZoneView({
   useEffect(() => { runnerColorRef.current = runnerColor }, [runnerColor])
   // Drop the cached outcome/swing text while hidden — otherwise it just
   // waits offscreen and pops back up once the parent's announcement clears.
-  useEffect(() => {
+  useResetOnChange([hideOverlay], () => {
     if (!hideOverlay) return
     setOutcomeLabel(null)
     setSwingDisplay(null)
-  }, [hideOverlay])
+  })
   useEffect(() => {
     if (!pickoff) return
     pickoffRef.current = { event: pickoff, startTime: performance.now() }

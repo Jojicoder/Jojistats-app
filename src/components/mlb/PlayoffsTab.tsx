@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import { getPostseason, MLB_SEASON, type PostseasonSeries, type PostseasonTeam } from "../../api/mlb"
+import { useResetOnChange } from "../../hooks/useResetOnChange"
 
 const ROUNDS: { key: PostseasonSeries["round"]; name: string }[] = [
   { key: "F", name: "Wild Card Series" },
@@ -62,9 +63,10 @@ export default function PlayoffsTab() {
   const [series, setSeries] = useState<PostseasonSeries[] | null>(null)
   const [error, setError] = useState("")
 
+  useResetOnChange([season], () => setSeries(null))
+
   useEffect(() => {
     let cancelled = false
-    setSeries(null)
     getPostseason(season)
       .then(async (found) => {
         // Early in a new year there is no postseason yet: show last year's instead.

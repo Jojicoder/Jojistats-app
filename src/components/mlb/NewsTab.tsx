@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { getTransactions, type MlbTransaction } from "../../api/mlb"
+import { useResetOnChange } from "../../hooks/useResetOnChange"
 
 type Filter = "all" | "trades" | "freeagency" | "waivers"
 
@@ -54,10 +55,13 @@ export default function NewsTab({ selectedTeamId }: { selectedTeamId?: number | 
   const [error, setError] = useState("")
   const [shown, setShown] = useState(PAGE_SIZE)
 
-  useEffect(() => {
-    let cancelled = false
+  useResetOnChange([days], () => {
     setItems(null)
     setError("")
+  })
+
+  useEffect(() => {
+    let cancelled = false
     getTransactions(isoDaysAgo(days), isoDaysAgo(0))
       .then((list) => !cancelled && setItems(list))
       .catch(() => !cancelled && setError("Failed to load the transactions."))
@@ -66,7 +70,7 @@ export default function NewsTab({ selectedTeamId }: { selectedTeamId?: number | 
     }
   }, [days])
 
-  useEffect(() => setShown(PAGE_SIZE), [days, filter, hideMinors, selectedTeamId])
+  useResetOnChange([days, filter, hideMinors, selectedTeamId], () => setShown(PAGE_SIZE))
 
   const visible = useMemo(() => {
     // A trade is listed once per team involved; keep one copy of each move.

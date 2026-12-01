@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { getJblArchiveSeasons, getJblSeasonArchive, getJblStats, jblTeamSlug, type JblSeasonArchive, type JblSeasonStats, type JblTeam } from "../../api/jbl"
-import { leaderBoards } from "./LeadersTab"
+import { leaderBoards } from "./leaderBoards"
 import type { PlayoffsJson } from "./playoffs"
 import { teamBadge, teamColors } from "./teamTheme"
+import { useResetOnChange } from "../../hooks/useResetOnChange"
 
 const ROUND_ORDER = ["Wild Card Series", "Division Series", "Championship Series"]
 
@@ -41,11 +42,14 @@ export default function ArchiveTab() {
       .catch(() => setSeasons([]))
   }, [])
 
+  useResetOnChange([season], () => {
+    setArchive(null)
+    setStats(null)
+  })
+
   useEffect(() => {
     if (season === null) return
     let cancelled = false
-    setArchive(null)
-    setStats(null)
     getJblStats(season).then((result) => !cancelled && setStats(result)).catch(() => {})
     getJblSeasonArchive(season).then((result) => !cancelled && setArchive(result)).catch(() => {})
     return () => {

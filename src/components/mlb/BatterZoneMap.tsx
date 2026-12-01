@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { getGameLiveFeed, getPlayerRecentGamePks } from "../../api/mlb"
+import { useResetOnChange } from "../../hooks/useResetOnChange"
 
 // Strike zone grid boundaries (feet, catcher's view)
 // pX: negative = catcher's left, positive = catcher's right
@@ -87,12 +88,15 @@ export default function BatterZoneMap({ playerId, batSide, gameLimit = 15 }: Pro
   const [totalGames, setTotalGames] = useState(0)
   const [metric, setMetric] = useState<ZoneMetric>("avg")
 
-  useEffect(() => {
-    let cancelled = false
+  useResetOnChange([playerId, gameLimit], () => {
     setGrid(null)
     setLoading(true)
     setGamesLoaded(0)
     setTotalGames(0)
+  })
+
+  useEffect(() => {
+    let cancelled = false
 
     async function load() {
       const gamePks = await getPlayerRecentGamePks(playerId, gameLimit)

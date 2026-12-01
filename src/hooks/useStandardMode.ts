@@ -61,17 +61,19 @@ export function useStandardMode({
   onUpdateSavedPitchingEntry,
   onNewGame,
 }: Input) {
+  const primaryPosition = activePlayer.positions[0]
+
   const defaultGamePositions = useMemo(() => {
     const base =
       isEditingSavedEntry && editingGamePositions?.length
         ? [...editingGamePositions]
-        : [activePlayer.positions[0]]
+        : [primaryPosition]
     if (isEditingSavedPitchingEntry && !base.includes("P")) {
       return [...base, "P" as Position]
     }
     return [...base]
   }, [
-    activePlayer.positions[0],
+    primaryPosition,
     editingGamePositions,
     isEditingSavedEntry,
     isEditingSavedPitchingEntry,
@@ -138,8 +140,8 @@ export function useStandardMode({
 
   useEffect(() => {
     if (isEditingSavedEntry || editingPendingPlayerId) return
-    setGamePositions([activePlayer.positions[0]])
-  }, [activePlayer.id, activePlayer.positions[0], editingPendingPlayerId, isEditingSavedEntry])
+    setGamePositions([primaryPosition])
+  }, [activePlayer.id, primaryPosition, editingPendingPlayerId, isEditingSavedEntry])
 
   const hasInvalidStats = currentEntry.H > currentEntry.AB
   const isEditingPendingEntry = editingPendingPlayerId != null

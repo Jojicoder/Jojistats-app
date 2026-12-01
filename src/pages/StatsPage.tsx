@@ -27,7 +27,6 @@ export default function StatsPage() {
     pitchingEntriesByPlayer,
     mode,
     setMode,
-    isRestrictedUser: _isRestrictedUser,
     userRole,
     accessStatus,
     view,

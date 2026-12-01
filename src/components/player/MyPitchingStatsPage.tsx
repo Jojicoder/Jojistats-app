@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import type { LeagueKey, Player, SavedBattingGameEntry, SavedPitchingGameEntry } from "../../types"
 import { usePitchingStats } from "../../hooks/usePitchingStats"
 import PitchingTrendChart from "./PitchingTrendChart"
 import { calcPitchingMetrics } from "../../utils/metrics"
 import { getStatColor } from "../mlb/playerStats"
+import { useResetOnChange } from "../../hooks/useResetOnChange"
 
 type Props = {
   activePlayer: Player
@@ -93,9 +94,7 @@ export default function MyPitchingStatsPage({
 }: Props) {
   const [selectedEntry, setSelectedEntry] = useState<SavedPitchingGameEntry | null>(null)
 
-  useEffect(() => {
-    setSelectedEntry(null)
-  }, [activePlayer.id])
+  useResetOnChange([activePlayer.id], () => setSelectedEntry(null))
 
   const displayedEntries = selectedEntry ? [selectedEntry] : entries
   const statLines = displayedEntries.map((e) => e.statLine)

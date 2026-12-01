@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useEffect, useEffectEvent } from "react"
 import type { Dispatch, SetStateAction } from "react"
 import type {
   Player,
@@ -82,10 +82,15 @@ export default function MainDashboard({
 
   /* ---------------- TAB ---------------- */
 
-  useEffect(() => {
+  const showDefaultMode = useEffectEvent(() => {
     if (activeView !== "stats") return
     const nextMode = activePlayer.positions.length === 1 && activePlayer.positions[0] === "P" ? "pitching" : "batting"
     if (mode !== nextMode) onModeChange(nextMode)
+  })
+
+  // Only when the player or view changes, so a manual Batting/Pitching choice sticks
+  useEffect(() => {
+    showDefaultMode()
   }, [activePlayer.id, activeView])
 
   /* ---------------- DATA ---------------- */

@@ -5,11 +5,12 @@ import type {
   SavedBattingGameEntry,
   SavedPitchingGameEntry,
 } from "../../types"
-import { useEffect, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 import { calcBattingMetrics, fmtRate } from "../../utils/metrics"
 import { getStatColor } from "../mlb/playerStats"
 import SavedEntriesList from "../record/SavedEntriesList"
 import PerformanceTrendCard from "./PerformanceTrendCard"
+import { useResetOnChange } from "../../hooks/useResetOnChange"
 
 type MyStatsPageProps = {
   activePlayer: Player
@@ -94,9 +95,7 @@ export default function MyStatsPage({
 }: MyStatsPageProps) {
   const [selectedEntry, setSelectedEntry] = useState<SavedBattingGameEntry | null>(null)
 
-  useEffect(() => {
-    setSelectedEntry(null)
-  }, [activePlayer.id])
+  useResetOnChange([activePlayer.id], () => setSelectedEntry(null))
 
   const displayedStats = useMemo(
     () => (selectedEntry ? buildBattingStats(selectedEntry) : calculatedStats),

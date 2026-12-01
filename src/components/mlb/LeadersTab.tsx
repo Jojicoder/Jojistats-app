@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { getLeaders, MLB_SEASON, type LeaderCategory } from "../../api/mlb"
+import { useResetOnChange } from "../../hooks/useResetOnChange"
 
 const LABELS: Record<string, string> = {
   homeRuns: "Home runs",
@@ -57,10 +58,13 @@ export default function LeadersTab() {
   const [data, setData] = useState<{ hitting: LeaderCategory[]; pitching: LeaderCategory[] } | null>(null)
   const [error, setError] = useState("")
 
-  useEffect(() => {
-    let cancelled = false
+  useResetOnChange([season], () => {
     setData(null)
     setError("")
+  })
+
+  useEffect(() => {
+    let cancelled = false
     Promise.all([getLeaders(season, "hitting"), getLeaders(season, "pitching")])
       .then(([hitting, pitching]) => {
         if (cancelled) return

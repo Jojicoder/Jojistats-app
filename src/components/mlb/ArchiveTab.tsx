@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import { getAwards, getPostseason, getStandings, MLB_SEASON, type AwardWinner, type PostseasonSeries } from "../../api/mlb"
 import type { DivisionRecord } from "./types"
+import { useResetOnChange } from "../../hooks/useResetOnChange"
 
 const FIRST_SEASON = 2015
 const ROUND_NAMES: Record<PostseasonSeries["round"], string> = {
@@ -22,10 +23,13 @@ export default function ArchiveTab() {
   const [data, setData] = useState<Archive | null>(null)
   const [error, setError] = useState("")
 
-  useEffect(() => {
-    let cancelled = false
+  useResetOnChange([season], () => {
     setData(null)
     setError("")
+  })
+
+  useEffect(() => {
+    let cancelled = false
     Promise.all([getStandings(season), getPostseason(season), getAwards(season)])
       .then(([standings, series, awards]) => !cancelled && setData({ standings, series, awards }))
       .catch(() => !cancelled && setError(`Failed to load the ${season} season.`))

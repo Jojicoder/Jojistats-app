@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import {
   fetchPlayers,
@@ -97,10 +97,15 @@ export function useStatsPageLoader() {
     if (!exists) setActivePlayerId(players[0].id)
   }, [players, activePlayerId])
 
-  useEffect(() => {
+  const showDefaultMode = useEffectEvent(() => {
     if (!activePlayer) return
     const nextMode = activePlayer.positions.length === 1 && activePlayer.positions[0] === "P" ? "pitching" : "batting"
     if (mode !== nextMode) setMode(nextMode)
+  })
+
+  // Only when the player changes, so a manual Batting/Pitching choice sticks
+  useEffect(() => {
+    showDefaultMode()
   }, [activePlayer?.id])
 
   useEffect(() => {

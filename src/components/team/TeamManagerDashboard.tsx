@@ -4,11 +4,11 @@ import { getLeagueConfig } from "../../config/leagueConfig"
 import { calcBattingMetrics, calcPitchingMetrics, fmtDecimal, fmtIp, fmtRate, fmtStealPct } from "../../utils/metrics"
 import { getPositionGroup } from "../../utils/positions"
 import SummaryCard from "../ui/SummaryCard"
-import ManagerBattingSection, { sortLineup } from "./ManagerBattingSection"
+import ManagerBattingSection from "./ManagerBattingSection"
 import ManagerPitchingSection from "./ManagerPitchingSection"
+import { sortLineup, type LineupStyle } from "../../utils/lineup"
 
 type ManagerMode = "batting" | "pitching"
-type LineupStyle = "balanced" | "obp" | "power" | "contact"
 
 type Props = {
   team: Team | null

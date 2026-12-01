@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 import { getStatColor } from "../mlb/playerStats"
 import type { BattingRawGame, PitchingRawGame } from "./stats"
 import type { PitcherRoleAbbr } from "./types"
@@ -8,6 +8,7 @@ import {
   HITTING_SUMMARY,
   type ChartMetric, type WindowMode,
 } from "./JBLTrendChartUtils"
+import { useResetOnChange } from "../../hooks/useResetOnChange"
 
 const CW = 640
 const CH = 240
@@ -23,7 +24,7 @@ export default function JBLTrendChart(props: Props) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null)
   const [windowMode, setWindowMode] = useState<WindowMode>("recent")
 
-  useEffect(() => { setWindowMode("recent") }, [log])
+  useResetOnChange([log], () => setWindowMode("recent"))
 
   const recentLog = useMemo(() => log.slice(-15), [log])
   const displayLog = useMemo(
