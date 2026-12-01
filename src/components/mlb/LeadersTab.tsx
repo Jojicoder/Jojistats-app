@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react"
 import { getLeaders, MLB_SEASON, type LeaderCategory } from "../../api/mlb"
 import { useResetOnChange } from "../../hooks/useResetOnChange"
-import SeasonSelect from "./SeasonSelect"
 
 const LABELS: Record<string, string> = {
   homeRuns: "Home runs",
@@ -54,9 +53,8 @@ function LeaderCard({ category }: { category: LeaderCategory }) {
   )
 }
 
-export default function LeadersTab() {
-  const [season, setSeason] = useState(MLB_SEASON)
-  const [data, setData] = useState<{ hitting: LeaderCategory[]; pitching: LeaderCategory[] } | null>(null)
+export default function LeadersTab({ season }: { season: number }) {
+  const [data, setData] = useState<{ year: number; hitting: LeaderCategory[]; pitching: LeaderCategory[] } | null>(null)
   const [error, setError] = useState("")
 
   useResetOnChange([season], () => {
@@ -66,15 +64,16 @@ export default function LeadersTab() {
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([getLeaders(season, "hitting"), getLeaders(season, "pitching")])
-      .then(([hitting, pitching]) => {
-        if (cancelled) return
-        // Early in a new year nothing has been played: fall back to last season.
-        if (hitting.length === 0 && pitching.length === 0 && season === MLB_SEASON) {
-          setSeason(season - 1)
-          return
-        }
-        setData({ hitting, pitching })
+    const load = async (year: number) => {
+      const [hitting, pitching] = await Promise.all([getLeaders(year, "hitting"), getLeaders(year, "pitching")])
+      return { year, hitting, pitching }
+    }
+    load(season)
+      .then(async (found) => {
+        // Early in a new year nothing has been played: show last season instead.
+        const empty = found.hitting.length === 0 && found.pitching.length === 0
+        const shown = empty && season === MLB_SEASON ? await load(season - 1) : found
+        if (!cancelled) setData(shown)
       })
       .catch(() => !cancelled && setError("Failed to load the league leaders."))
     return () => {
@@ -84,9 +83,9 @@ export default function LeadersTab() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
-        <h2 className="text-xs font-black uppercase tracking-widest text-green-900">{season} MLB League Leaders</h2>
-        <SeasonSelect season={season} onChange={setSeason} />
+      <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
+        <h2 className="text-xs font-black uppercase tracking-widest text-green-900">{data?.year ?? season} MLB League Leaders</h2>
+        {data && data.year !== season && <p className="mt-1 text-xs text-gray-500">No games have been played in {season} yet.</p>}
       </div>
 
       {error && <div className="rounded-2xl bg-white p-6 text-sm text-red-500 shadow-sm">{error}</div>}

@@ -2,12 +2,14 @@ import { useState } from "react"
 import { Link } from "react-router-dom"
 import type { MLBBoxscorePlayer, MLBGameLiveFeed } from "./types"
 import { playerHref } from "./MLBGameDetailsUtils"
+import { useMlbSeason } from "../../hooks/useMlbSeason"
 
 export function LineupSidebar({ feed, currentBatterId, battingSide }: {
   feed: MLBGameLiveFeed
   currentBatterId?: number
   battingSide: "away" | "home" | null
 }) {
+  const { season } = useMlbSeason()
   const [viewSide, setViewSide] = useState<"away" | "home">(battingSide ?? "away")
 
   const buildLineup = (side: "away" | "home") => {
@@ -89,7 +91,7 @@ export function LineupSidebar({ feed, currentBatterId, battingSide }: {
       <div className="mt-2">
         {lineup.map((player, index) => {
           const isCurrent = viewSide === (battingSide ?? "away") && player.id === currentBatterId
-          const href = playerHref(player.teamId, player.id)
+          const href = playerHref(player.teamId, player.id, season)
           const inner = (
             <div className={`flex items-center gap-2 rounded-lg px-2.5 py-2 transition ${
               isCurrent ? "bg-green-900" : "hover:bg-gray-50"

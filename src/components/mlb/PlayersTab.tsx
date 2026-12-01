@@ -5,14 +5,12 @@ import {
   getRoster,
   getTeam,
   getTeamStats,
-  MLB_FIRST_SEASON,
   MLB_SEASON,
 } from "../../api/mlb"
 import BatterZoneMap from "./BatterZoneMap"
 import MLBGameLog from "./MLBGameLog"
 import MLBTrendChart from "./MLBTrendChart"
 import MLBRosterSidebar from "./MLBRosterSidebar"
-import SeasonSelect from "./SeasonSelect"
 import { useResetOnChange } from "../../hooks/useResetOnChange"
 import { enrichStats, getStatColor, HITTING_CARDS, PITCHING_CARDS, SP_PITCHING_CARDS, RP_PITCHING_CARDS, CL_PITCHING_CARDS } from "./playerStats"
 import type { GameLogSplit, MLBTeam, MLBTeamStats, RosterPlayer } from "./types"
@@ -22,7 +20,6 @@ type PlayersTabProps = {
   selectedTeamId: number | null
   initialPlayerId?: number | null
   season: number
-  onSeasonChange: (season: number) => void
 }
 
 type RosterSort = "az" | "pos" | "num"
@@ -61,7 +58,6 @@ export default function PlayersTab({
   selectedTeamId,
   initialPlayerId = null,
   season,
-  onSeasonChange,
 }: PlayersTabProps) {
   const isPastSeason = season !== MLB_SEASON
   // This season keeps showing a player's latest numbers; older ones are per team
@@ -211,13 +207,11 @@ export default function PlayersTab({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 shadow-sm">
-        <p className="text-base font-extrabold text-gray-900">{teamName ?? "Players"}</p>
-        <label className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-gray-400">
-          Season
-          <SeasonSelect season={season} onChange={onSeasonChange} from={Number(selectedTeam?.firstYearOfPlay) || MLB_FIRST_SEASON} />
-        </label>
-      </div>
+      {isPastSeason && teamName && (
+        <p className="rounded-2xl bg-white px-4 py-3 text-base font-extrabold text-gray-900 shadow-sm">
+          {teamName} · {season}
+        </p>
+      )}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
         <div className="w-full space-y-3 lg:w-64 lg:shrink-0">
           <MLBRosterSidebar

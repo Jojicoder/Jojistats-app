@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
-import { getAwards, getPostseason, getStandings, MLB_SEASON, type AwardWinner, type PostseasonSeries } from "../../api/mlb"
+import { getAwards, getPostseason, getStandings, type AwardWinner, type PostseasonSeries } from "../../api/mlb"
 import type { DivisionRecord } from "./types"
 import { useResetOnChange } from "../../hooks/useResetOnChange"
-import SeasonSelect from "./SeasonSelect"
 import { teamPath } from "./teamPath"
+import { withSeason } from "./season"
 
 const ROUND_NAMES: Record<PostseasonSeries["round"], string> = {
   F: "Wild Card",
@@ -18,8 +18,7 @@ const logo = (id: number) => `https://www.mlbstatic.com/team-logos/${id}.svg`
 
 type Archive = { standings: DivisionRecord[]; series: PostseasonSeries[]; awards: AwardWinner[] }
 
-export default function ArchiveTab() {
-  const [season, setSeason] = useState(MLB_SEASON - 1)
+export default function ArchiveTab({ season }: { season: number }) {
   const [data, setData] = useState<Archive | null>(null)
   const [error, setError] = useState("")
 
@@ -45,9 +44,6 @@ export default function ArchiveTab() {
     <div className="space-y-5">
       <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
         <h2 className="text-xs font-black uppercase tracking-widest text-green-900">MLB Season Archive</h2>
-        <div className="mt-3">
-          <SeasonSelect season={season} onChange={setSeason} />
-        </div>
       </div>
 
       {error && <div className="rounded-2xl bg-white p-6 text-sm text-red-500 shadow-sm">{error}</div>}
@@ -117,7 +113,7 @@ export default function ArchiveTab() {
                                   <span className="font-mono text-xs text-gray-500">{winner.wins}-{loser.wins}</span>
                                   <span className="text-gray-400">over <Link to={teamPath(loser.id, season)} className="hover:underline">{loser.name}</Link></span>
                                   {last && (
-                                    <Link to={`/mlb/games/${last.gamePk}`} className="ml-auto text-xs font-semibold text-green-800 hover:underline">
+                                    <Link to={withSeason(`/mlb/games/${last.gamePk}`, season)} className="ml-auto text-xs font-semibold text-green-800 hover:underline">
                                       Final game
                                     </Link>
                                   )}

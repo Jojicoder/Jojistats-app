@@ -6,6 +6,10 @@ import { getAllTeams } from "../api/mlb"
 import { applyGlobalMLBTheme, clearGlobalMLBTheme, getTeamThemeStyle } from "../components/mlb/teamTheme"
 import type { MLBTeam } from "../components/mlb/types"
 import { leagueTabs, MLB_TABS } from "../config/leagueTabs"
+import SeasonSelect from "../components/mlb/SeasonSelect"
+import { withSeason } from "../components/mlb/season"
+import { teamPath } from "../components/mlb/teamPath"
+import { useMlbSeason } from "../hooks/useMlbSeason"
 
 export default function MLBGamePage() {
   const { gamePk: gamePkParam } = useParams()
@@ -16,6 +20,7 @@ export default function MLBGamePage() {
   const selectedDate = searchParams.get("date")
   const isLive = searchParams.get("live") === "1"
   const [teams, setTeams] = useState<MLBTeam[]>([])
+  const { season } = useMlbSeason()
 
   useEffect(() => {
     getAllTeams()
@@ -44,22 +49,27 @@ export default function MLBGamePage() {
         teams: teams.map((team) => team.name),
         onChangeTeam: (name) => {
           const team = teams.find((candidate) => candidate.name === name)
-          if (team) navigate(`/mlb?teamId=${team.id}&view=today`)
+          if (team) navigate(withSeason(`/mlb?teamId=${team.id}&view=today`, season))
         },
         placeholder: "Select a team...",
+        seasonControl: (
+          <SeasonSelect season={season} onChange={(next) => navigate(withSeason(`/mlb?${teamQuery}view=today`, next))} />
+        ),
       }}
       activeView="today"
       onChangeView={() => {}}
       tabs={leagueTabs(MLB_TABS, (view) => {
-        if (view === "team") return selectedTeamId ? `/mlb/teams/${selectedTeamId}` : "/mlb?view=players"
-        return view === "today" ? todayHref : `/mlb?${teamQuery}view=${view}`
+        if (view === "team") {
+          return selectedTeamId ? teamPath(selectedTeamId, season) : withSeason("/mlb?view=players", season)
+        }
+        return withSeason(view === "today" ? todayHref : `/mlb?${teamQuery}view=${view}`, season)
       })}
     >
         {Number.isInteger(gamePk) && gamePk > 0 ? (
           <MLBGameDetails
             gamePk={gamePk}
             isLive={isLive}
-            backHref={selectedDate ? `${todayHref}&date=${selectedDate}` : todayHref}
+            backHref={withSeason(selectedDate ? `${todayHref}&date=${selectedDate}` : todayHref, season)}
           />
         ) : (
           <div className="rounded-2xl bg-white p-6 text-sm text-red-500 shadow-sm">

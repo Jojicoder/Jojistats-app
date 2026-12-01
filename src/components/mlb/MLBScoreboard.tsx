@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom"
 import type { MLBGameLiveFeed, MLBPlay } from "./types"
 import { teamLogoUrl } from "./MLBGameDetailsUtils"
+import { useMlbSeason } from "../../hooks/useMlbSeason"
+import { teamPath } from "./teamPath"
 
 export function Scoreboard({
   feed,
@@ -13,6 +15,7 @@ export function Scoreboard({
   selectedHalf: "top" | "bottom" | null
   onSelectHalfInning: (inning: number, half: "top" | "bottom") => void
 }) {
+  const { season } = useMlbSeason()
   const linescore = feed.liveData?.linescore
   const innings = linescore?.innings ?? []
   const allPlays = feed.liveData?.plays?.allPlays ?? []
@@ -54,7 +57,7 @@ export function Scoreboard({
               <tr key={side} className={`font-bold text-gray-800 ${sideIndex === 0 ? "" : "border-t border-gray-200"}`}>
                 <td className="px-3 py-3 text-left">
                   <Link
-                    to={team?.id ? `/mlb/teams/${team.id}` : "#"}
+                    to={team?.id ? teamPath(team.id, season) : "#"}
                     className="flex items-center gap-2 rounded-lg transition hover:opacity-75"
                   >
                     {team?.id && (

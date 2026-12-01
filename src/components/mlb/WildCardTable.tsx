@@ -1,24 +1,27 @@
 import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
-import { getWildCardStandings, MLB_SEASON, type WildCardLeague } from "../../api/mlb"
+import { getWildCardStandings, type WildCardLeague } from "../../api/mlb"
+import { teamPath } from "./teamPath"
 
-// Top 3 in each league make the playoffs as wild cards.
-const WILD_CARD_SPOTS = 3
+/** Wild card places per league: one until 2011, two until 2021, three since. */
+const wildCardSpots = (season: number) => (season >= 2022 ? 3 : season >= 2012 ? 2 : 1)
 
-export default function WildCardTable({ selectedTeamId }: { selectedTeamId?: number | null }) {
+/** Mount with `key={season}`. */
+export default function WildCardTable({ season, selectedTeamId }: { season: number; selectedTeamId?: number | null }) {
+  const spots = wildCardSpots(season)
   const [leagues, setLeagues] = useState<WildCardLeague[] | null>(null)
   const [error, setError] = useState("")
 
   useEffect(() => {
-    getWildCardStandings()
+    getWildCardStandings(season)
       .then(setLeagues)
       .catch(() => setError("Failed to load the wild card standings."))
-  }, [])
+  }, [season])
 
   if (error) return <div className="rounded-2xl bg-white p-6 text-sm text-red-500 shadow-sm">{error}</div>
   if (!leagues) return <div className="p-4 text-sm text-gray-500">Loading...</div>
   if (leagues.length === 0) {
-    return <div className="rounded-2xl bg-white p-6 text-sm text-gray-500 shadow-sm">No wild card standings for {MLB_SEASON} yet.</div>
+    return <div className="rounded-2xl bg-white p-6 text-sm text-gray-500 shadow-sm">No wild card standings for {season} yet.</div>
   }
 
   return (
@@ -43,7 +46,7 @@ export default function WildCardTable({ selectedTeamId }: { selectedTeamId?: num
               <tbody>
                 {rows.map((row) => {
                   const isSelected = row.teamId === selectedTeamId
-                  const cutLine = row.rank === WILD_CARD_SPOTS
+                  const cutLine = row.rank === spots
                   return (
                     <tr
                       key={row.teamId}
@@ -56,8 +59,8 @@ export default function WildCardTable({ selectedTeamId }: { selectedTeamId?: num
                         <div className="flex items-center gap-1.5">
                           <img src={`https://www.mlbstatic.com/team-logos/${row.teamId}.svg`} alt="" className="h-5 w-5 shrink-0 object-contain" />
                           <Link
-                            to={`/mlb/teams/${row.teamId}`}
-                            className={`font-medium hover:underline ${row.rank <= WILD_CARD_SPOTS ? "text-green-900" : "text-gray-600"}`}
+                            to={teamPath(row.teamId, season)}
+                            className={`font-medium hover:underline ${row.rank <= spots ? "text-green-900" : "text-gray-600"}`}
                           >
                             {row.name}
                           </Link>

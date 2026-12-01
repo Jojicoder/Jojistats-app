@@ -37,6 +37,14 @@ export async function getGames(date: string): Promise<MLBGame[]> {
   return json.dates?.[0]?.games ?? []
 }
 
+/** First day of the regular season, as YYYY-MM-DD. */
+export async function getOpeningDay(season: number): Promise<string> {
+  const json = await fetchJson(`${MLB_API}/seasons/${season}?sportId=1`, "Season")
+  const date = json.seasons?.[0]?.regularSeasonStartDate
+  if (!date) throw new Error("Opening day not found")
+  return date
+}
+
 export async function getGameLiveFeed(gamePk: number): Promise<MLBGameLiveFeed> {
   return fetchJson(`${MLB_LIVE_API}/game/${gamePk}/feed/live`, "Live game")
 }

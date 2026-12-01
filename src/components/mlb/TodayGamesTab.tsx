@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
-import { getGames } from "../../api/mlb"
+import { getGames, getOpeningDay, MLB_SEASON } from "../../api/mlb"
+import { useResetOnChange } from "../../hooks/useResetOnChange"
+import { parseSeason, withSeason } from "./season"
+import { teamPath } from "./teamPath"
 import type { MLBGame } from "./types"
 
 // ── Today's Games ─────────────────────────────────────────────────────
@@ -65,36 +68,73 @@ function RunnerStatus({
 
 export default function TodayGamesTab({
   selectedTeamId,
+  season,
 }: {
   selectedTeamId?: number | null
+  season: number
 }) {
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const today = formatLocalDate(new Date())
   const requestedDate = searchParams.get("date")
-  const initialDate = requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate)
-    ? requestedDate
-    : today
-  const [selectedDate, setSelectedDate] = useState(initialDate)
+  const requestedYear = Number(requestedDate?.slice(0, 4))
+  // A date counts only if it belongs to the season in the header (this season may run into next year)
+  const hasRequestedDate =
+    /^\d{4}-\d{2}-\d{2}$/.test(requestedDate ?? "") &&
+    (requestedYear === season || (season === MLB_SEASON && requestedYear > season))
+  const [opening, setOpening] = useState<{ season: number; date: string } | null>(null)
+  const openingDate = opening?.season === season ? opening.date : null
+  // Past seasons start on opening day; this season starts on today
+  const selectedDate = hasRequestedDate
+    ? requestedDate!
+    : season === MLB_SEASON ? today : openingDate
   const [games, setGames] = useState<MLBGame[] | null>(null)
   const [error, setError] = useState("")
 
+  useResetOnChange([selectedDate], () => {
+    setGames(null)
+    setError("")
+  })
+
   useEffect(() => {
+    if (season === MLB_SEASON) return
+    let cancelled = false
+    getOpeningDay(season)
+      .then((date) => !cancelled && setOpening({ season, date }))
+      .catch(() => !cancelled && setOpening({ season, date: `${season}-04-15` }))
+    return () => {
+      cancelled = true
+    }
+  }, [season])
+
+  /** Picking a day in another year also moves the header to that season. */
+  const setSelectedDate = (date: string) =>
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      const year = parseSeason(date.slice(0, 4))
+      if (year === MLB_SEASON) next.delete("season")
+      else next.set("season", String(year))
+      next.set("date", date)
+      return next
+    }, { replace: true })
+
+  useEffect(() => {
+    if (!selectedDate) return
     let cancelled = false
 
-    const loadGames = (showLoading: boolean) => {
-      if (showLoading) setGames(null)
-      setError("")
+    const loadGames = () => {
       getGames(selectedDate)
         .then((data) => {
-          if (!cancelled) setGames(data)
+          if (cancelled) return
+          setGames(data)
+          setError("")
         })
         .catch(() => {
           if (!cancelled) setError("Failed to load games for this date.")
         })
     }
 
-    loadGames(true)
-    const refreshId = window.setInterval(() => loadGames(false), 30_000)
+    loadGames()
+    const refreshId = window.setInterval(loadGames, 30_000)
 
     return () => {
       cancelled = true
@@ -102,9 +142,6 @@ export default function TodayGamesTab({
     }
   }, [selectedDate])
 
-  const displayDate = parseLocalDate(selectedDate)
-  const isToday = selectedDate === today
-  const weekDates = getWeekDates(selectedDate)
   const sortedGames = useMemo(() => {
     if (!games || !selectedTeamId) return games
 
@@ -116,6 +153,14 @@ export default function TodayGamesTab({
       return Number(bIncludesTeam) - Number(aIncludesTeam)
     })
   }, [games, selectedTeamId])
+
+  if (!selectedDate) {
+    return <div className="rounded-2xl bg-white p-6 text-sm text-gray-500 shadow-sm">Loading games...</div>
+  }
+
+  const displayDate = parseLocalDate(selectedDate)
+  const isToday = selectedDate === today
+  const weekDates = getWeekDates(selectedDate)
 
   return (
     <div className="space-y-4">
@@ -198,14 +243,14 @@ export default function TodayGamesTab({
           <div className="mt-4 flex justify-center gap-2">
             <button
               type="button"
-              onClick={() => setSelectedDate((date) => shiftDate(date, -1))}
+              onClick={() => setSelectedDate(shiftDate(selectedDate, -1))}
               className="rounded-xl bg-[#f7f8f3] px-4 py-2 text-sm font-semibold text-green-900"
             >
               Previous day
             </button>
             <button
               type="button"
-              onClick={() => setSelectedDate((date) => shiftDate(date, 1))}
+              onClick={() => setSelectedDate(shiftDate(selectedDate, 1))}
               className="rounded-xl bg-[#f7f8f3] px-4 py-2 text-sm font-semibold text-green-900"
             >
               Next day
@@ -259,7 +304,7 @@ export default function TodayGamesTab({
                         className="h-6 w-6 shrink-0 object-contain"
                       />
                       <Link
-                        to={`/mlb/teams/${side.team.id}`}
+                        to={teamPath(side.team.id, season)}
                         className={`text-sm font-semibold ${
                           side.isWinner ? "text-green-900" : "text-gray-700"
                         } hover:underline`}
@@ -317,9 +362,9 @@ export default function TodayGamesTab({
                 </div>
               )}
               <Link
-                to={`/mlb/games/${game.gamePk}?teamId=${
+                to={withSeason(`/mlb/games/${game.gamePk}?teamId=${
                   selectedTeamId ?? game.teams.away.team.id
-                }&date=${selectedDate}&live=${isLive ? "1" : "0"}`}
+                }&date=${selectedDate}&live=${isLive ? "1" : "0"}`, season)}
                 className="mt-4 block w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-center text-sm font-semibold text-green-900 transition hover:bg-gray-50"
               >
                 View game details

@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom"
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { supabase } from "../../api/supabase-client"
 import { fetchUserAccessByEmail } from "../../api/supabase-api"
 import type { UserAccess } from "../../types"
@@ -11,6 +11,8 @@ export type HeaderProps = {
   teams?: string[]
   onChangeTeam?: (teamName: string) => void
   placeholder?: string
+  /** Extra picker shown beside the team list, e.g. the MLB season. */
+  seasonControl?: ReactNode
   isLoggedIn?: boolean
   accessRole?: UserAccess["role"] | null
   showAwaitingAccessLink?: boolean
@@ -34,6 +36,7 @@ export default function Header({
   teams,
   onChangeTeam,
   placeholder,
+  seasonControl,
   isLoggedIn: isLoggedInProp,
   accessRole: accessRoleProp,
   showAwaitingAccessLink = false,
@@ -164,27 +167,30 @@ export default function Header({
               Joji Stats
             </Link>
 
-            {teams && (
-              <select
-                value={teams.includes(teamName) ? teamName : ""}
-                onChange={(event) => onChangeTeam?.(event.target.value)}
-                className="mt-0.5 w-36 max-w-full rounded-md border border-gray-200 bg-white px-2 py-1 text-xs text-gray-700 xl:mt-1 xl:w-36"
-                disabled={teams.length === 0}
-              >
-                {teams.length === 0 ? (
-                  <option value="">No teams</option>
-                ) : (
-                  <>
-                    {placeholder && <option value="">{placeholder}</option>}
-                    {teams.map((team) => (
-                      <option key={team} value={team}>
-                        {team}
-                      </option>
-                    ))}
-                  </>
-                )}
-              </select>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {teams && (
+                <select
+                  value={teams.includes(teamName) ? teamName : ""}
+                  onChange={(event) => onChangeTeam?.(event.target.value)}
+                  className="mt-0.5 w-36 max-w-full rounded-md border border-gray-200 bg-white px-2 py-1 text-xs text-gray-700 xl:mt-1 xl:w-36"
+                  disabled={teams.length === 0}
+                >
+                  {teams.length === 0 ? (
+                    <option value="">No teams</option>
+                  ) : (
+                    <>
+                      {placeholder && <option value="">{placeholder}</option>}
+                      {teams.map((team) => (
+                        <option key={team} value={team}>
+                          {team}
+                        </option>
+                      ))}
+                    </>
+                  )}
+                </select>
+              )}
+              {seasonControl && <div className="mt-0.5 xl:mt-1">{seasonControl}</div>}
+            </div>
           </div>
         </div>
 

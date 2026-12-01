@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
-import { getTransactions, type MlbTransaction } from "../../api/mlb"
+import { getTransactions, type MlbTransaction, MLB_SEASON } from "../../api/mlb"
+import { teamPath } from "./teamPath"
 import { useResetOnChange } from "../../hooks/useResetOnChange"
 
 type Filter = "all" | "trades" | "freeagency" | "waivers"
@@ -30,6 +31,11 @@ const TYPE_STYLE: Record<string, string> = {
 }
 
 const PAGE_SIZE = 40
+const FIRST_DETAILED_SEASON = 2009
+const MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+]
 const logo = (id: number) => `https://www.mlbstatic.com/team-logos/${id}.svg`
 
 function isoDaysAgo(days: number) {
@@ -47,30 +53,37 @@ function formatDate(date: string) {
   })
 }
 
-export default function NewsTab({ selectedTeamId }: { selectedTeamId?: number | null }) {
+export default function NewsTab({ selectedTeamId, season }: { selectedTeamId?: number | null; season: number }) {
+  const isPastSeason = season !== MLB_SEASON
   const [days, setDays] = useState(14)
+  // Past seasons are browsed by month; July holds the trade deadline
+  const [month, setMonth] = useState(7)
+  const lastDay = new Date(season, month, 0).getDate()
+  const paddedMonth = String(month).padStart(2, "0")
+  const startDate = isPastSeason ? `${season}-${paddedMonth}-01` : isoDaysAgo(days)
+  const endDate = isPastSeason ? `${season}-${paddedMonth}-${lastDay}` : isoDaysAgo(0)
   const [filter, setFilter] = useState<Filter>("all")
   const [hideMinors, setHideMinors] = useState(true)
   const [items, setItems] = useState<MlbTransaction[] | null>(null)
   const [error, setError] = useState("")
   const [shown, setShown] = useState(PAGE_SIZE)
 
-  useResetOnChange([days], () => {
+  useResetOnChange([startDate, endDate], () => {
     setItems(null)
     setError("")
   })
 
   useEffect(() => {
     let cancelled = false
-    getTransactions(isoDaysAgo(days), isoDaysAgo(0))
+    getTransactions(startDate, endDate)
       .then((list) => !cancelled && setItems(list))
       .catch(() => !cancelled && setError("Failed to load the transactions."))
     return () => {
       cancelled = true
     }
-  }, [days])
+  }, [startDate, endDate])
 
-  useResetOnChange([days, filter, hideMinors, selectedTeamId], () => setShown(PAGE_SIZE))
+  useResetOnChange([startDate, endDate, filter, hideMinors, selectedTeamId], () => setShown(PAGE_SIZE))
 
   const visible = useMemo(() => {
     // A trade is listed once per team involved; keep one copy of each move.
@@ -109,18 +122,34 @@ export default function NewsTab({ selectedTeamId }: { selectedTeamId?: number | 
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-4 text-xs text-gray-600">
-          <label className="flex items-center gap-2">
-            Last
-            <select
-              value={days}
-              onChange={(e) => setDays(Number(e.target.value))}
-              className="rounded-lg border border-gray-200 bg-white px-2 py-1 font-semibold"
-            >
-              {[7, 14, 30, 60].map((d) => (
-                <option key={d} value={d}>{d} days</option>
-              ))}
-            </select>
-          </label>
+          {isPastSeason ? (
+            <label className="flex items-center gap-2">
+              {season}
+              <select
+                value={month}
+                onChange={(e) => setMonth(Number(e.target.value))}
+                className="rounded-lg border border-gray-200 bg-white px-2 py-1 font-semibold"
+                aria-label="Month"
+              >
+                {MONTHS.map((name, index) => (
+                  <option key={name} value={index + 1}>{name}</option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <label className="flex items-center gap-2">
+              Last
+              <select
+                value={days}
+                onChange={(e) => setDays(Number(e.target.value))}
+                className="rounded-lg border border-gray-200 bg-white px-2 py-1 font-semibold"
+              >
+                {[7, 14, 30, 60].map((d) => (
+                  <option key={d} value={d}>{d} days</option>
+                ))}
+              </select>
+            </label>
+          )}
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={hideMinors} onChange={(e) => setHideMinors(e.target.checked)} />
             Hide minor league moves
@@ -128,6 +157,12 @@ export default function NewsTab({ selectedTeamId }: { selectedTeamId?: number | 
           {selectedTeamId ? <span className="text-gray-400">Showing the selected team only</span> : null}
         </div>
       </div>
+
+      {season < FIRST_DETAILED_SEASON && (
+        <p className="rounded-2xl bg-white p-4 text-xs text-gray-500 shadow-sm">
+          Very few moves are recorded before {FIRST_DETAILED_SEASON}.
+        </p>
+      )}
 
       {error && <div className="rounded-2xl bg-white p-6 text-sm text-red-500 shadow-sm">{error}</div>}
       {!error && !items && <div className="p-4 text-sm text-gray-500">Loading...</div>}
@@ -142,7 +177,7 @@ export default function NewsTab({ selectedTeamId }: { selectedTeamId?: number | 
             <article key={t.id} className="flex gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5">
               <div className="hidden shrink-0 flex-col gap-1 sm:flex">
                 {[t.fromTeamId, t.toTeamId].filter((id): id is number => id !== null).map((id) => (
-                  <Link key={id} to={`/mlb/teams/${id}`}>
+                  <Link key={id} to={teamPath(id, season)}>
                     <img src={logo(id)} alt="" className="h-8 w-8 object-contain" />
                   </Link>
                 ))}

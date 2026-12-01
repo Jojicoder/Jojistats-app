@@ -1,12 +1,15 @@
 import { Link } from "react-router-dom"
 import type { MLBGameLiveFeed } from "./types"
 import { teamLogoUrl } from "./MLBGameDetailsUtils"
+import { useMlbSeason } from "../../hooks/useMlbSeason"
+import { teamPath } from "./teamPath"
 
 export function ScoreHero({ feed, liveStatus, finalStatus }: {
   feed: MLBGameLiveFeed
   liveStatus: boolean
   finalStatus: boolean
 }) {
+  const { season } = useMlbSeason()
   const linescore = feed.liveData?.linescore
   const away = feed.gameData?.teams?.away
   const home = feed.gameData?.teams?.home
@@ -19,7 +22,7 @@ export function ScoreHero({ feed, liveStatus, finalStatus }: {
     <div className="flex items-center justify-between gap-2 py-1">
       {/* Away team */}
       <Link
-        to={away?.id ? `/mlb/teams/${away.id}` : "#"}
+        to={away?.id ? teamPath(away.id, season) : "#"}
         className={`flex min-w-0 flex-1 items-center gap-2 rounded-xl p-1 transition hover:bg-gray-50 ${finalStatus && !awayWinning ? "opacity-55" : ""}`}
       >
         {away?.id && (
@@ -71,7 +74,7 @@ export function ScoreHero({ feed, liveStatus, finalStatus }: {
 
       {/* Home team */}
       <Link
-        to={home?.id ? `/mlb/teams/${home.id}` : "#"}
+        to={home?.id ? teamPath(home.id, season) : "#"}
         className={`flex min-w-0 flex-1 flex-row-reverse items-center gap-2 rounded-xl p-1 transition hover:bg-gray-50 ${finalStatus && !homeWinning ? "opacity-55" : ""}`}
       >
         {home?.id && (

@@ -1,4 +1,5 @@
 import type { MLBBoxscorePlayer, MLBGameLiveFeed, MLBOffense, MLBPlay } from "./types"
+import { withSeason } from "./season"
 
 export const PITCH_COLORS: Record<string, string> = {
   FF: "#2563eb",
@@ -74,9 +75,9 @@ export function findPlayerTeamId(feed: MLBGameLiveFeed, playerId?: number): numb
   return undefined
 }
 
-export function playerHref(teamId: number | undefined, playerId: number | undefined): string | undefined {
+export function playerHref(teamId: number | undefined, playerId: number | undefined, season: number): string | undefined {
   if (!teamId || !playerId) return undefined
-  return `/mlb?teamId=${teamId}&view=players&playerId=${playerId}`
+  return withSeason(`/mlb?teamId=${teamId}&view=players&playerId=${playerId}`, season)
 }
 
 export function getRunnersBeforeAtBat(

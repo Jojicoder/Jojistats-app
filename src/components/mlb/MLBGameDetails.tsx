@@ -21,6 +21,7 @@ import { Scoreboard } from "./MLBScoreboard"
 import { LineupSidebar } from "./MLBLineupSidebar"
 import { PlayByPlay } from "./MLBPlayByPlay"
 import { PitchChart } from "./MLBPitchChart"
+import { useMlbSeason } from "../../hooks/useMlbSeason"
 
 type MLBGameDetailsProps = {
   gamePk: number
@@ -188,6 +189,7 @@ function PreGameSummary({ feed }: { feed: MLBGameLiveFeed }) {
 }
 
 function Decisions({ feed }: { feed: MLBGameLiveFeed }) {
+  const { season } = useMlbSeason()
   const decisions = feed.liveData?.decisions
   const rows = [
     ["W", decisions?.winner, "bg-emerald-50 text-emerald-700"],
@@ -209,7 +211,7 @@ function Decisions({ feed }: { feed: MLBGameLiveFeed }) {
       }`}>
         {available.map(([label, player, badgeClass]) => {
           const teamId = findPlayerTeamId(feed, player?.id)
-          const href = playerHref(teamId, player?.id)
+          const href = playerHref(teamId, player?.id, season)
           const inner = (
             <>
               <PlayerHeadshot
@@ -239,6 +241,7 @@ function Decisions({ feed }: { feed: MLBGameLiveFeed }) {
 }
 
 export default function MLBGameDetails({ gamePk, isLive, backHref }: MLBGameDetailsProps) {
+  const { season } = useMlbSeason()
   const [feed, setFeed] = useState<MLBGameLiveFeed | null>(null)
   const [error, setError] = useState("")
   const [selectedInning, setSelectedInning] = useState<number | null>(null)
@@ -484,8 +487,8 @@ export default function MLBGameDetails({ gamePk, isLive, backHref }: MLBGameDeta
               </div>
               <div className="mt-3 grid gap-2">
                 <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
-                  <PlayerMatchup role="Batter" player={batter} boxscorePlayer={findPlayer(feed, batter?.id)} href={playerHref(findPlayerTeamId(feed, batter?.id), batter?.id)} />
-                  <PlayerMatchup role="Pitcher" player={pitcher} boxscorePlayer={findPlayer(feed, pitcher?.id)} href={playerHref(findPlayerTeamId(feed, pitcher?.id), pitcher?.id)} />
+                  <PlayerMatchup role="Batter" player={batter} boxscorePlayer={findPlayer(feed, batter?.id)} href={playerHref(findPlayerTeamId(feed, batter?.id), batter?.id, season)} />
+                  <PlayerMatchup role="Pitcher" player={pitcher} boxscorePlayer={findPlayer(feed, pitcher?.id)} href={playerHref(findPlayerTeamId(feed, pitcher?.id), pitcher?.id, season)} />
                 </div>
                 <div className="flex items-center justify-around gap-4 rounded-xl bg-gray-50 p-3 ring-1 ring-gray-100">
                   <BasesDiamond offense={historicalOffense ?? linescore?.offense} />

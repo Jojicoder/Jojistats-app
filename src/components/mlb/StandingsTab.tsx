@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
-import { getStandings, MLB_SEASON } from "../../api/mlb"
+import { getStandings } from "../../api/mlb"
+import { useResetOnChange } from "../../hooks/useResetOnChange"
+import { teamPath } from "./teamPath"
 import type { DivisionRecord } from "./types"
 import WildCardTable from "./WildCardTable"
 
@@ -11,6 +13,9 @@ const DIVISION_ORDER = [
   "National League East", "National League Central", "National League West",
 ]
 
+// 1994 introduced it, but that postseason was cancelled
+const FIRST_WILD_CARD_SEASON = 1995
+
 const LEAGUES = [
   { name: "American League", prefix: "American" },
   { name: "National League", prefix: "National" },
@@ -18,18 +23,29 @@ const LEAGUES = [
 
 export default function StandingsTab({
   selectedTeamId,
+  season,
 }: {
   selectedTeamId?: number | null
+  season: number
 }) {
   const [divisions, setDivisions] = useState<DivisionRecord[] | null>(null)
   const [error, setError] = useState("")
   const [mode, setMode] = useState<"division" | "wildcard">("division")
 
+  useResetOnChange([season], () => {
+    setDivisions(null)
+    setError("")
+  })
+
   useEffect(() => {
-    getStandings()
-      .then(setDivisions)
-      .catch(() => setError("Failed to load standings."))
-  }, [])
+    let cancelled = false
+    getStandings(season)
+      .then((found) => !cancelled && setDivisions(found))
+      .catch(() => !cancelled && setError("Failed to load standings."))
+    return () => {
+      cancelled = true
+    }
+  }, [season])
 
   if (!divisions && !error) return <div className="p-4 text-sm text-gray-500">Loading...</div>
   if (error) return <div className="rounded-2xl bg-white p-6 shadow-sm text-sm text-red-500">{error}</div>
@@ -41,18 +57,22 @@ export default function StandingsTab({
   if (sorted.length === 0) {
     return (
       <div className="rounded-2xl bg-white p-6 text-sm text-gray-500 shadow-sm">
-        No standings are available for the {MLB_SEASON} season.
+        No standings are available for the {season} season.
       </div>
     )
   }
 
-  const modeToggle = (
+  // Seasons before the wild card only have the regular tables
+  const hasWildCard = season >= FIRST_WILD_CARD_SEASON
+  const shownMode = hasWildCard ? mode : "division"
+
+  const modeToggle = hasWildCard && (
     <div className="flex gap-2">
       {([["division", "Divisions"], ["wildcard", "Wild Card"]] as const).map(([key, label]) => (
         <button
           key={key}
           onClick={() => setMode(key)}
-          className={`rounded-full px-4 py-1.5 text-sm font-bold ${mode === key ? "bg-green-900 text-white" : "bg-white text-gray-600 shadow-sm hover:bg-gray-50"}`}
+          className={`rounded-full px-4 py-1.5 text-sm font-bold ${shownMode === key ? "bg-green-900 text-white" : "bg-white text-gray-600 shadow-sm hover:bg-gray-50"}`}
         >
           {label}
         </button>
@@ -60,11 +80,11 @@ export default function StandingsTab({
     </div>
   )
 
-  if (mode === "wildcard") {
+  if (shownMode === "wildcard") {
     return (
       <div className="space-y-4">
         {modeToggle}
-        <WildCardTable selectedTeamId={selectedTeamId} />
+        <WildCardTable key={season} season={season} selectedTeamId={selectedTeamId} />
       </div>
     )
   }
@@ -117,7 +137,7 @@ export default function StandingsTab({
                                 className="h-5 w-5 shrink-0 object-contain"
                               />
                               <Link
-                                to={`/mlb/teams/${row.team.id}`}
+                                to={teamPath(row.team.id, season)}
                                 className={`font-medium hover:underline ${
                                   isSelected || i === 0 ? "text-green-900" : "text-gray-700"
                                 }`}

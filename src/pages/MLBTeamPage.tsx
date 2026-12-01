@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
+import { Link, useNavigate, useParams } from "react-router-dom"
 import PageShell from "../components/layout/PageShell"
 import {
   getAllTeams,
@@ -7,7 +7,6 @@ import {
   getTeam,
   getTeamSchedule,
   getTeamStats,
-  MLB_FIRST_SEASON,
   MLB_SEASON,
 } from "../api/mlb"
 import type {
@@ -23,6 +22,8 @@ import SectionCard from "../components/ui/SectionCard"
 import ColorStatTile from "../components/ui/ColorStatTile"
 import SeasonSelect from "../components/mlb/SeasonSelect"
 import { teamPath } from "../components/mlb/teamPath"
+import { withSeason } from "../components/mlb/season"
+import { useMlbSeason } from "../hooks/useMlbSeason"
 import { useResetOnChange } from "../hooks/useResetOnChange"
 
 const POSITION_ORDER: Record<string, number> = {
@@ -35,12 +36,7 @@ export default function MLBTeamPage() {
   const { teamId: teamIdParam } = useParams()
   const navigate = useNavigate()
   const teamId = Number(teamIdParam)
-  const [searchParams] = useSearchParams()
-  const requestedSeason = Number(searchParams.get("season"))
-  const season =
-    Number.isInteger(requestedSeason) && requestedSeason >= MLB_FIRST_SEASON && requestedSeason <= MLB_SEASON
-      ? requestedSeason
-      : MLB_SEASON
+  const { season, setSeason } = useMlbSeason()
   const isPastSeason = season !== MLB_SEASON
   const pageKey = `${teamId}:${season}`
 
@@ -135,11 +131,10 @@ export default function MLBTeamPage() {
   const loading = isValidTeamId && loadedKey !== pageKey && !error
   const currentTeam = teams.find((candidate) => candidate.id === teamId)
   const shownGames = showAllGames ? completedGames : completedGames.slice(0, 8)
-  const changeSeason = (next: number) => navigate(teamPath(teamId, next))
 
   const handleChangeTeam = (name: string) => {
     const selected = teams.find((candidate) => candidate.name === name)
-    if (selected) navigate(`/mlb/teams/${selected.id}`)
+    if (selected) navigate(teamPath(selected.id, season))
   }
 
   return (
@@ -151,11 +146,12 @@ export default function MLBTeamPage() {
         teams: teams.map((candidate) => candidate.name),
         onChangeTeam: handleChangeTeam,
         placeholder: "Select an MLB team...",
+        seasonControl: <SeasonSelect season={season} onChange={setSeason} />,
       }}
       activeView="team"
       onChangeView={() => {}}
       tabs={leagueTabs(MLB_TABS, (view) =>
-        view === "team" ? undefined : `/mlb?teamId=${teamId}&view=${view}`
+        view === "team" ? undefined : withSeason(`/mlb?teamId=${teamId}&view=${view}`, season)
       )}
     >
         {loading && (
@@ -167,9 +163,6 @@ export default function MLBTeamPage() {
         {!loading && error && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-6 text-sm text-red-500 shadow-sm">
             <span>{error}</span>
-            {isValidTeamId && (
-              <SeasonSelect season={season} onChange={changeSeason} from={Number(currentTeam?.firstYearOfPlay) || MLB_FIRST_SEASON} />
-            )}
           </div>
         )}
 
@@ -195,10 +188,9 @@ export default function MLBTeamPage() {
                     </p>
                   </div>
                 </div>
-                <label className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-gray-400">
-                  Season
-                  <SeasonSelect season={season} onChange={changeSeason} from={Number(currentTeam?.firstYearOfPlay) || MLB_FIRST_SEASON} />
-                </label>
+                <span className="rounded-full border border-green-200 bg-green-50 px-3 py-1 text-xs font-bold text-green-900">
+                  {season} Season
+                </span>
               </div>
 
               <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
@@ -236,11 +228,10 @@ export default function MLBTeamPage() {
                           </div>
                         </>
                       )
-                      const seasonQuery = isPastSeason ? `&season=${season}` : ""
                       return (
                         <Link
                           key={player.person.id}
-                          to={`/mlb?teamId=${team.id}&view=players&playerId=${player.person.id}${seasonQuery}`}
+                          to={withSeason(`/mlb?teamId=${team.id}&view=players&playerId=${player.person.id}`, season)}
                           className="flex items-center gap-3 rounded-xl bg-[#f7f8f3] px-3 py-2.5 transition hover:bg-[#eef0e9] hover:shadow-sm"
                         >
                           {card}
@@ -281,7 +272,7 @@ export default function MLBTeamPage() {
                     {shownGames.map((game) => (
                       <Link
                         key={game.gamePk}
-                        to={`/mlb/games/${game.gamePk}?teamId=${team.id}&date=${game.gameDate.slice(0, 10)}`}
+                        to={withSeason(`/mlb/games/${game.gamePk}?teamId=${team.id}&date=${game.gameDate.slice(0, 10)}`, season)}
                         className="block rounded-xl transition hover:shadow-sm"
                       >
                         <GameResult game={game} teamId={team.id} />
