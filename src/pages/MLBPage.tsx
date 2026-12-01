@@ -8,7 +8,7 @@ import NewsTab from "../components/mlb/NewsTab"
 import PlayoffsTab from "../components/mlb/PlayoffsTab"
 import StandingsTab from "../components/mlb/StandingsTab"
 import TodayGamesTab from "../components/mlb/TodayGamesTab"
-import { getAllTeams } from "../api/mlb"
+import { getAllTeams, MLB_FIRST_SEASON, MLB_SEASON } from "../api/mlb"
 import { leagueTabs, MLB_TABS, parseView, type MlbView } from "../config/leagueTabs"
 import type { MLBTeam } from "../components/mlb/types"
 import { applyGlobalMLBTheme, clearGlobalMLBTheme, getTeamThemeStyle } from "../components/mlb/teamTheme"
@@ -20,6 +20,20 @@ export default function MLBPage() {
   const initialView = parseView(MLB_TABS, requestedView)
   const initialTeamId = Number(searchParams.get("teamId"))
   const initialPlayerId = Number(searchParams.get("playerId"))
+  // Only the Players tab reads ?season=; other tabs show the current season
+  const requestedSeason = Number(searchParams.get("season"))
+  const playersSeason =
+    Number.isInteger(requestedSeason) && requestedSeason >= MLB_FIRST_SEASON && requestedSeason <= MLB_SEASON
+      ? requestedSeason
+      : MLB_SEASON
+  const changePlayersSeason = (season: number) =>
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      if (season === MLB_SEASON) next.delete("season")
+      else next.set("season", String(season))
+      next.delete("playerId")
+      return next
+    })
   const [activeView, setActiveView] = useState<MlbView>(initialView)
   const [mlbTeams, setMlbTeams] = useState<MLBTeam[]>([])
   const [selectedTeamId, setSelectedTeamId] = useState<number | null>(
@@ -72,6 +86,10 @@ export default function MLBPage() {
     setSearchParams((current) => {
       const next = new URLSearchParams(current)
       next.set("view", nextView)
+      if (next.has("season")) {
+        next.delete("season")
+        next.delete("playerId")
+      }
       return next
     })
   }
@@ -103,6 +121,8 @@ export default function MLBPage() {
         {activeView === "archive" && <ArchiveTab />}
         {activeView === "players" && (
           <PlayersTab
+            season={playersSeason}
+            onSeasonChange={changePlayersSeason}
             teams={mlbTeams}
             selectedTeamId={selectedTeamId}
             initialPlayerId={

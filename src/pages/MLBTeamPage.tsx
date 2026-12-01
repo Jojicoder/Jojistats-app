@@ -22,7 +22,6 @@ import { leagueTabs, MLB_TABS } from "../config/leagueTabs"
 import SectionCard from "../components/ui/SectionCard"
 import ColorStatTile from "../components/ui/ColorStatTile"
 import SeasonSelect from "../components/mlb/SeasonSelect"
-import PlayerSeasonPanel from "../components/mlb/PlayerSeasonPanel"
 import { teamPath } from "../components/mlb/teamPath"
 import { useResetOnChange } from "../hooks/useResetOnChange"
 
@@ -53,7 +52,6 @@ export default function MLBTeamPage() {
   const [loadedKey, setLoadedKey] = useState("")
   const [requestError, setRequestError] = useState<{ key: string; message: string } | null>(null)
   const [showAllGames, setShowAllGames] = useState(false)
-  const [openPlayer, setOpenPlayer] = useState<RosterPlayer | null>(null)
   const isValidTeamId = Number.isInteger(teamId) && teamId > 0
 
   // The header list always shows today's teams, whatever season is open
@@ -65,7 +63,6 @@ export default function MLBTeamPage() {
 
   useResetOnChange([pageKey], () => {
     setShowAllGames(false)
-    setOpenPlayer(null)
   })
 
   useEffect(() => {
@@ -161,15 +158,6 @@ export default function MLBTeamPage() {
         view === "team" ? undefined : `/mlb?teamId=${teamId}&view=${view}`
       )}
     >
-        {isPastSeason && (
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">
-            <span>Viewing the {season} season</span>
-            <button type="button" onClick={() => changeSeason(MLB_SEASON)} className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-700">
-              Back to {MLB_SEASON}
-            </button>
-          </div>
-        )}
-
         {loading && (
           <div className="rounded-2xl bg-white p-6 text-sm text-gray-500 shadow-sm">
             Loading team...
@@ -248,14 +236,13 @@ export default function MLBTeamPage() {
                           </div>
                         </>
                       )
-                      const cardClass = "flex items-center gap-3 rounded-xl bg-[#f7f8f3] px-3 py-2.5 text-left transition hover:bg-[#eef0e9] hover:shadow-sm"
-                      // The Players tab only covers this season, so older ones open here
-                      return isPastSeason ? (
-                        <button key={player.person.id} type="button" onClick={() => setOpenPlayer(player)} className={`cursor-pointer ${cardClass}`}>
-                          {card}
-                        </button>
-                      ) : (
-                        <Link key={player.person.id} to={`/mlb?teamId=${team.id}&view=players&playerId=${player.person.id}`} className={cardClass}>
+                      const seasonQuery = isPastSeason ? `&season=${season}` : ""
+                      return (
+                        <Link
+                          key={player.person.id}
+                          to={`/mlb?teamId=${team.id}&view=players&playerId=${player.person.id}${seasonQuery}`}
+                          className="flex items-center gap-3 rounded-xl bg-[#f7f8f3] px-3 py-2.5 transition hover:bg-[#eef0e9] hover:shadow-sm"
+                        >
                           {card}
                         </Link>
                       )
@@ -311,16 +298,6 @@ export default function MLBTeamPage() {
             </div>
 
           </div>
-        )}
-        {openPlayer && !loading && (
-          <PlayerSeasonPanel
-            key={openPlayer.person.id}
-            playerId={openPlayer.person.id}
-            name={openPlayer.person.fullName}
-            teamId={teamId}
-            season={season}
-            onClose={() => setOpenPlayer(null)}
-          />
         )}
     </PageShell>
   )

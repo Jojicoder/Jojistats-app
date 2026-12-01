@@ -113,65 +113,54 @@ export async function getRoster(teamId: number, season = MLB_SEASON): Promise<Ro
   return json.roster ?? []
 }
 
+// Player data: for a finished season pass `teamId`, so that a traded player
+// only shows what they did for that club.
+
+type PlayerSplit = { team?: { id: number } }
+
+const forTeam = <T extends PlayerSplit>(splits: T[], teamId?: number) =>
+  teamId ? splits.filter((split) => split.team?.id === teamId) : splits
+
 export async function getPlayerStats(
   playerId: number,
-  group: "hitting" | "pitching"
+  group: "hitting" | "pitching",
+  season = MLB_SEASON,
+  teamId?: number
 ) {
   const json = await fetchJson(
-    `${MLB_API}/people/${playerId}/stats?stats=season&season=${MLB_SEASON}&group=${group}`,
+    `${MLB_API}/people/${playerId}/stats?stats=season&season=${season}&group=${group}`,
     "Player stats"
   )
-  return json.stats?.[0]?.splits?.[0]?.stat ?? null
+  const splits: (PlayerSplit & { stat?: Record<string, unknown> })[] = json.stats?.[0]?.splits ?? []
+  return forTeam(splits, teamId)[0]?.stat ?? null
 }
 
-export type PlayerSeasonStats = {
-  hitting: Record<string, unknown> | null
-  pitching: Record<string, unknown> | null
-  /** True when the player also appeared for another club that season. */
-  otherTeams: boolean
-}
-
-/** A player's season for one team (traded players have one line per team). */
-export async function getPlayerSeasonStats(playerId: number, season: number, teamId: number): Promise<PlayerSeasonStats> {
+async function getGameLogSplits(playerId: number, group: "hitting" | "pitching", season: number) {
   const json = await fetchJson(
-    `${MLB_API}/people/${playerId}/stats?stats=season&season=${season}&group=hitting,pitching`,
-    "Player stats"
+    `${MLB_API}/people/${playerId}/stats?stats=gameLog&season=${season}&group=${group}`,
+    "Player game log"
   )
-  const groups = (json.stats ?? []) as {
-    group?: { displayName?: string }
-    splits?: { team?: { id: number }; stat?: Record<string, unknown> }[]
-  }[]
-  let otherTeams = false
-  const lineFor = (name: string) => {
-    const splits = groups.find((entry) => entry.group?.displayName === name)?.splits ?? []
-    if (splits.some((split) => split.team && split.team.id !== teamId)) otherTeams = true
-    return splits.find((split) => split.team?.id === teamId)?.stat ?? null
-  }
-  const hitting = lineFor("hitting")
-  const pitching = lineFor("pitching")
-  return { hitting, pitching, otherTeams }
+  return (json.stats?.[0]?.splits ?? []) as (GameLogSplit & PlayerSplit & { game?: { gamePk?: number } })[]
 }
 
 export async function getPlayerGameLog(
   playerId: number,
-  group: "hitting" | "pitching"
+  group: "hitting" | "pitching",
+  season = MLB_SEASON,
+  teamId?: number
 ): Promise<GameLogSplit[]> {
-  const json = await fetchJson(
-    `${MLB_API}/people/${playerId}/stats?stats=gameLog&season=${MLB_SEASON}&group=${group}`,
-    "Player game log"
-  )
-  return json.stats?.[0]?.splits ?? []
+  return forTeam(await getGameLogSplits(playerId, group, season), teamId)
 }
 
-export async function getPlayerRecentGamePks(playerId: number, limit = 15): Promise<number[]> {
-  const json = await fetchJson(
-    `${MLB_API}/people/${playerId}/stats?stats=gameLog&season=${MLB_SEASON}&group=hitting`,
-    "Player game log"
-  )
-  const splits: Array<{ game?: { gamePk?: number } }> = json.stats?.[0]?.splits ?? []
-  return splits
+export async function getPlayerRecentGamePks(
+  playerId: number,
+  limit = 15,
+  season = MLB_SEASON,
+  teamId?: number
+): Promise<number[]> {
+  return forTeam(await getGameLogSplits(playerId, "hitting", season), teamId)
     .slice(-limit)
-    .map((s) => s.game?.gamePk)
+    .map((split) => split.game?.gamePk)
     .filter((pk): pk is number => pk != null)
 }
 

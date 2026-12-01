@@ -80,7 +80,7 @@ export default function MLBRosterSidebar({
                       <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
                         isSelected ? "bg-green-700 text-white" : "border-2 border-green-700 bg-white text-green-800"
                       }`}>
-                        {player.jerseyNumber ?? "—"}
+                        {player.jerseyNumber || "—"}
                       </span>
                       <span className="min-w-0">
                         <span className={`block truncate text-sm font-bold ${isSelected ? "text-white" : "text-gray-900"}`}>

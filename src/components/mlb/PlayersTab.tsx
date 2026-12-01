@@ -3,13 +3,17 @@ import {
   getPlayerGameLog,
   getPlayerStats,
   getRoster,
+  getTeam,
   getTeamStats,
+  MLB_FIRST_SEASON,
   MLB_SEASON,
 } from "../../api/mlb"
 import BatterZoneMap from "./BatterZoneMap"
 import MLBGameLog from "./MLBGameLog"
 import MLBTrendChart from "./MLBTrendChart"
 import MLBRosterSidebar from "./MLBRosterSidebar"
+import SeasonSelect from "./SeasonSelect"
+import { useResetOnChange } from "../../hooks/useResetOnChange"
 import { enrichStats, getStatColor, HITTING_CARDS, PITCHING_CARDS, SP_PITCHING_CARDS, RP_PITCHING_CARDS, CL_PITCHING_CARDS } from "./playerStats"
 import type { GameLogSplit, MLBTeam, MLBTeamStats, RosterPlayer } from "./types"
 
@@ -17,6 +21,8 @@ type PlayersTabProps = {
   teams: MLBTeam[]
   selectedTeamId: number | null
   initialPlayerId?: number | null
+  season: number
+  onSeasonChange: (season: number) => void
 }
 
 type RosterSort = "az" | "pos" | "num"
@@ -54,7 +60,14 @@ export default function PlayersTab({
   teams,
   selectedTeamId,
   initialPlayerId = null,
+  season,
+  onSeasonChange,
 }: PlayersTabProps) {
+  const isPastSeason = season !== MLB_SEASON
+  // This season keeps showing a player's latest numbers; older ones are per team
+  const statsTeamId = isPastSeason ? selectedTeamId ?? undefined : undefined
+  const [seasonTeamName, setSeasonTeamName] = useState("")
+  const [rosterError, setRosterError] = useState("")
   const [roster, setRoster] = useState<RosterPlayer[]>([])
   const [rosterLoading, setRosterLoading] = useState(false)
   const [rosterSort, setRosterSort] = useState<RosterSort>("az")
@@ -69,46 +82,56 @@ export default function PlayersTab({
   const appliedInitialPlayerId = useRef<number | null>(null)
   const playerRequestId = useRef(0)
 
-  useEffect(() => {
-    if (!selectedTeamId) {
-      playerRequestId.current += 1
-      setRoster([])
-      setSelectedPlayer(null)
-      setStats(null)
-      setGameLog([])
-      setTeamStats(null)
-      setRosterPitchingRoles({})
-      return
-    }
-    playerRequestId.current += 1
+  useResetOnChange([selectedTeamId, season], () => {
+    setRoster([])
     setSelectedPlayer(null)
     setStats(null)
     setGameLog([])
+    setTeamStats(null)
     setRosterPitchingRoles({})
+    setSeasonTeamName("")
+    setRosterError("")
+    setRosterLoading(Boolean(selectedTeamId))
+  })
+
+  useEffect(() => {
+    // Drop answers that belong to the previous team or season
+    playerRequestId.current += 1
+    if (!selectedTeamId) return
+    let cancelled = false
     setRosterLoading(true)
-    Promise.all([getRoster(selectedTeamId), getTeamStats(selectedTeamId)])
+    getTeam(selectedTeamId, season)
+      .then((team) => !cancelled && setSeasonTeamName(team.name))
+      .catch(() => {})
+    Promise.all([getRoster(selectedTeamId, season), getTeamStats(selectedTeamId, season)])
       .then(([rosterData, teamStatsData]) => {
+        if (cancelled) return
         setRoster(rosterData)
         setTeamStats(teamStatsData)
+        if (rosterData.length === 0) setRosterError(`No data for this team in ${season}.`)
         const pitchers = rosterData.filter((p) => p.position.abbreviation === "P")
         void Promise.all(
           pitchers.map(async (p) => {
             try {
-              const rawStats = await getPlayerStats(p.person.id, "pitching")
+              const rawStats = await getPlayerStats(p.person.id, "pitching", season)
               return [p.person.id, inferPitchingRole(p, rawStats)] as const
             } catch {
               return [p.person.id, null] as const
             }
           })
         ).then((roles) => {
+          if (cancelled) return
           setRosterPitchingRoles(
             Object.fromEntries(roles.filter((entry): entry is readonly [number, PitchingRole] => entry[1] !== null))
           )
         })
       })
-      .catch(() => {})
-      .finally(() => setRosterLoading(false))
-  }, [selectedTeamId])
+      .catch(() => !cancelled && setRosterError(`No data for this team in ${season}.`))
+      .finally(() => !cancelled && setRosterLoading(false))
+    return () => {
+      cancelled = true
+    }
+  }, [selectedTeamId, season])
 
   const sortedRoster = useMemo(() => {
     const copy = [...roster]
@@ -141,8 +164,8 @@ export default function PlayersTab({
     setCardsExpanded(false)
     try {
       const [rawStats, logData] = await Promise.all([
-        getPlayerStats(player.person.id, mode),
-        getPlayerGameLog(player.person.id, mode),
+        getPlayerStats(player.person.id, mode, season, statsTeamId),
+        getPlayerGameLog(player.person.id, mode, season, statsTeamId),
       ])
       if (playerRequestId.current !== requestId) return
       setStats(rawStats ? enrichStats(rawStats, mode) : null)
@@ -154,7 +177,7 @@ export default function PlayersTab({
     } finally {
       if (playerRequestId.current === requestId) setStatsLoading(false)
     }
-  }, [])
+  }, [season, statsTeamId])
 
   useEffect(() => {
     if (!initialPlayerId || rosterLoading || appliedInitialPlayerId.current === initialPlayerId) return
@@ -184,152 +207,165 @@ export default function PlayersTab({
   const visibleCards = showRolePitchingCards || cardsExpanded ? cards : cards.slice(0, 4)
 
   const selectedTeam = teams.find((t) => t.id === selectedTeamId)
+  const teamName = seasonTeamName || selectedTeam?.name
 
   return (
-    <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-      <div className="w-full space-y-3 lg:w-64 lg:shrink-0">
-        <MLBRosterSidebar
-          selectedTeamId={selectedTeamId}
-          roster={roster}
-          rosterLoading={rosterLoading}
-          rosterSort={rosterSort}
-          sortedRoster={sortedRoster}
-          selectedPlayer={selectedPlayer}
-          pitchingRole={pitchingRole}
-          rosterPitchingRoles={rosterPitchingRoles}
-          onSortChange={setRosterSort}
-          onSelectPlayer={(player) => handleSelectPlayer(player, getDefaultStatsMode(player))}
-        />
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 shadow-sm">
+        <p className="text-base font-extrabold text-gray-900">{teamName ?? "Players"}</p>
+        <label className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-gray-400">
+          Season
+          <SeasonSelect season={season} onChange={onSeasonChange} from={Number(selectedTeam?.firstYearOfPlay) || MLB_FIRST_SEASON} />
+        </label>
       </div>
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+        <div className="w-full space-y-3 lg:w-64 lg:shrink-0">
+          <MLBRosterSidebar
+            selectedTeamId={selectedTeamId}
+            roster={roster}
+            rosterLoading={rosterLoading}
+            rosterSort={rosterSort}
+            sortedRoster={sortedRoster}
+            selectedPlayer={selectedPlayer}
+            pitchingRole={pitchingRole}
+            rosterPitchingRoles={rosterPitchingRoles}
+            onSortChange={setRosterSort}
+            onSelectPlayer={(player) => handleSelectPlayer(player, getDefaultStatsMode(player))}
+          />
+        </div>
 
-      <div className="min-w-0 flex-1">
-        {!selectedPlayer ? (
-          <div className="rounded-2xl bg-white p-6 shadow-sm text-sm text-gray-400">
-            {selectedTeam ? "Select a player to view their stats." : "Select a team and a player."}
-          </div>
-        ) : (
-          <div className="space-y-4">
-            <div className="rounded-2xl bg-white p-4 shadow-sm sm:p-5">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                <div className="flex min-w-0 items-start gap-2 sm:gap-3">
-                  {selectedTeamId && (
+        <div className="min-w-0 flex-1">
+          {!selectedPlayer ? (
+            <div className="rounded-2xl bg-white p-6 shadow-sm text-sm text-gray-400">
+              {rosterError || (selectedTeam ? "Select a player to view their stats." : "Select a team and a player.")}
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="rounded-2xl bg-white p-4 shadow-sm sm:p-5">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="flex min-w-0 items-start gap-2 sm:gap-3">
+                    {selectedTeamId && (
+                      <img
+                        src={`https://www.mlbstatic.com/team-logos/${selectedTeamId}.svg`}
+                        alt=""
+                        className="mt-0.5 hidden h-12 w-12 shrink-0 object-contain min-[420px]:block"
+                      />
+                    )}
                     <img
-                      src={`https://www.mlbstatic.com/team-logos/${selectedTeamId}.svg`}
-                      alt=""
-                      className="mt-0.5 hidden h-12 w-12 shrink-0 object-contain min-[420px]:block"
+                      src={`https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_213,q_auto:best/v1/people/${selectedPlayer.person.id}/headshot/67/current`}
+                      alt={selectedPlayer.person.fullName}
+                      className="h-14 w-14 shrink-0 rounded-full border border-gray-100 object-cover [object-position:50%_40%] sm:h-16 sm:w-16"
                     />
-                  )}
-                  <img
-                    src={`https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_213,q_auto:best/v1/people/${selectedPlayer.person.id}/headshot/67/current`}
-                    alt={selectedPlayer.person.fullName}
-                    className="h-14 w-14 shrink-0 rounded-full border border-gray-100 object-cover [object-position:50%_40%] sm:h-16 sm:w-16"
-                  />
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-widest text-green-700">
-                      {selectedTeam?.name} · {MLB_SEASON}
-                    </p>
-                    <h1 className="mt-1 text-xl font-extrabold tracking-tight text-gray-900 sm:text-2xl">
-                      {selectedPlayer.jerseyNumber && (
-                        <span className="mr-1 text-gray-400">#{selectedPlayer.jerseyNumber}</span>
-                      )}
-                      {selectedPlayer.person.fullName}
-                    </h1>
-                    <p className="mt-0.5 text-sm text-gray-400">
-                      {pitchingRoleLabel ?? selectedPlayer.position.abbreviation}
-                      {selectedPlayer.person.batSide?.code && (
-                        <span className="ml-2">
-                          · Bats {selectedPlayer.person.batSide.code === "S" ? "Switch" : selectedPlayer.person.batSide.code === "L" ? "Left" : "Right"}
-                        </span>
-                      )}
-                      {selectedPlayer.person.pitchHand?.code && (
-                        <span className="ml-2">
-                          · Throws {selectedPlayer.person.pitchHand.code === "L" ? "Left" : "Right"}
-                        </span>
-                      )}
-                    </p>
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-widest text-green-700">
+                        {teamName} · {season}
+                      </p>
+                      <h1 className="mt-1 text-xl font-extrabold tracking-tight text-gray-900 sm:text-2xl">
+                        {selectedPlayer.jerseyNumber && (
+                          <span className="mr-1 text-gray-400">#{selectedPlayer.jerseyNumber}</span>
+                        )}
+                        {selectedPlayer.person.fullName}
+                      </h1>
+                      <p className="mt-0.5 text-sm text-gray-400">
+                        {pitchingRoleLabel ?? selectedPlayer.position.abbreviation}
+                        {selectedPlayer.person.batSide?.code && (
+                          <span className="ml-2">
+                            · Bats {selectedPlayer.person.batSide.code === "S" ? "Switch" : selectedPlayer.person.batSide.code === "L" ? "Left" : "Right"}
+                          </span>
+                        )}
+                        {selectedPlayer.person.pitchHand?.code && (
+                          <span className="ml-2">
+                            · Throws {selectedPlayer.person.pitchHand.code === "L" ? "Left" : "Right"}
+                          </span>
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="grid w-full grid-cols-2 rounded-xl border border-gray-200 bg-[#f7f8f3] p-1 sm:inline-flex sm:w-auto sm:shrink-0">
+                    {(["hitting", "pitching"] as const).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => handleModeChange(m)}
+                        className={`rounded-lg px-4 py-2 text-sm font-semibold capitalize transition ${
+                          statsMode === m ? "bg-green-900 text-white shadow-sm" : "text-gray-600 hover:text-green-900"
+                        }`}
+                      >
+                        {m === "hitting" ? "Batting" : "Pitching"}
+                      </button>
+                    ))}
                   </div>
                 </div>
-                <div className="grid w-full grid-cols-2 rounded-xl border border-gray-200 bg-[#f7f8f3] p-1 sm:inline-flex sm:w-auto sm:shrink-0">
-                  {(["hitting", "pitching"] as const).map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => handleModeChange(m)}
-                      className={`rounded-lg px-4 py-2 text-sm font-semibold capitalize transition ${
-                        statsMode === m ? "bg-green-900 text-white shadow-sm" : "text-gray-600 hover:text-green-900"
-                      }`}
-                    >
-                      {m === "hitting" ? "Batting" : "Pitching"}
-                    </button>
-                  ))}
-                </div>
+
+                {stats && !statsLoading && (
+                  <div className="mt-4 grid grid-cols-2 gap-3">
+                    <div className="rounded-xl bg-[#f7f8f3] px-4 py-3">
+                      <p className="text-xs font-bold uppercase tracking-widest text-gray-400">Games Played</p>
+                      <p className="mt-2 text-2xl font-extrabold text-green-950">{String(stats.gamesPlayed ?? "—")}</p>
+                    </div>
+                    <div className="rounded-xl bg-[#f7f8f3] px-4 py-3">
+                      <p className="text-xs font-bold uppercase tracking-widest text-gray-400">
+                        {statsMode === "hitting" ? "At Bats" : "Innings Pitched"}
+                      </p>
+                      <p className="mt-2 text-2xl font-extrabold text-green-950">
+                        {statsMode === "hitting" ? String(stats.atBats ?? "—") : String(stats.inningsPitched ?? "—")}
+                      </p>
+                    </div>
+                  </div>
+                )}
               </div>
 
-              {stats && !statsLoading && (
-                <div className="mt-4 grid grid-cols-2 gap-3">
-                  <div className="rounded-xl bg-[#f7f8f3] px-4 py-3">
-                    <p className="text-xs font-bold uppercase tracking-widest text-gray-400">Games Played</p>
-                    <p className="mt-2 text-2xl font-extrabold text-green-950">{String(stats.gamesPlayed ?? "—")}</p>
-                  </div>
-                  <div className="rounded-xl bg-[#f7f8f3] px-4 py-3">
-                    <p className="text-xs font-bold uppercase tracking-widest text-gray-400">
-                      {statsMode === "hitting" ? "At Bats" : "Innings Pitched"}
-                    </p>
-                    <p className="mt-2 text-2xl font-extrabold text-green-950">
-                      {statsMode === "hitting" ? String(stats.atBats ?? "—") : String(stats.inningsPitched ?? "—")}
-                    </p>
-                  </div>
+              {statsLoading ? (
+                <div className="p-4 text-sm text-gray-400">Loading stats...</div>
+              ) : !stats ? (
+                <div className="rounded-2xl bg-white p-6 shadow-sm text-sm text-gray-400">
+                  No {statsMode} stats available for this season.
                 </div>
+              ) : (
+                <>
+                  <section className="rounded-2xl bg-white p-4 shadow-sm">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs font-bold uppercase tracking-widest text-green-700">
+                        {statsMode === "hitting" ? "Batting Stats" : "Pitching Stats"}
+                      </p>
+                      {!showRolePitchingCards && (
+                        <button
+                          type="button"
+                          onClick={() => setCardsExpanded((v) => !v)}
+                          className="cursor-pointer rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-500 hover:bg-gray-50"
+                        >
+                          {cardsExpanded ? "Show Less" : `Show All (${cards.length})`}
+                        </button>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                      {visibleCards.map(({ key, label, desc }) => {
+                        const raw = stats[key]
+                        const value = raw !== undefined && raw !== null ? String(raw) : "—"
+                        const color = getStatColor(label, value, "mlb", statsMode === "pitching" ? pitchingRole : null)
+                        return (
+                          <div key={label} className={`min-w-0 rounded-xl p-3 sm:p-4 ${color.bg}`}>
+                            <p className={`text-xs font-bold uppercase tracking-widest ${color.lbl}`}>{label}</p>
+                            <p className="mt-0.5 text-xs text-gray-400">{desc}</p>
+                            <p className={`mt-3 break-words text-2xl font-extrabold tracking-tight sm:text-3xl ${color.val}`}>{value}</p>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </section>
+                  <MLBTrendChart log={gameLog} mode={statsMode} teamStats={teamStats} />
+                  {statsMode === "hitting" && (
+                    <BatterZoneMap playerId={selectedPlayer.person.id} batSide={selectedPlayer.person.batSide?.code} season={season} teamId={statsTeamId} />
+                  )}
+                  <MLBGameLog log={gameLog} mode={statsMode} />
+                </>
+              )}
+              {isPastSeason && !statsLoading && (
+                <p className="text-xs text-gray-500">Season numbers are for {teamName} only.</p>
               )}
             </div>
-
-            {statsLoading ? (
-              <div className="p-4 text-sm text-gray-400">Loading stats...</div>
-            ) : !stats ? (
-              <div className="rounded-2xl bg-white p-6 shadow-sm text-sm text-gray-400">
-                No {statsMode} stats available for this season.
-              </div>
-            ) : (
-              <>
-                <section className="rounded-2xl bg-white p-4 shadow-sm">
-                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs font-bold uppercase tracking-widest text-green-700">
-                      {statsMode === "hitting" ? "Batting Stats" : "Pitching Stats"}
-                    </p>
-                    {!showRolePitchingCards && (
-                      <button
-                        type="button"
-                        onClick={() => setCardsExpanded((v) => !v)}
-                        className="cursor-pointer rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-500 hover:bg-gray-50"
-                      >
-                        {cardsExpanded ? "Show Less" : `Show All (${cards.length})`}
-                      </button>
-                    )}
-                  </div>
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    {visibleCards.map(({ key, label, desc }) => {
-                      const raw = stats[key]
-                      const value = raw !== undefined && raw !== null ? String(raw) : "—"
-                      const color = getStatColor(label, value, "mlb", statsMode === "pitching" ? pitchingRole : null)
-                      return (
-                        <div key={label} className={`min-w-0 rounded-xl p-3 sm:p-4 ${color.bg}`}>
-                          <p className={`text-xs font-bold uppercase tracking-widest ${color.lbl}`}>{label}</p>
-                          <p className="mt-0.5 text-xs text-gray-400">{desc}</p>
-                          <p className={`mt-3 break-words text-2xl font-extrabold tracking-tight sm:text-3xl ${color.val}`}>{value}</p>
-                        </div>
-                      )
-                    })}
-                  </div>
-                </section>
-                <MLBTrendChart log={gameLog} mode={statsMode} teamStats={teamStats} />
-                {statsMode === "hitting" && (
-                  <BatterZoneMap playerId={selectedPlayer.person.id} batSide={selectedPlayer.person.batSide?.code} />
-                )}
-                <MLBGameLog log={gameLog} mode={statsMode} />
-              </>
-            )}
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   )

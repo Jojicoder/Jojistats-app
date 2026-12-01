@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { getGameLiveFeed, getPlayerRecentGamePks } from "../../api/mlb"
+import { getGameLiveFeed, getPlayerRecentGamePks, MLB_SEASON } from "../../api/mlb"
 import { useResetOnChange } from "../../hooks/useResetOnChange"
 
 // Strike zone grid boundaries (feet, catcher's view)
@@ -79,16 +79,19 @@ type Props = {
   playerId: number
   batSide?: "R" | "L" | "S" | null
   gameLimit?: number
+  season?: number
+  /** Limits a finished season to the games played for this team. */
+  teamId?: number
 }
 
-export default function BatterZoneMap({ playerId, batSide, gameLimit = 15 }: Props) {
+export default function BatterZoneMap({ playerId, batSide, gameLimit = 15, season = MLB_SEASON, teamId }: Props) {
   const [grid, setGrid] = useState<ZoneCell[][] | null>(null)
   const [loading, setLoading] = useState(true)
   const [gamesLoaded, setGamesLoaded] = useState(0)
   const [totalGames, setTotalGames] = useState(0)
   const [metric, setMetric] = useState<ZoneMetric>("avg")
 
-  useResetOnChange([playerId, gameLimit], () => {
+  useResetOnChange([playerId, gameLimit, season, teamId], () => {
     setGrid(null)
     setLoading(true)
     setGamesLoaded(0)
@@ -99,7 +102,7 @@ export default function BatterZoneMap({ playerId, batSide, gameLimit = 15 }: Pro
     let cancelled = false
 
     async function load() {
-      const gamePks = await getPlayerRecentGamePks(playerId, gameLimit)
+      const gamePks = await getPlayerRecentGamePks(playerId, gameLimit, season, teamId)
       if (cancelled) return
       setTotalGames(gamePks.length)
 
@@ -150,7 +153,11 @@ export default function BatterZoneMap({ playerId, batSide, gameLimit = 15 }: Pro
       if (!cancelled) setLoading(false)
     })
     return () => { cancelled = true }
-  }, [playerId, gameLimit])
+  }, [playerId, gameLimit, season, teamId])
+
+  // Older seasons have no pitch locations: leave the section out instead of showing it empty
+  const hasPitches = grid?.some((row) => row.some((cell) => cell.pitches > 0)) ?? false
+  if (season !== MLB_SEASON && !loading && !hasPitches) return null
 
   const ROW_LABELS = ["High", "Mid", "Low"]
   // pX negative = catcher's left = inside for RHB, outside for LHB
