@@ -10,6 +10,7 @@ export default function ContactForm({ className = "" }: ContactFormProps) {
   const [email, setEmail] = useState("")
   const [subject, setSubject] = useState("")
   const [message, setMessage] = useState("")
+  const [website, setWebsite] = useState("") // honeypot: real visitors never see or fill this
   const [statusMessage, setStatusMessage] = useState("")
   const [errorMessage, setErrorMessage] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -21,7 +22,7 @@ export default function ContactForm({ className = "" }: ContactFormProps) {
 
     try {
       setIsSubmitting(true)
-      await submitContactMessage({ name, email, subject, message })
+      if (!website) await submitContactMessage({ name, email, subject, message })
       setName("")
       setEmail("")
       setSubject("")
@@ -66,6 +67,19 @@ export default function ContactForm({ className = "" }: ContactFormProps) {
         </div>
       </div>
 
+      <div className="absolute -left-[9999px] h-0 w-0 overflow-hidden" aria-hidden="true">
+        <label>
+          Website
+          <input
+            value={website}
+            onChange={(event) => setWebsite(event.target.value)}
+            type="text"
+            tabIndex={-1}
+            autoComplete="off"
+          />
+        </label>
+      </div>
+
       <div>
         <label className="mb-1.5 block text-xs font-bold uppercase tracking-widest text-slate-400">
           Subject
@@ -74,6 +88,7 @@ export default function ContactForm({ className = "" }: ContactFormProps) {
           value={subject}
           onChange={(event) => setSubject(event.target.value)}
           type="text"
+          maxLength={200}
           placeholder="How can we help?"
           className="w-full rounded-xl border border-slate-200 bg-[#f7f8f3] px-4 py-3 text-sm text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-green-700 focus:bg-white"
         />
@@ -88,10 +103,15 @@ export default function ContactForm({ className = "" }: ContactFormProps) {
           onChange={(event) => setMessage(event.target.value)}
           required
           rows={5}
+          maxLength={5000}
           placeholder="Tell us what's on your mind..."
           className="w-full resize-none rounded-xl border border-slate-200 bg-[#f7f8f3] px-4 py-3 text-sm text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-green-700 focus:bg-white"
         />
       </div>
+
+      <p className="text-xs text-slate-400">
+        Your name and email are used only to reply to you. Messages are deleted about 6 months after we close them.
+      </p>
 
       {statusMessage && (
         <div className="rounded-xl bg-green-50 px-4 py-3 text-sm font-semibold text-green-800">

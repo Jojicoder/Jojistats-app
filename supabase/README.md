@@ -34,7 +34,7 @@ npx supabase db dump --remote -f supabase/schema.sql
 |---|---|
 | `history/` | Changes that were written for this database, kept for reference. Do not re-run them as a set. |
 | `scripts/` | One-off maintenance, run by hand in the SQL Editor after a backup. |
-| `functions/` | Edge functions. |
+| `functions/` | Edge functions (none at the moment). |
 
 This is deliberately not called `migrations/`: the Supabase CLI treats that
 folder as an ordered, replayable history, which these files are not.
