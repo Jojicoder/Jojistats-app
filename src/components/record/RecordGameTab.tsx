@@ -15,11 +15,12 @@ import {
   withLoadTimeout,
   readOfflineCache,
   writeOfflineCache,
-  useOfflineGameCache,
 } from "../../hooks/useOfflineGameCache"
 import type { TeamSnapshot } from "../../hooks/useOfflineGameCache"
 import { useGameRecordCRUD } from "../../hooks/useGameRecordCRUD"
 import { useStandardDraft } from "../../hooks/useStandardDraft"
+import { useOnGamesSynced } from "../../hooks/useOnGamesSynced"
+import { enqueueOfflineGame } from "../../utils/offlineQueue"
 
 import type {
   Player,
@@ -82,9 +83,6 @@ export default function RecordGameTab() {
     () => (activePlayer ? pitchingEntriesByPlayer[activePlayer.id] : undefined) ?? [],
     [activePlayer, pitchingEntriesByPlayer]
   )
-
-  const { isOnline, offlineQueueSize, enqueueOfflineGame, handleOnline, handleOffline } =
-    useOfflineGameCache(setSavedEntriesByPlayer)
 
   const clearDraft = useStandardDraft({
     storageKey: teamId == null ? null : `standard-draft-${teamId}-${seasonYear}`,
@@ -203,12 +201,25 @@ export default function RecordGameTab() {
     checkUser()
   }, [applyTeamShell, loadTeam, navigate])
 
-  useEffect(() => {
-    const onOnline = () => handleOnline(teamId, seasonYear, activePlayer?.id ?? "")
-    window.addEventListener("online", onOnline)
-    window.addEventListener("offline", handleOffline)
-    return () => { window.removeEventListener("online", onOnline); window.removeEventListener("offline", handleOffline) }
-  }, [teamId, seasonYear, activePlayer, handleOnline, handleOffline])
+  useOnGamesSynced(async () => {
+    if (teamId == null) return
+    try {
+      const [batting, pitching, games] = await Promise.all([
+        fetchSavedEntriesByPlayer(teamId, seasonYear),
+        fetchPitchingEntriesByPlayer(teamId, seasonYear),
+        fetchGamesBySeason(teamId, seasonYear),
+      ])
+      setSavedEntriesByPlayer(batting)
+      setPitchingEntriesByPlayer(pitching)
+      setSeasonGames(games)
+      // A game being edited keeps its own number
+      if (!editingSavedEntryId && !editingSavedPitchingEntry) {
+        setGameMeta((prev) => ({ ...prev, matchNumber: getNextMatchNumber(games) }))
+      }
+    } catch (error) {
+      console.error(error)
+    }
+  })
 
   const handleSelectPlayer = async (player: Player) => {
     if (player.id === activePlayer?.id) return
@@ -245,13 +256,6 @@ export default function RecordGameTab() {
 
   return (
     <div className="w-full min-w-0">
-      {!isOnline && (
-        <div className="mb-3 flex items-center justify-between rounded-xl bg-amber-500 px-4 py-2 text-sm font-medium text-white">
-          <span>Offline{offlineQueueSize > 0 ? ` — ${offlineQueueSize} game(s) pending sync` : ""}</span>
-          <span className="text-xs opacity-80">Will sync automatically when back online</span>
-        </div>
-      )}
-
       {saveSuccess && (
         <div className="fixed bottom-5 right-5 z-50 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-semibold text-green-800 shadow-lg">
           {saveSuccess}

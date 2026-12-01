@@ -121,6 +121,9 @@ export function useGameRecordCRUD({
     setRecordMode("batting")
   }
 
+  const setNextMatchNumber = (games: GameRow[] | null) =>
+    setGameMeta((prev) => ({ ...prev, matchNumber: getNextMatchNumber(games ?? []) }))
+
   const showSaved = () => {
     setSaveSuccess("Saved")
     setTimeout(() => setSaveSuccess(""), 3000)
@@ -134,6 +137,12 @@ export function useGameRecordCRUD({
       matchNumber: getNextMatchNumber(seasonGames),
     })
     setCurrentEntry(preEditSnapshot?.currentEntry ?? emptyBattingEntry)
+  }
+
+  const rememberFormBeforeEdit = () => {
+    // Moving from one saved entry to another keeps the original form
+    if (editingSavedEntryId || editingSavedPitchingEntry) return
+    setPreEditSnapshot({ gameMeta, currentEntry })
   }
 
   const handleSaveGame = async (
@@ -171,7 +180,7 @@ export function useGameRecordCRUD({
   }
 
   const handleStartEditSavedEntry = (savedEntry: SavedBattingGameEntry) => {
-    if (!editingSavedEntryId) setPreEditSnapshot({ gameMeta, currentEntry })
+    rememberFormBeforeEdit()
     setEditingSavedEntryId(savedEntry.id)
     setEditingSavedEntry(savedEntry)
     setGameMeta(savedEntry.gameMeta)
@@ -261,12 +270,15 @@ export function useGameRecordCRUD({
     try {
       await deleteBattingStatEntry(savedEntry.statId, savedEntry.gameId)
       const refreshedGames = await refreshAll(seasonYear)
-      setGameMeta((prev) => ({ ...prev, matchNumber: getNextMatchNumber(refreshedGames ?? []) }))
       if (editingSavedEntryId === savedEntry.id) {
         setEditingSavedEntryId(null)
         setEditingSavedEntry(null)
-        setCurrentEntry(emptyBattingEntry)
+        restorePreEditState()
       }
+      // An entry still open for editing keeps its own match number
+      const editingAnother = editingSavedPitchingEntry !== null ||
+        (editingSavedEntryId !== null && editingSavedEntryId !== savedEntry.id)
+      if (!editingAnother) setNextMatchNumber(refreshedGames)
     } catch (err) {
       const message = err instanceof Error ? err.message : "Delete failed"
       setSaveError(message)
@@ -282,8 +294,8 @@ export function useGameRecordCRUD({
       await deleteGame(editingSavedEntry.gameId)
       setEditingSavedEntryId(null)
       setEditingSavedEntry(null)
-      setCurrentEntry(emptyBattingEntry)
       const refreshedGames = await refreshAll(seasonYear)
+      restorePreEditState()
       setGameMeta((prev) => ({ ...prev, matchNumber: getNextMatchNumber(refreshedGames ?? []) }))
     } catch (err) {
       const message = err instanceof Error ? err.message : "Delete failed"
@@ -293,6 +305,7 @@ export function useGameRecordCRUD({
   }
 
   const handleStartEditSavedPitchingEntry = (savedEntry: SavedPitchingGameEntry) => {
+    rememberFormBeforeEdit()
     setEditingSavedPitchingEntry(savedEntry)
     setEditingSavedEntryId(null)
     setEditingSavedEntry(null)
@@ -334,6 +347,7 @@ export function useGameRecordCRUD({
       await refreshAll(nextGameMeta.seasonYear)
       setEditingSavedPitchingEntry(null)
       setPitchingEntry(emptyPitchingEntry)
+      restorePreEditState()
       showSaved()
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : "Pitching update failed")
@@ -344,6 +358,8 @@ export function useGameRecordCRUD({
   const handleCancelEditSavedPitchingEntry = () => {
     setEditingSavedPitchingEntry(null)
     setPitchingEntry(emptyPitchingEntry)
+    restorePreEditState()
+    setRecordMode("batting")
   }
 
   const handleDeleteSavedPitchingEntry = async (savedEntry: SavedPitchingGameEntry) => {
@@ -352,11 +368,15 @@ export function useGameRecordCRUD({
     setSaveError("")
     try {
       await deletePitchingStatEntry(savedEntry.statId, savedEntry.gameId)
-      await refreshAll(seasonYear)
+      const refreshedGames = await refreshAll(seasonYear)
       if (editingSavedPitchingEntry?.id === savedEntry.id) {
         setEditingSavedPitchingEntry(null)
         setPitchingEntry(emptyPitchingEntry)
+        restorePreEditState()
       }
+      const editingAnother = editingSavedEntryId !== null ||
+        (editingSavedPitchingEntry !== null && editingSavedPitchingEntry.id !== savedEntry.id)
+      if (!editingAnother) setNextMatchNumber(refreshedGames)
     } catch (err) {
       const message = err instanceof Error ? err.message : "Pitching delete failed"
       setSaveError(message)

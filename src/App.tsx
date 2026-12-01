@@ -8,6 +8,7 @@ import {
 } from "react-router-dom"
 
 import { supabase } from "./api/supabase-client"
+import OfflineSyncBanner from "./components/layout/OfflineSyncBanner"
 import SiteFooter from "./components/layout/SiteFooter"
 
 const AdminPage = lazy(() => import("./pages/AdminPage"))
@@ -69,6 +70,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <div className="flex min-h-dvh flex-col">
+        <OfflineSyncBanner />
         <div className="site-page-content flex flex-1 flex-col">
           <Suspense fallback={<PageFallback />}>
             <Routes>

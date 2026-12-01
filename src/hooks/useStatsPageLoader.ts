@@ -19,6 +19,7 @@ import type {
   SavedPitchingGameEntry,
   Team,
 } from "../types"
+import { useOnGamesSynced } from "./useOnGamesSynced"
 
 /* -------------------- helpers -------------------- */
 
@@ -261,7 +262,7 @@ export function useStatsPageLoader() {
 
   /* -------------------- refresh after recording -------------------- */
 
-  const refreshAfterRecording = useEffectEvent(async () => {
+  const refreshTeamEntries = async () => {
     if (!activeTeam) return
     try {
       const { batting, pitching } = await loadTeamEntries(activeTeam.id, activeTeam.currentSeasonYear)
@@ -270,13 +271,16 @@ export function useStatsPageLoader() {
     } catch (error) {
       console.error(error)
     }
-  })
+  }
+  const refreshAfterRecording = useEffectEvent(() => void refreshTeamEntries())
 
   useEffect(() => {
     const previous = previousViewRef.current
     previousViewRef.current = view
     if (previous === "record" && view !== "record") refreshAfterRecording()
   }, [view])
+
+  useOnGamesSynced(() => void refreshTeamEntries())
 
   /* -------------------- team switch -------------------- */
 
