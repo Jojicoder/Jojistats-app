@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react"
 import { supabase } from "../../api/supabase-client"
 import { fetchUserAccessByEmail } from "../../api/supabase-api"
 import type { UserAccess } from "../../types"
-import { subscribeAvatarUpdated, getUserAvatarCache, withAvatarCacheBust } from "../../utils/avatar"
+import { avatarPathOf, subscribeAvatarUpdated, getUserAvatarCache, useAvatarSrc } from "../../utils/avatar"
 
 export type HeaderProps = {
   /** Leave out `teams` on pages that have no team to choose. */
@@ -46,6 +46,7 @@ export default function Header({
   const [authIsLoggedIn, setAuthIsLoggedIn] = useState(false)
   const [userId, setUserId] = useState<string | null>(null)
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
+  const avatarSrc = useAvatarSrc(avatarUrl)
   const [accessRole, setAccessRole] = useState<UserAccess["role"] | null>(null)
 
   const isLoggedIn = isLoggedInProp ?? authIsLoggedIn
@@ -71,7 +72,7 @@ export default function Header({
           .eq("id", data.user.id)
           .maybeSingle()
 
-        const finalUrl = profile?.avatar_url ? withAvatarCacheBust(profile.avatar_url) : cachedUrl || null
+        const finalUrl = profile?.avatar_url ? avatarPathOf(profile.avatar_url) : cachedUrl || null
         setAvatarUrl(finalUrl)
         if (accessRoleProp !== undefined) {
           setAccessRole(accessRoleProp)
@@ -111,7 +112,7 @@ export default function Header({
             .eq("id", session.user.id)
             .maybeSingle()
 
-          setAvatarUrl(profile?.avatar_url ? withAvatarCacheBust(profile.avatar_url) : cachedUrl || null)
+          setAvatarUrl(profile?.avatar_url ? avatarPathOf(profile.avatar_url) : cachedUrl || null)
           if (accessRoleProp !== undefined) {
             setAccessRole(accessRoleProp)
           } else if (email === "admin@jojistats.com") {
@@ -265,7 +266,7 @@ export default function Header({
               </div>
 
               <img
-                src={avatarUrl || "/logo.png"}
+                src={avatarSrc || "/logo.png"}
                 alt="avatar"
                 className="h-8 w-8 cursor-pointer rounded-full border border-gray-200 object-cover xl:h-10 xl:w-10"
                 onClick={() => navigate("/profile")}

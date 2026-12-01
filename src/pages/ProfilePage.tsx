@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { supabase } from "../api/supabase-client"
-import { publishAvatarUpdated, withAvatarCacheBust } from "../utils/avatar"
+import { avatarPathOf, publishAvatarUpdated, useAvatarSrc } from "../utils/avatar"
 import Header from "../components/layout/Header"
 
 const positionOptions = [
@@ -18,6 +18,9 @@ const positionOptions = [
   "UTIL",
 ]
 
+const AVATAR_MAX_BYTES = 2 * 1024 * 1024
+const AVATAR_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }
+
 function isMissingTeamNameColumnError(message: string) {
   const normalized = message.toLowerCase()
   return normalized.includes("team_name") && normalized.includes("column")
@@ -30,6 +33,7 @@ export default function ProfilePage() {
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [avatarUrl, setAvatarUrl] = useState("")
+  const avatarSrc = useAvatarSrc(avatarUrl)
   const [teamName, setTeamName] = useState("")
   const [primaryPosition, setPrimaryPosition] = useState("")
   const [jerseyNumber, setJerseyNumber] = useState("")
@@ -66,7 +70,7 @@ export default function ProfilePage() {
         if (error) throw new Error(error.message)
 
         setName(profile?.name ?? data.user.user_metadata?.name ?? "")
-        setAvatarUrl(profile?.avatar_url ? withAvatarCacheBust(profile.avatar_url) : "")
+        setAvatarUrl(avatarPathOf(profile?.avatar_url))
         setTeamName(profile?.team_name ?? data.user.user_metadata?.team_name ?? "")
         setPrimaryPosition(profile?.primary_position ?? "")
         setJerseyNumber(
@@ -94,33 +98,35 @@ export default function ProfilePage() {
   const handleUploadAvatar = async (file: File) => {
     if (!userId) return
 
-    if (!file.type.startsWith("image/")) {
-      window.alert("Please choose an image file.")
+    const extension = AVATAR_TYPES[file.type]
+    if (!extension) {
+      window.alert("Please choose a JPEG, PNG or WebP image. (iPhone photos can be saved as JPEG from the Photos app.)")
+      return
+    }
+    if (file.size > AVATAR_MAX_BYTES) {
+      window.alert("Please choose an image under 2 MB.")
       return
     }
 
-    const fileExt = file.name.split(".").pop()
-    const filePath = `${userId}/avatar.${fileExt}`
+    // The type comes from the file itself, not from its name
+    const filePath = `${userId}/avatar.${extension}`
 
     const { error: uploadError } = await supabase.storage
       .from("avatars")
-      .upload(filePath, file, { upsert: true })
+      .upload(filePath, file, { upsert: true, contentType: file.type })
 
     if (uploadError) {
       window.alert(uploadError.message)
       return
     }
 
-    const { data } = supabase.storage.from("avatars").getPublicUrl(filePath)
-    const nextAvatarUrl = withAvatarCacheBust(data.publicUrl)
+    // Keep one picture per person: remove an older one saved under another file type
+    const { data: existing } = await supabase.storage.from("avatars").list(userId)
+    const stale = (existing ?? []).filter((entry) => `${userId}/${entry.name}` !== filePath).map((entry) => `${userId}/${entry.name}`)
+    if (stale.length > 0) await supabase.storage.from("avatars").remove(stale)
 
-    console.log("[ProfilePage] publicUrl:", data.publicUrl)
-    console.log("[ProfilePage] nextAvatarUrl:", nextAvatarUrl)
-
-    setAvatarUrl(nextAvatarUrl)
-    publishAvatarUpdated(userId, nextAvatarUrl)
-
-    console.log("[ProfilePage] localStorage after publish:", window.localStorage.getItem("jojistats-avatar-url"))
+    setAvatarUrl(filePath)
+    publishAvatarUpdated(userId, filePath)
 
     const fallbackName = name.trim() || email.split("@")[0] || "User"
 
@@ -128,7 +134,7 @@ export default function ProfilePage() {
       id: userId,
       email,
       name: fallbackName,
-      avatar_url: nextAvatarUrl,
+      avatar_url: filePath,
       updated_at: new Date().toISOString(),
     })
 
@@ -231,9 +237,9 @@ export default function ProfilePage() {
           {/* AVATAR */}
           <div className="mt-6 flex items-center gap-4 [&>div]:min-w-0 [&_p]:break-words">
             <label className="cursor-pointer">
-              {avatarUrl ? (
+              {avatarSrc ? (
                 <img
-                  src={avatarUrl}
+                  src={avatarSrc}
                   alt="Profile"
                   className="h-24 w-24 rounded-full object-cover"
                 />
@@ -245,7 +251,7 @@ export default function ProfilePage() {
 
               <input
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp"
                 className="hidden"
                 onChange={(event) => {
                   if (event.target.files?.[0]) {
