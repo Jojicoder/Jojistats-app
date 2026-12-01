@@ -31,6 +31,15 @@ export default function TeamManagerDashboard({
   const teamTotals = useMemo(() => calcBattingMetrics(Object.values(entriesByPlayer).flat()), [entriesByPlayer])
   const teamPitchingTotals = useMemo(() => calcPitchingMetrics(Object.values(pitchingEntriesByPlayer).flat()), [pitchingEntriesByPlayer])
 
+  // teamTotals.games counts player appearances, so count distinct games separately
+  const teamGameCount = useMemo(
+    () => new Set(
+      [...Object.values(entriesByPlayer).flat(), ...Object.values(pitchingEntriesByPlayer).flat()]
+        .map((entry) => entry.gameId)
+    ).size,
+    [entriesByPlayer, pitchingEntriesByPlayer]
+  )
+
   const playerSummaries = useMemo(
     () => players.map((p) => ({ player: p, metrics: calcBattingMetrics(entriesByPlayer[p.id] ?? []) })),
     [entriesByPlayer, players]
@@ -121,7 +130,7 @@ export default function TeamManagerDashboard({
         {managerMode === "batting" ? (
           <>
             {[
-              { label: "Games", value: String(teamTotals.games), sub: "played", accent: true },
+              { label: "Games", value: String(teamGameCount), sub: "played", accent: true },
               { label: "AVG", value: fmtRate(teamTotals.avg), sub: "team batting" },
               { label: "OBP", value: fmtRate(teamTotals.obp), sub: "on-base" },
               { label: "OPS", value: fmtRate(teamTotals.ops), sub: "production" },
