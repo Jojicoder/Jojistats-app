@@ -15,7 +15,8 @@ import { getJblSeasonOverview, JBL_SEASONS, jblTeamDivision, jblTeamSlug, type J
 import SeasonPicker from "../components/layout/SeasonPicker"
 import { useJblSeason } from "../hooks/useJblSeason"
 import { useKeepJblSeason } from "../hooks/useKeepJblSeason"
-import { ALL_TEAMS } from "../sim/jblSeason"
+import { ALL_TEAMS, DIVISIONS } from "../sim/jblSeason"
+import LeagueIntro, { type LeagueIntroTab } from "../components/layout/LeagueIntro"
 import { JBL_TABS, leagueTabs, parseView, type JblView } from "../config/leagueTabs"
 
 export default function JBLPage() {
@@ -79,7 +80,16 @@ export default function JBLPage() {
 
   const content = () => {
     if (activeView === "team") {
-      return <Notice>Select a team from the header to view Team Overview.</Notice>
+      return (
+        <LeagueIntro
+          label="JBL"
+          title="A fictional pro league, played by simulation"
+          lead={`JBL has ${ALL_TEAMS.length} teams in three divisions: North, Mid and South. Its games are simulated, not real, so every score, standing and news story here comes from the simulation. Stats use the same scale as MLB.`}
+          facts={[`${ALL_TEAMS.length} teams`, `${Object.keys(DIVISIONS).length} divisions`, "Simulated games"]}
+          tabs={JBL_INTRO_TABS}
+          onOpenTab={handleChangeView}
+        />
+      )
     }
     if (activeView === "identity") {
       return selectedTeamName ? (
@@ -138,6 +148,18 @@ export default function JBLPage() {
     </PageShell>
   )
 }
+
+const JBL_INTRO_TABS: readonly LeagueIntroTab[] = [
+  { view: "players", label: "Players", text: "Rosters and player stats for the season." },
+  { view: "today", label: "Today's Games", text: "Scores and the schedule for each day of the season." },
+  { view: "news", label: "News", text: "Stories built from the schedule, standings, streaks and playoffs." },
+  { view: "standings", label: "Standings", text: "Division standings and team records." },
+  { view: "leaders", label: "Leaders", text: "Who leads the league in batting and pitching." },
+  { view: "playoffs", label: "Playoffs", text: "The postseason bracket and results." },
+  { view: "draft", label: "Draft", text: "Draft picks, roster moves and retirements." },
+  { view: "archive", label: "Archive", text: "Past seasons with their results and postseason." },
+  { view: "identity", label: "Team Identity", text: "A profile for each team. Select a team first." },
+]
 
 const TEAM_NAMES = [...ALL_TEAMS].sort((a, b) => a.localeCompare(b))
 

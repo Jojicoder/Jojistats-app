@@ -14,7 +14,18 @@ import { teamPath } from "../components/mlb/teamPath"
 import { useMlbSeason } from "../hooks/useMlbSeason"
 import { leagueTabs, MLB_TABS, parseView, type MlbView } from "../config/leagueTabs"
 import type { MLBTeam } from "../components/mlb/types"
+import LeagueIntro, { type LeagueIntroTab } from "../components/layout/LeagueIntro"
 import { applyGlobalMLBTheme, clearGlobalMLBTheme, getTeamThemeStyle } from "../components/mlb/teamTheme"
+
+const MLB_INTRO_TABS: readonly LeagueIntroTab[] = [
+  { view: "players", label: "Players", text: "Look up players and their stats for the selected season." },
+  { view: "today", label: "Today's Games", text: "Scores and the schedule for the selected day." },
+  { view: "news", label: "News", text: "Transactions: trades, signings and other roster moves." },
+  { view: "standings", label: "Standings", text: "Division standings and team records." },
+  { view: "leaders", label: "Leaders", text: "Who leads the league in batting and pitching." },
+  { view: "playoffs", label: "Playoffs", text: "The postseason bracket and results." },
+  { view: "archive", label: "Archive", text: "Past seasons with their awards and postseason results." },
+]
 
 export default function MLBPage() {
   const navigate = useNavigate()
@@ -96,9 +107,14 @@ export default function MLBPage() {
       tabs={leagueTabs(MLB_TABS)}
     >
         {activeView === "team" && (
-          <div className="rounded-2xl bg-white p-8 text-center shadow-sm">
-            <p className="text-sm text-gray-500">Select a team from the header to view Team Overview.</p>
-          </div>
+          <LeagueIntro
+            label="MLB"
+            title="Major League Baseball, season by season"
+            lead="Real MLB data from the MLB Stats API. Use the season picker at the top to look at any season back to 1901."
+            facts={["Seasons since 1901", "Data: MLB Stats API"]}
+            tabs={MLB_INTRO_TABS}
+            onOpenTab={handleChangeView}
+          />
         )}
         {activeView === "today" && <TodayGamesTab selectedTeamId={selectedTeamId} season={season} />}
         {activeView === "standings" && <StandingsTab selectedTeamId={selectedTeamId} season={season} />}
