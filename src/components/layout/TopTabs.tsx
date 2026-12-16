@@ -12,9 +12,9 @@ type TopTabsProps = {
 }
 
 export default function TopTabs({ activeView, onChangeView, tabs }: TopTabsProps) {
-  const baseClass = "shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer sm:px-3 sm:py-2 sm:text-sm"
-  const inactiveClass = "text-gray-500 hover:bg-white hover:text-green-900"
-  const activeClass = "bg-white text-green-900 shadow-sm"
+  const baseClass = "shrink-0 display-type rounded-md px-3 py-1.5 text-base transition cursor-pointer sm:px-4 sm:text-lg"
+  const inactiveClass = "text-inherit hover:bg-white/15"
+  const activeClass = "bg-[#fff4db] text-green-900 shadow-sm"
 
   const stripRef = useRef<HTMLDivElement>(null)
   // A string, so this runs when the tabs really change and not on every render
@@ -33,9 +33,9 @@ export default function TopTabs({ activeView, onChangeView, tabs }: TopTabsProps
   }, [activeView, tabsKey])
 
   return (
-    <nav className="shrink-0 border-b border-gray-200 bg-white px-3 py-2">
+    <nav className="scorebar scoreboard shrink-0 border-b-4 border-[#ce392d] px-3 py-2 text-[#fff4db]">
       <div className="mx-auto max-w-screen-2xl">
-      <div ref={stripRef} className="flex gap-1 overflow-x-auto rounded-xl bg-[#f7f8f3] p-1">
+      <div ref={stripRef} className="flex gap-1 overflow-x-auto p-0.5">
         {tabs.map((tab) => {
           if ("href" in tab) {
             return (

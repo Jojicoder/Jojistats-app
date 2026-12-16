@@ -1,8 +1,6 @@
 import type { ReactNode } from "react"
 import { Link } from "react-router-dom"
 
-import "../../pages/LandingPage.css"
-
 export default function AuthLayout({
   title,
   subtitle,

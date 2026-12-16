@@ -12,9 +12,6 @@ type LeagueIntroProps = {
   onOpenTab: (view: string) => void
 }
 
-// This screen only shows while no team is picked, so the colors are fixed to the site green (same as the footer).
-const HERO_BACKGROUND = "linear-gradient(135deg, #052e16 0%, #0b3d1f 55%, #166534 100%)"
-
 const STEPS = [
   { title: "Pick a team", text: "Use the menu at the top to open a team's overview." },
   { title: "Or explore a tab", text: "Start with standings, players or news from the cards below." },
@@ -25,11 +22,10 @@ export default function LeagueIntro({ label, title, lead, facts, tabs, onOpenTab
   return (
     <div className="space-y-5">
       <section
-        className="overflow-hidden rounded-2xl p-6 text-white shadow-sm sm:p-9"
-        style={{ background: HERO_BACKGROUND }}
+        className="scoreboard overflow-hidden rounded-2xl border-b-4 border-[#ce392d] p-6 text-white shadow-sm sm:p-9"
       >
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-green-300">{label}</p>
-        <h2 className="mt-2 max-w-3xl text-3xl font-black leading-tight tracking-tight sm:text-4xl">{title}</h2>
+        <h2 className="mt-2 max-w-3xl text-4xl leading-none text-[#fff4db] sm:text-5xl">{title}</h2>
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-white/80">{lead}</p>
 
         {facts && facts.length > 0 && (

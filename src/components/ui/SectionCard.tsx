@@ -9,8 +9,8 @@ export default function SectionCard({
   roomy?: boolean
 }) {
   return (
-    <section className={`rounded-2xl bg-white shadow-sm ${roomy ? "p-5 sm:p-6" : "p-4 sm:p-5"}`}>
-      <h2 className="text-base font-bold text-gray-900">{title}</h2>
+    <section className={`rounded-2xl border border-green-950/10 bg-white shadow-sm ${roomy ? "p-5 sm:p-6" : "p-4 sm:p-5"}`}>
+      <h2 className="text-xl text-[#0c462e]">{title}</h2>
       {children}
     </section>
   )

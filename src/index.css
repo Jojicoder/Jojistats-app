@@ -94,6 +94,29 @@
     --mlb-pattern-angle 0.5s ease;
 }
 
+/* ── Scoreboard design ── */
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("/fonts/barlow-condensed-800.woff2") format("woff2");
+  font-weight: 800;
+  font-display: swap;
+}
+
+/* Legal text inside <article> keeps the normal typeface. */
+.display-type,
+.site-page-content main :is(h1, h2):not(article *) {
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+
+.scoreboard {
+  background-color: #0c462e;
+  background-image: radial-gradient(#fff4db12 1px, transparent 1px);
+  background-size: 5px 5px;
+}
+
 @theme {
   --color-evergreen: #14422c;
   --color-evergreen-light: #2d5a42;
@@ -193,15 +216,16 @@ html:has(.mlb-themed) .site-page-content {
   border-bottom-color: color-mix(in srgb, var(--mlb-primary) 35%, white) !important;
 }
 
-/* TopTabs nav: team-tinted background */
-.mlb-themed nav {
-  background: color-mix(in srgb, var(--mlb-primary) 14%, white) !important;
-  border-bottom-color: color-mix(in srgb, var(--mlb-primary) 28%, white) !important;
+/* The tab bar is solid team color. */
+.mlb-themed nav.scorebar {
+  background-color: var(--mlb-primary) !important;
+  color: var(--mlb-on-primary);
 }
 
-/* Tab pill container inside nav */
-.mlb-themed nav .bg-\[#f7f8f3\] {
-  background-color: color-mix(in srgb, var(--mlb-primary) 14%, #f4f5f0) !important;
+/* Other navs: team-tinted background */
+.mlb-themed nav:not(.scorebar) {
+  background: color-mix(in srgb, var(--mlb-primary) 14%, white) !important;
+  border-bottom-color: color-mix(in srgb, var(--mlb-primary) 28%, white) !important;
 }
 
 .mlb-themed :is(.text-green-700, .text-green-800, .text-green-900, .text-green-950) {

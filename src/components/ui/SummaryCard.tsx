@@ -8,10 +8,10 @@ export default function SummaryCard({
   accent?: boolean
 }) {
   return (
-    <div className={`rounded-2xl p-4 shadow-sm sm:p-5 ${accent ? "bg-green-800 text-white" : "border border-gray-100 bg-white"}`}>
-      <p className={`text-xs font-bold uppercase tracking-widest ${accent ? "text-green-300" : "text-gray-400"}`}>{label}</p>
-      <p className={`mt-2 text-3xl font-extrabold tracking-tight ${accent ? "text-white" : "text-green-950"}`}>{value}</p>
-      {sub && <p className={`mt-1 text-xs ${accent ? "text-green-400" : "text-gray-400"}`}>{sub}</p>}
+    <div className={`rounded-2xl p-4 shadow-sm sm:p-5 ${accent ? "scoreboard text-[#fff4db]" : "border border-gray-100 bg-white"}`}>
+      <p className={`text-xs font-bold uppercase tracking-widest ${accent ? "text-[#fff4db]" : "text-gray-400"}`}>{label}</p>
+      <p className={`mt-2 display-type text-4xl ${accent ? "text-white" : "text-green-950"}`}>{value}</p>
+      {sub && <p className={`mt-1 text-xs ${accent ? "text-[#fff4db]/80" : "text-gray-400"}`}>{sub}</p>}
     </div>
   )
 }

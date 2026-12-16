@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom"
 import { supabase } from "../api/supabase-client"
 import { avatarPathOf, publishAvatarUpdated, useAvatarSrc } from "../utils/avatar"
 import Header from "../components/layout/Header"
+import PageBanner from "../components/layout/PageBanner"
 
 const positionOptions = [
   "P",
@@ -215,19 +216,13 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="flex flex-1 flex-col bg-[#f7f8f3]">
+    <div className="flex flex-1 flex-col bg-[#faf9f2]">
       <Header />
+      <PageBanner kicker="My Account" title="My Profile" text="Manage your JojiStats account and player profile." />
 
       {/* CONTENT */}
-      <main className="mx-auto w-full min-w-0 max-w-2xl p-4 sm:p-6">
+      <main className="mx-auto w-full min-w-0 max-w-3xl p-4 sm:p-6">
         <div className="rounded-2xl bg-white p-6 shadow-sm">
-          <p className="text-xs font-bold uppercase tracking-widest text-green-700">My Account</p>
-          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-gray-900">My Profile</h1>
-
-          <p className="mt-1 text-sm text-gray-400">
-            Manage your JojiStats account and player profile.
-          </p>
-
           {errorMessage && (
             <div className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
               {errorMessage}
@@ -235,7 +230,7 @@ export default function ProfilePage() {
           )}
 
           {/* AVATAR */}
-          <div className="mt-6 flex items-center gap-4 [&>div]:min-w-0 [&_p]:break-words">
+          <div className="flex items-center gap-4 [&>div]:min-w-0 [&_p]:break-words">
             <label className="cursor-pointer">
               {avatarSrc ? (
                 <img

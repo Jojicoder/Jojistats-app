@@ -69,15 +69,16 @@ export default function AwaitingAccessPage() {
   }, [checkAccess])
 
   return (
-    <div className="flex flex-1 flex-col bg-[#f7f8f3]">
+    <div className="flex flex-1 flex-col bg-[#faf9f2]">
       <Header />
 
       <main className="flex flex-1 items-center justify-center px-4 py-10">
-        <section className="w-full max-w-md rounded-2xl bg-white p-6 text-center shadow-sm">
-          <p className="text-xs font-bold uppercase tracking-widest text-green-700">Access Pending</p>
-          <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-gray-900">
-            Waiting for approval
-          </h1>
+        <section className="w-full max-w-md overflow-hidden rounded-2xl border border-green-950/15 bg-white text-center shadow-xl shadow-green-950/10">
+          <div className="scoreboard border-b-4 border-[#ce392d] px-6 py-5 text-[#fff4db]">
+            <p className="text-xs font-bold uppercase tracking-[0.18em]">Access Pending</p>
+            <h1 className="mt-1 -skew-x-6 text-4xl">Waiting for approval</h1>
+          </div>
+          <div className="p-6">
           <p className="mt-3 text-sm leading-6 text-gray-500">
             {needsEmailConfirmation
               ? "Your account has been created. Confirm your email first, then log in and wait until an administrator gives your email an access record."
@@ -111,6 +112,7 @@ export default function AwaitingAccessPage() {
               Go to login
             </Link>
           )}
+          </div>
         </section>
       </main>
     </div>

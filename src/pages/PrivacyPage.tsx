@@ -1,5 +1,6 @@
 import { useState } from "react"
 import Header from "../components/layout/Header"
+import PageBanner from "../components/layout/PageBanner"
 import en from "../content/privacy-en.md?raw"
 import ja from "../content/privacy-ja.md?raw"
 import MarkdownText from "../components/legal/MarkdownText"
@@ -16,10 +17,11 @@ export default function PrivacyPage() {
   const current = languages.find((l) => l.id === lang) ?? languages[1]
 
   return (
-    <div className="flex flex-1 flex-col bg-[#f7f8f3] text-slate-950">
+    <div className="flex flex-1 flex-col bg-[#faf9f2] text-slate-950">
       <Header />
+      <PageBanner kicker="JojiStats" title="Privacy" />
 
-      <main className="mx-auto w-full max-w-3xl px-5 py-12 sm:py-16">
+      <main className="mx-auto w-full max-w-3xl px-5 py-8 sm:py-10">
         <div className="flex justify-end gap-2">
           {languages.map((l) => (
             <button
@@ -28,7 +30,7 @@ export default function PrivacyPage() {
               aria-pressed={lang === l.id}
               onClick={() => setLang(l.id)}
               className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold ${
-                lang === l.id ? "border-green-800 bg-green-800 text-white" : "border-slate-300 text-slate-600"
+                lang === l.id ? "border-[#0c462e] bg-[#0c462e] text-white" : "border-slate-300 text-slate-600"
               }`}
             >
               {l.label}

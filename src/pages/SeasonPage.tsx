@@ -469,22 +469,22 @@ export default function SeasonPage() {
   ]
 
   return (
-    <div className="flex flex-1 flex-col bg-gray-50">
+    <div className="flex flex-1 flex-col bg-[#faf9f2]">
       <div className="max-w-7xl mx-auto w-full px-4 py-6 space-y-6">
 
         {/* Header controls */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="scoreboard flex flex-wrap items-center justify-between gap-4 rounded-2xl border-b-4 border-[#ce392d] p-5 text-[#fff4db]">
           <div>
-            <h1 className="text-2xl font-extrabold text-gray-900">JBL 2026 シーズン</h1>
+            <h1 className="display-type text-4xl">JBL 2026 シーズン</h1>
             {season && (
-              <p className="text-sm text-gray-400 mt-0.5">
+              <p className="text-sm mt-0.5">
                 {season.results.length} 試合 · Seed: {season.seed.toString(16).toUpperCase()}
               </p>
             )}
           </div>
           <div className="flex items-center gap-2">
             <input
-              className="rounded-lg border border-gray-200 text-sm px-3 py-2 w-32 font-mono"
+              className="rounded-lg border border-gray-200 bg-white text-gray-900 text-sm px-3 py-2 w-32 font-mono"
               placeholder="Seed (任意)"
               value={seedInput}
               onChange={(e) => setSeedInput(e.target.value)}
@@ -492,8 +492,7 @@ export default function SeasonPage() {
             <button
               onClick={() => run(seedInput ? Number.parseInt(seedInput, 16) || Number(seedInput) : undefined)}
               disabled={running}
-              className="rounded-lg px-5 py-2 text-sm font-bold text-white transition-opacity disabled:opacity-50"
-              style={{ background: "linear-gradient(135deg, #8b5cf6, #6366f1)" }}
+              className="rounded-lg bg-[#fff4db] px-5 py-2 text-sm font-bold text-green-950 transition-opacity disabled:opacity-50"
             >
               {running ? "シミュレート中…" : season ? "再シミュレート" : "シーズンをシミュレート"}
             </button>
@@ -542,7 +541,7 @@ export default function SeasonPage() {
                   className="flex-1 rounded-lg py-2 text-sm font-semibold transition-all"
                   style={
                     view === t.key
-                      ? { background: "white", color: "#8b5cf6", boxShadow: "0 1px 3px rgba(0,0,0,.1)" }
+                      ? { background: "white", color: "#0c462e", boxShadow: "0 1px 3px rgba(0,0,0,.1)" }
                       : { color: "#6b7280" }
                   }
                 >
