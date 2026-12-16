@@ -1,0 +1,33 @@
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("/fonts/barlow-condensed-800.woff2") format("woff2");
+  font-weight: 800;
+  font-display: swap;
+}
+
+.ballpark .display-type,
+.ballpark main h2 {
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.005em;
+}
+
+.ballpark .headline {
+  font-size: clamp(2.55rem, 11.5vw, 5rem);
+  line-height: 0.96;
+  transform: skewX(-6deg);
+  transform-origin: left bottom;
+}
+
+@media (min-width: 64rem) {
+  .ballpark .headline {
+    font-size: min(6.35vw, 4.9rem);
+  }
+}
+
+.ballpark .scoreboard {
+  background-color: #0c462e;
+  background-image: radial-gradient(#fff4db12 1px, transparent 1px);
+  background-size: 5px 5px;
+}

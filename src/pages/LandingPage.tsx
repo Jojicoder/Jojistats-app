@@ -1,6 +1,17 @@
 import { Link } from "react-router-dom"
 import ContactForm from "../components/contact/ContactForm"
 
+import "./LandingPage.css"
+
+function Baseball() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2" className="size-7 -rotate-30">
+      <circle cx="16" cy="16" r="14" />
+      <path d="M6 6q12 10 0 20M26 6q-12 10 0 20M8 12l4-2m-3 6h5m-6 4 4 2m12-10-4-2m3 6h-5m6 4-4 2" />
+    </svg>
+  )
+}
+
 const features = [
   {
     label: "Record Games",
@@ -71,136 +82,159 @@ const recentGames = [
 
 export default function LandingPage() {
   return (
-    <div className="flex flex-1 flex-col bg-[#f7f8f3] text-slate-950">
+    <div className="ballpark pb-0! flex flex-1 flex-col bg-[#faf9f2] text-slate-950 [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-4 [&_h2]:text-balance">
       {/* ── Header ── */}
-      <header className="border-b border-slate-200 bg-white px-5 py-3">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
-          <Link to="/" className="flex min-w-0 items-center gap-2.5">
+      <header className="border-b border-slate-200 bg-white px-3 py-3 sm:px-6 sm:py-4">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 sm:gap-4">
+          <Link to="/" className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
             <img
               src="/logo.png"
-              alt="JojiStats logo"
+              alt=""
               className="h-9 w-9 shrink-0 rounded-full object-cover sm:h-11 sm:w-11"
             />
-            <span className="block truncate text-base font-extrabold uppercase tracking-tight text-green-900 min-[360px]:text-xl sm:text-3xl">
+            <span className="display-type block -skew-x-6 truncate text-xl text-[#0c462e] min-[375px]:text-2xl lg:text-3xl">
               JojiStats
             </span>
           </Link>
 
-          <nav className="hidden items-center gap-7 text-sm font-semibold text-slate-500 md:flex">
+          <nav className="hidden items-center gap-3 text-xs font-semibold text-slate-600 md:flex lg:gap-6 lg:text-sm">
             <a href="#features" className="transition-colors hover:text-green-900">Features</a>
             <a href="#how" className="transition-colors hover:text-green-900">How It Works</a>
             <Link to="/stats" className="transition-colors hover:text-green-900">Try the Demo</Link>
             <a href="#contact" className="transition-colors hover:text-green-900">Contact</a>
-            <Link to="/login" className="transition-colors hover:text-green-900">Login</Link>
           </nav>
 
-          <Link
-            to="/signup"
-            className="rounded-lg bg-green-900 px-4 py-2 text-sm font-bold text-white shadow-sm transition-colors hover:bg-green-800"
-          >
-            Sign Up Free
-          </Link>
+          <div className="flex shrink-0 items-center gap-2 text-xs font-bold lg:gap-5 sm:text-sm">
+            <Link to="/login" className="px-1 py-3 text-green-900 hover:underline">
+              Login
+            </Link>
+            <Link
+              to="/signup"
+              className="rounded-lg bg-green-900 px-3 py-3 text-white shadow-sm transition-colors hover:bg-green-800 sm:px-5"
+            >
+              Sign Up Free
+            </Link>
+          </div>
         </div>
       </header>
 
       <main>
         {/* ── Hero ── */}
-        <section className="relative overflow-hidden border-b border-slate-200 px-5 py-10 sm:py-20 lg:py-28">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_60%_-10%,rgba(20,83,45,0.08),transparent)]"
-          />
-          <div className="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-[1fr_480px] lg:gap-14">
+        <section className="relative overflow-hidden border-b border-slate-200 px-5 py-10 sm:py-16 lg:py-20 xl:py-24">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 960 800"
+            className="pointer-events-none absolute top-1/2 left-[calc(50%+min(27vw,336px))] hidden w-[min(65vw,820px)] -translate-1/2 text-green-900/10 lg:block"
+            fill="none" stroke="currentColor" strokeWidth="2"
+          >
+            <path fill="currentColor" fillOpacity=".48" d="M480 748 20 288Q480-192 940 288Z" />
+            <path d="M42 310Q480-145 918 310M270 538l210-210 210 210M304 572a249 249 0 0 1 352 0" />
+            <path strokeDasharray="6 8" d="M60 328Q480-106 900 328" />
+            <circle cx="480" cy="748" r="33" />
+            <path fill="currentColor" d="M470 739h20v10l-10 9-10-9z" />
+          </svg>
+          <div className="relative mx-auto grid max-w-6xl items-center gap-8 lg:grid-cols-[1fr_44%] xl:grid-cols-[1fr_480px] xl:gap-14">
             <div>
-              <span className="inline-block rounded-full border border-green-200 bg-green-50 px-3 py-1 text-xs font-bold uppercase tracking-widest text-green-800">
+              <div className="flex items-center gap-3 text-xs font-extrabold uppercase tracking-[0.18em] text-green-900">
+                <span aria-hidden="true" className="flex -skew-x-20 gap-1 text-[#c6372e]">
+                  <span className="h-4 w-1.5 bg-current" />
+                  <span className="h-4 w-1.5 bg-current" />
+                  <span className="h-4 w-1.5 bg-current" />
+                </span>
                 Baseball Stats App
-              </span>
-              <h1 className="mt-4 max-w-2xl text-3xl font-extrabold leading-[1.1] tracking-tight text-green-950 sm:text-5xl lg:text-6xl">
-                Make baseball stats management{" "}
-                <span className="text-green-700">easier.</span>
+              </div>
+              <h1 className="headline display-type mt-5 text-[#0c462e]">
+                Baseball stats,<br />
+                made <span className="relative text-green-700">simple.
+                  <svg aria-hidden="true" className="absolute -bottom-1 left-0 w-full" viewBox="0 0 220 16">
+                    <path fill="#ce392d" d="M0 12Q95-5 220 4Q92 6 3 16Z" />
+                  </svg>
+                </span>
               </h1>
 
-              <p className="mt-4 max-w-xl text-base leading-7 text-slate-500 sm:mt-6 sm:text-xl sm:leading-8">
+              <p className="mt-6 max-w-lg text-pretty text-base leading-7 text-slate-600 sm:mt-8 sm:text-lg sm:leading-8">
                 Record games, manage players, and visualize team performance — all in one app built for coaches.
               </p>
 
-              <div className="mt-7 flex flex-col gap-3 sm:mt-9 sm:flex-row">
+              <div className="mt-6 flex flex-col gap-3 min-[400px]:flex-row sm:mt-8">
                 <Link
                   to="/signup"
-                  className="rounded-lg bg-green-900 px-7 py-3.5 text-center text-sm font-bold text-white shadow transition-colors hover:bg-green-800"
+                  className="rounded-lg bg-green-900 px-5 py-3.5 sm:px-7 text-center text-sm font-bold text-white shadow transition-colors hover:bg-green-800"
                 >
-                  Get Started — It's Free
+                  Get Started — It's Free <span aria-hidden="true" className="ml-2">→</span>
                 </Link>
                 <a
                   href="#demo"
-                  className="rounded-lg border border-slate-300 bg-white px-7 py-3.5 text-center text-sm font-bold text-slate-700 transition-colors hover:border-green-800 hover:text-green-900"
+                  className="rounded-lg border border-slate-300 bg-white px-5 py-3.5 sm:px-7 text-center text-sm font-bold text-slate-700 transition-colors hover:border-green-800 hover:text-green-900"
                 >
                   See Demo
                 </a>
               </div>
 
-              <p className="mt-5 text-xs text-slate-400">No credit card required · Set up in under 5 minutes</p>
+              <p className="mt-4 text-xs leading-5 text-slate-600">No credit card required · Set up in under 5 minutes</p>
             </div>
 
-            {/* Dashboard preview card — hidden on mobile, shown lg+ */}
-            <div className="hidden lg:block rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl shadow-slate-200/80">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-green-700">
-                    Dashboard Preview
-                  </p>
-                  <h2 className="mt-0.5 text-lg font-extrabold text-slate-950">Joji Wildcats</h2>
-                </div>
-                <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-green-800 ring-1 ring-green-200">
-                  2026 Season
-                </span>
-              </div>
-
-              <div className="mt-4 grid grid-cols-3 gap-2.5">
-                {[
-                  ["Games", "18"],
-                  ["Team AVG", ".312"],
-                  ["Runs", "124"],
-                ].map(([label, value]) => (
-                  <div key={label} className="rounded-xl bg-slate-50 px-3 py-3">
-                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{label}</p>
-                    <p className="mt-1.5 text-2xl font-extrabold text-green-950">{value}</p>
+            {/* Dashboard preview */}
+            <div className="w-full rounded-2xl border border-green-950/15 bg-white p-3 shadow-xl shadow-green-950/10 tabular-nums sm:p-5">
+              <div className="scoreboard -m-3 mb-0 rounded-t-2xl border-b-4 border-[#ce392d] p-4 text-[#fff4db] sm:-m-5 sm:mb-0 sm:p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.16em]">Dashboard Preview</p>
+                    <h2 className="text-2xl sm:text-3xl">Joji Wildcats</h2>
                   </div>
-                ))}
-              </div>
-
-              {/* Bar chart */}
-              <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50/50 p-4">
-                <p className="mb-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">Runs per Game</p>
-                <div className="flex items-end justify-between gap-1.5">
-                  {[62, 74, 48, 82, 68, 92, 78].map((height, index) => (
-                    <div
-                      key={height + index}
-                      className="flex h-20 flex-1 items-end rounded-md bg-slate-100 overflow-hidden"
-                    >
-                      <div
-                        className="w-full rounded-t-md bg-green-700 transition-all"
-                        style={{ height: `${height}%` }}
-                      />
+                  <span className="flex items-center gap-2 text-xs font-bold">
+                    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" className="hidden min-[375px]:block">
+                      <path fill="none" stroke="currentColor" d="M10 1l9 9-9 9-9-9zM10 6l4 4-4 4-4-4z" />
+                    </svg>
+                    2026 Season
+                  </span>
+                </div>
+                <div className="mt-4 grid grid-cols-3 divide-x divide-white/20 border-t border-white/25 pt-3 text-center">
+                  {[
+                    ["Games", "18"],
+                    ["Team AVG", ".312"],
+                    ["Runs", "124"],
+                  ].map(([label, value]) => (
+                    <div key={label}>
+                      <p className="text-[10px] font-bold uppercase tracking-widest">{label}</p>
+                      <p className="display-type text-3xl sm:text-4xl">{value}</p>
                     </div>
                   ))}
                 </div>
               </div>
 
-              <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
-                <div className="rounded-xl bg-green-950 p-4 text-white">
-                  <p className="text-[10px] font-semibold uppercase tracking-widest text-green-300">Team Leader</p>
+              <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50/50 p-3 sm:p-4">
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-600">
+                  <p>Runs per Game</p>
+                  <p>Last 7 games</p>
+                </div>
+                <ol className="mt-3 flex items-end gap-2" aria-label="Runs scored, oldest to newest">
+                  {[6, 8, 4, 9, 3, 5, 7].map((runs, index) => (
+                    <li key={index} className="group flex flex-1 flex-col items-center gap-1 text-xs font-bold text-green-950">
+                      {runs}
+                      <div
+                        className="w-full rounded-t bg-[#337b56] group-last:bg-[#0c462e]"
+                        style={{ height: runs * 7 }}
+                      />
+                    </li>
+                  ))}
+                </ol>
+              </div>
+
+              <div className="mt-4 hidden grid-cols-2 gap-2.5 sm:grid">
+                <div className="rounded-xl bg-[#fff4db] p-4 text-green-950">
+                  <p className="text-[10px] font-semibold uppercase tracking-widest text-[#ad3027]">Team Leader</p>
                   <p className="mt-2 text-base font-extrabold">M. Tanaka</p>
-                  <p className="text-xs text-green-300">.421 AVG · 22 RBI</p>
+                  <p className="text-xs text-green-900">.421 AVG · 22 RBI</p>
                 </div>
 
                 <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-4">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Recent Games</p>
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-slate-600">Recent Games</p>
                   <div className="mt-2.5 space-y-1.5">
                     {recentGames.map((game) => (
                       <div key={game.opponent} className="flex items-center justify-between text-xs">
                         <span className="font-semibold text-slate-600">{game.opponent}</span>
-                        <span className={`font-bold ${game.win ? "text-green-700" : "text-rose-500"}`}>
+                        <span className={`font-bold ${game.win ? "text-green-700" : "text-rose-700"}`}>
                           {game.result}
                         </span>
                       </div>
@@ -215,16 +249,13 @@ export default function LandingPage() {
         {/* ── Pain Point ── */}
         <section className="border-b border-slate-200 bg-white px-5 py-10 sm:py-16">
           <div className="mx-auto max-w-3xl text-center">
-            <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-full bg-amber-50 text-amber-600 ring-1 ring-amber-200">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="h-6 w-6">
-                <path d="M12 9v4M12 17h.01" strokeLinecap="round" />
-                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-              </svg>
+            <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-[#fff4db] text-[#ce392d]">
+              <Baseball />
             </div>
             <h2 className="text-2xl font-extrabold tracking-tight text-green-950 sm:text-3xl">
               Still managing stats on paper?
             </h2>
-            <p className="mt-4 text-base leading-7 text-slate-500 sm:text-lg sm:leading-8">
+            <p className="mt-4 text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
               Paper score sheets are useful, but calculating season stats and comparing player performance takes hours.
               With JojiStats, your game records automatically become team stats — no spreadsheets needed.
             </p>
@@ -241,7 +272,7 @@ export default function LandingPage() {
               </h2>
             </div>
 
-            <div className="mt-8 grid grid-cols-2 gap-4 sm:mt-10 sm:gap-5 lg:grid-cols-4">
+            <div className="mt-8 grid gap-4 min-[480px]:grid-cols-2 sm:mt-10 sm:gap-5 lg:grid-cols-4">
               {features.map((f) => (
                 <div
                   key={f.label}
@@ -251,7 +282,7 @@ export default function LandingPage() {
                     {f.icon}
                   </div>
                   <p className="mt-3 text-sm font-extrabold text-slate-900 sm:mt-4 sm:text-base">{f.label}</p>
-                  <p className="mt-1 text-xs leading-5 text-slate-500 sm:mt-1.5 sm:text-sm sm:leading-6">{f.desc}</p>
+                  <p className="mt-1 text-xs leading-5 text-slate-600 sm:mt-1.5 sm:text-sm sm:leading-6">{f.desc}</p>
                 </div>
               ))}
             </div>
@@ -274,15 +305,15 @@ export default function LandingPage() {
                   {index < steps.length - 1 && (
                     <div
                       aria-hidden
-                      className="absolute right-0 top-6 hidden h-px w-1/2 translate-x-1/2 bg-linear-to-r from-green-200 to-transparent md:block"
+                      className="absolute left-full top-12 hidden h-px w-6 bg-green-200 md:block"
                     />
                   )}
-                  <div className="rounded-2xl border border-slate-200 bg-[#f7f8f3] p-5 sm:p-7">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-full bg-green-900 text-sm font-extrabold text-white shadow">
-                      {index + 1}
+                  <div className="h-full rounded-2xl border border-slate-200 bg-[#f7f8f3] p-5 sm:p-7">
+                    <div className="flex h-11 w-11 items-center justify-center rotate-45 rounded-md bg-green-900 text-sm font-extrabold text-white shadow">
+                      <span className="-rotate-45">{index + 1}</span>
                     </div>
                     <p className="mt-5 text-xl font-extrabold text-slate-950">{step.label}</p>
-                    <p className="mt-2 text-sm leading-6 text-slate-500">{step.desc}</p>
+                    <p className="mt-2 text-sm leading-6 text-slate-600">{step.desc}</p>
                   </div>
                 </div>
               ))}
@@ -298,25 +329,25 @@ export default function LandingPage() {
               <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-green-950 sm:text-4xl">
                 See it in action
               </h2>
-              <p className="mt-3 text-sm text-slate-500 sm:text-base">Live data from a sample team season</p>
+              <p className="mt-3 text-sm text-slate-600 sm:text-base">Sample team season</p>
             </div>
 
-            <div className="mt-8 grid grid-cols-2 gap-4 sm:mt-10 md:grid-cols-4">
+            <div className="mt-8 grid grid-cols-2 gap-3 sm:mt-10 sm:gap-4 md:grid-cols-4">
               {[
-                { label: "Games Played", value: "18", icon: "⚾", color: "bg-blue-50 text-blue-700 ring-blue-100" },
-                { label: "Team AVG", value: ".312", icon: "📊", color: "bg-green-50 text-green-700 ring-green-100" },
-                { label: "This Week", value: "3 games", icon: "📅", color: "bg-amber-50 text-amber-700 ring-amber-100" },
-                { label: "Tracked Leaders", value: "4 players", icon: "🏆", color: "bg-purple-50 text-purple-700 ring-purple-100" },
-              ].map(({ label, value, icon, color }) => (
+                { label: "Games Played", value: "18", icon: <Baseball /> },
+                { label: "Team AVG", value: ".312", icon: features[2].icon },
+                { label: "This Week", value: "3 games", icon: features[3].icon },
+                { label: "Tracked Leaders", value: "4 players", icon: features[1].icon },
+              ].map(({ label, value, icon }) => (
                 <div
                   key={label}
-                  className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                  className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5"
                 >
-                  <div className={`inline-flex h-9 w-9 items-center justify-center rounded-xl ring-1 text-lg ${color}`}>
+                  <div aria-hidden="true" className="inline-flex size-11 items-center justify-center rounded-xl bg-green-50 text-green-900">
                     {icon}
                   </div>
-                  <p className="mt-4 text-sm font-semibold text-slate-400">{label}</p>
-                  <p className="mt-1 text-2xl font-extrabold text-green-950">{value}</p>
+                  <p className="mt-4 text-sm font-semibold text-slate-600">{label}</p>
+                  <p className="mt-1 text-xl font-extrabold tabular-nums text-green-950 sm:text-2xl">{value}</p>
                 </div>
               ))}
             </div>
@@ -340,7 +371,7 @@ export default function LandingPage() {
               <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-green-950 sm:text-4xl">
                 Get in touch
               </h2>
-              <p className="mt-3 text-sm text-slate-500 sm:text-base">
+              <p className="mt-3 text-sm text-slate-600 sm:text-base">
                 Questions, feedback, or want to join a team? Send us a message.
               </p>
             </div>
