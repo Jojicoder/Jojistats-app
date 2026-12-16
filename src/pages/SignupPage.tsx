@@ -10,6 +10,8 @@ export default function SignupPage() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [isLoading, setIsLoading] = useState(false)
+  // Optional: NY GBL 899-aa forbids making consent to electronic notice a condition of signing up.
+  const [noticeConsent, setNoticeConsent] = useState(false)
 
   const handleSignup = async (event: { preventDefault(): void }) => {
     event.preventDefault()
@@ -29,6 +31,7 @@ export default function SignupPage() {
           emailRedirectTo: `${window.location.origin}/awaiting-access`,
           data: {
             name: name.trim(),
+            security_notice_consent_at: noticeConsent ? new Date().toISOString() : null,
           },
         },
       })
@@ -86,6 +89,16 @@ export default function SignupPage() {
           onChange={(event) => setPassword(event.target.value)}
           placeholder="Create password"
         />
+
+        <label className="mt-4 flex items-start gap-3 text-sm leading-5 text-slate-600">
+          <input
+            type="checkbox"
+            checked={noticeConsent}
+            onChange={(event) => setNoticeConsent(event.target.checked)}
+            className="mt-0.5 size-5 shrink-0 accent-green-900"
+          />
+          <span>Email me notices about security incidents affecting my information. (Optional)</span>
+        </label>
 
         <button
           type="submit"

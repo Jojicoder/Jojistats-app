@@ -22,6 +22,7 @@ The Site does not use advertising or analytics tools.
 - To record and display team games and statistics
 - To reply to your messages
 - To prevent abuse, fix problems and keep backups
+- To send security notices, such as about a data breach. Receiving them by email is optional; if you agree when signing up, we store the date and time of your consent
 
 We do not sell your information or use it for advertising.
 

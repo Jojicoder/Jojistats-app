@@ -133,6 +133,12 @@ header a:not(.display-type) {
   font-size-adjust: 0.58;
 }
 
+/* Fields inside a small caps label must not inherit its face: what people type stays readable. */
+.site-page-content main [class*="uppercase"] :is(input, select, textarea) {
+  font-family: var(--font-sans);
+  font-size-adjust: none;
+}
+
 .scoreboard {
   background-color: #0c462e;
   background-image: radial-gradient(#fff4db12 1px, transparent 1px);
