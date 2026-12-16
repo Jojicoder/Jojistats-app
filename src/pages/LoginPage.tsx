@@ -6,7 +6,7 @@ import AuthLayout from "../components/auth/AuthLayout"
 
 export default function LoginPage() {
   const navigate = useNavigate()
-  const [email, setEmail] = useState("admin@jojistats.com")
+  const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [isLoading, setIsLoading] = useState(false)
 
@@ -50,6 +50,7 @@ export default function LoginPage() {
           type="email"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
+          placeholder="you@example.com"
         />
 
         <AuthField
