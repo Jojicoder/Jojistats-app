@@ -123,6 +123,16 @@ header a:not(.display-type) {
   font-size-adjust: 0.58;
 }
 
+/* Stats: big figures, small caps labels and tables use the same face. */
+.site-page-content main :is([class*="text-lg"], [class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"], [class*="text-4xl"]):is([class*="font-bold"], [class*="font-extrabold"], [class*="font-black"]):not(article *),
+.site-page-content main [class*="uppercase"][class*="tracking-"]:not(article *),
+.site-page-content main table:not(article *) {
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  font-size-adjust: 0.58;
+}
+
 .scoreboard {
   background-color: #0c462e;
   background-image: radial-gradient(#fff4db12 1px, transparent 1px);
