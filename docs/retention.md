@@ -56,8 +56,8 @@
 
 ## 注意
 
-- `anonymize_player` と `remove_member_access` は、管理者だけが実行できる。SQLは `supabase/history/member-removal.sql`。
-- 選手のアーカイブ済みの表示は、重複した読み取りルールのせいで、**ログインなしでも読めてしまう**。そのため、「アーカイブ」だけでは名前は隠れない。名前を隠すのは匿名化。
+- `anonymize_player` と `remove_member_access` は、管理者だけが実行できる。SQLは `supabase/history/member-removal.sql`（本番に適用済み 2026-12-16）。
+- アーカイブしただけでは、割り当てられた人には名前が見える。名前を消すのは匿名化。
 - 実行の記録（いつ、誰を、何をしたか）を、日付とIDだけで残してもよい。名前は書かない。
 
 ## 更新のルール

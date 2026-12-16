@@ -21,6 +21,7 @@ const SignupPage = lazy(() => import("./pages/SignupPage"))
 const AwaitingAccessPage = lazy(() => import("./pages/AwaitingAccessPage"))
 const ProfilePage = lazy(() => import("./pages/ProfilePage"))
 const ContactPage = lazy(() => import("./pages/ContactPage"))
+const PrivacyPage = lazy(() => import("./pages/PrivacyPage"))
 const MLBPage = lazy(() => import("./pages/MLBPage"))
 const MLBTeamPage = lazy(() => import("./pages/MLBTeamPage"))
 const MLBGamePage = lazy(() => import("./pages/MLBGamePage"))
@@ -107,6 +108,7 @@ export default function App() {
               <Route path="/awaiting-access" element={<AwaitingAccessPage />} />
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/contact" element={<ContactPage />} />
+              <Route path="/privacy" element={<PrivacyPage />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
 

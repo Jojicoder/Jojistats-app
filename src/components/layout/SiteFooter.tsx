@@ -134,7 +134,10 @@ export default function SiteFooter() {
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-7xl flex-col gap-1.5 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <p className="text-xs text-green-100/45">
-            © {new Date().getFullYear()} JojiStats. All rights reserved.
+            © {new Date().getFullYear()} JojiStats. All rights reserved.{" "}
+            <Link to="/privacy" className="underline underline-offset-2 transition hover:text-green-100/70">
+              Privacy Policy
+            </Link>
           </p>
           <p className="text-xs text-green-100/45">
             Stats provided by{" "}
