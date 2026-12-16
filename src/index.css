@@ -103,12 +103,24 @@
 }
 
 /* Legal text inside <article> keeps the normal typeface. */
+/* Headings, buttons, button-like links and navigation share the scoreboard face.
+   List-style buttons (text-left: player rows, cards) keep the body face. */
 .display-type,
-.site-page-content main :is(h1, h2):not(article *) {
+.site-page-content main :is(h1, h2):not(article *),
+button:not([class*="text-left"]),
+a[class*="py-"]:is([class*="bg-green-"], [class*="border-green-900"], [class*="border-slate-300"], [class*="text-center"]),
+header a {
   font-family: "Barlow Condensed", Impact, sans-serif;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.01em;
+}
+
+/* The condensed face reads small, so scale it up to match the text around it. */
+button:not([class*="text-left"]):not(.display-type),
+a[class*="py-"]:is([class*="bg-green-"], [class*="border-green-900"], [class*="border-slate-300"], [class*="text-center"]):not(.display-type),
+header a:not(.display-type) {
+  font-size-adjust: 0.58;
 }
 
 .scoreboard {

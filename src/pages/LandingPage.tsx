@@ -396,13 +396,13 @@ export default function LandingPage() {
             <div className="flex flex-col gap-3 sm:flex-row">
               <Link
                 to="/signup"
-                className="rounded-xl bg-white px-8 py-3.5 text-sm font-extrabold text-green-950 shadow-lg transition-colors hover:bg-green-50"
+                className="display-type rounded-xl bg-white px-8 py-3.5 text-sm font-extrabold text-green-950 shadow-lg transition-colors hover:bg-green-50"
               >
                 Create Free Account
               </Link>
               <Link
                 to="/login"
-                className="rounded-xl border border-green-700 px-8 py-3.5 text-sm font-bold text-green-100 transition-colors hover:border-green-500 hover:text-white"
+                className="display-type rounded-xl border border-green-700 px-8 py-3.5 text-sm font-bold text-green-100 transition-colors hover:border-green-500 hover:text-white"
               >
                 Log In
               </Link>
