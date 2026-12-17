@@ -290,3 +290,57 @@ export function jblPitchTypes(games: JblGameJson[], side: Side, team: string, na
     }))
     .sort((a, b) => b.pitches - a.pitches)
 }
+
+export type BattedBall = { x: number; y: number; bases: number }
+
+/** Where balls landed, in feet from home plate (y toward center field). */
+export function jblSprayChart(games: JblGameJson[], side: Side, team: string, name: string): BattedBall[] {
+  const key = `${team}:${name}`
+  return games
+    .filter((game) => game.away === team || game.home === team)
+    .flatMap((game) =>
+      game.events.flatMap((event) => {
+        if (event.type !== "play" || !event.hit?.landing) return []
+        if (playerKey(game, event.half, side, event.batter, event.pitcher) !== key) return []
+        return [{ ...event.hit.landing, bases: HIT_BASES[event.result] ?? 0 }]
+      })
+    )
+}
+
+export type ZoneCell = { pitches: number; swings: number; whiffs: number; atBats: number; hits: number }
+
+// Columns and rows of the 3×3 zone, plus one ring outside it
+const gridIndex = (value: number, low: number, high: number) =>
+  value < low ? 0 : value > high ? 4 : 1 + Math.min(2, Math.floor(((value - low) / (high - low)) * 3))
+
+/** 5×5 grid from the catcher's view, top row first. */
+export function jblZoneGrid(games: JblGameJson[], side: Side, team: string, name: string): ZoneCell[][] {
+  const grid: ZoneCell[][] = Array.from({ length: 5 }, () =>
+    Array.from({ length: 5 }, () => ({ pitches: 0, swings: 0, whiffs: 0, atBats: 0, hits: 0 }))
+  )
+  const key = `${team}:${name}`
+
+  for (const game of games) {
+    if (game.away !== team && game.home !== team) continue
+    let last: ZoneCell | null = null
+    for (const event of game.events) {
+      if (event.type === "pitch") {
+        last = null
+        if (event.px == null || event.pz == null) continue
+        if (playerKey(game, event.half, side, event.batter, event.pitcher) !== key) continue
+        const cell = grid[4 - gridIndex(event.pz, 1.5, 3.5)][gridIndex(event.px, -0.83, 0.83)]
+        last = cell
+        cell.pitches += 1
+        if (event.outcome === "swinging strike" || event.outcome === "foul" || event.outcome === "in play") cell.swings += 1
+        if (event.outcome === "swinging strike") cell.whiffs += 1
+      } else if (event.type === "play") {
+        if (last && event.result !== "walks" && !isSacFly(event) && !isSacBunt(event.result)) {
+          last.atBats += 1
+          if (HIT_BASES[event.result]) last.hits += 1
+        }
+        last = null
+      }
+    }
+  }
+  return grid
+}

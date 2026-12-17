@@ -11,8 +11,9 @@ import { teamBadge } from "./teamTheme"
 import { filterRevealedGames } from "./gameReveal"
 import JBLTrendChart from "./JBLTrendChart"
 import JBLGameLog from "./JBLGameLog"
-import { jblPercentiles, jblPitchTypes, jblSplits, type Side } from "./analysis"
+import { jblPercentiles, jblPitchTypes, jblSplits, jblSprayChart, jblZoneGrid, type Side } from "./analysis"
 import PitchTypeTable from "./PitchTypeTable"
+import { SprayChart, ZoneHeatMap } from "./FieldCharts"
 import { PercentileList } from "../mlb/PercentileBars"
 import { SplitStats } from "../mlb/PlayerAnalysis"
 import { getStatColor } from "../mlb/playerStats"
@@ -171,6 +172,8 @@ function Analysis({ games, side, team, name }: { games: JblGameJson[]; side: Sid
   const { pa, required, metrics } = useMemo(() => jblPercentiles(games, side, team, name), [games, side, team, name])
   const splits = useMemo(() => jblSplits(games, side, team, name), [games, side, team, name])
   const pitchTypes = useMemo(() => jblPitchTypes(games, side, team, name), [games, side, team, name])
+  const balls = useMemo(() => jblSprayChart(games, side, team, name), [games, side, team, name])
+  const zones = useMemo(() => jblZoneGrid(games, side, team, name), [games, side, team, name])
   const unit = side === "batting" ? "PA" : "batters faced"
 
   return (
@@ -184,6 +187,13 @@ function Analysis({ games, side, team, name }: { games: JblGameJson[]; side: Sid
       )}
       <SplitStats mode={side === "batting" ? "hitting" : "pitching"} splits={splits} />
       <PitchTypeTable rows={pitchTypes} side={side} />
+      <div className="@container">
+        <div className="grid items-start gap-4 @min-[700px]:grid-cols-2">
+          {/* keys reset the chosen view when the player or side changes */}
+          <SprayChart key={`spray-${side}-${name}`} balls={balls} side={side} />
+          <ZoneHeatMap key={`zone-${side}-${name}`} grid={zones} side={side} />
+        </div>
+      </div>
     </>
   )
 }
