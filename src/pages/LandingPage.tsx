@@ -84,7 +84,7 @@ export default function LandingPage() {
   return (
     <div className="ballpark pb-0! flex flex-1 flex-col bg-[#faf9f2] text-slate-950 [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-4 [&_h2]:text-balance">
       {/* ── Header ── */}
-      <header className="border-b border-slate-200 bg-white px-3 py-3 sm:px-6 sm:py-4">
+      <header className="bg-white px-3 py-3 sm:px-6 sm:py-4">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 sm:gap-4">
           <Link to="/" className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
             <img
@@ -97,12 +97,6 @@ export default function LandingPage() {
             </span>
           </Link>
 
-          <nav className="hidden items-center gap-3 text-xs font-semibold text-slate-600 md:flex lg:gap-6 lg:text-sm">
-            <a href="#features" className="transition-colors hover:text-green-900">Features</a>
-            <a href="#how" className="transition-colors hover:text-green-900">How It Works</a>
-            <Link to="/stats" className="transition-colors hover:text-green-900">Try the Demo</Link>
-            <a href="#contact" className="transition-colors hover:text-green-900">Contact</a>
-          </nav>
 
           <div className="flex shrink-0 items-center gap-2 text-xs font-bold lg:gap-5 sm:text-sm">
             <Link to="/login" className="px-1 py-3 text-green-900 hover:underline">
@@ -117,6 +111,14 @@ export default function LandingPage() {
           </div>
         </div>
       </header>
+      <nav className="scoreboard border-b-4 border-[#ce392d] px-3 py-2 text-[#fff4db] sm:px-6">
+        <div className="display-type mx-auto flex max-w-6xl gap-1 overflow-x-auto whitespace-nowrap uppercase">
+          <a href="#features" className="rounded-md px-3 py-2 text-sm transition-colors hover:bg-white/10">Features</a>
+          <a href="#how" className="rounded-md px-3 py-2 text-sm transition-colors hover:bg-white/10">How It Works</a>
+          <Link to="/stats" className="rounded-md bg-[#fff4db] px-3 py-2 text-sm text-[#0c462e]">Try the Demo</Link>
+          <a href="#contact" className="rounded-md px-3 py-2 text-sm transition-colors hover:bg-white/10">Contact</a>
+        </div>
+      </nav>
 
       <main>
         {/* ── Hero ── */}
@@ -247,7 +249,7 @@ export default function LandingPage() {
         </section>
 
         {/* ── Pain Point ── */}
-        <section className="border-b border-slate-200 bg-white px-5 py-10 sm:py-16">
+        <section className="border-b border-green-950/10 px-5 py-10 sm:py-16">
           <div className="mx-auto max-w-3xl text-center">
             <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-[#fff4db] text-[#ce392d]">
               <Baseball />
@@ -276,12 +278,12 @@ export default function LandingPage() {
               {features.map((f) => (
                 <div
                   key={f.label}
-                  className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md sm:p-6"
+                  className="group rounded-2xl bg-emerald-50 p-4 shadow-sm ring-1 ring-black/5 transition-shadow hover:shadow-md sm:p-6"
                 >
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-50 text-green-800 ring-1 ring-green-100 transition-colors group-hover:bg-green-900 group-hover:text-white group-hover:ring-green-900 sm:h-12 sm:w-12">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-emerald-900 ring-1 ring-black/5 transition-colors group-hover:bg-green-900 group-hover:text-white group-hover:ring-green-900 sm:h-12 sm:w-12">
                     {f.icon}
                   </div>
-                  <p className="mt-3 text-sm font-extrabold text-slate-900 sm:mt-4 sm:text-base">{f.label}</p>
+                  <p className="mt-3 text-sm font-extrabold text-emerald-900 sm:mt-4 sm:text-base">{f.label}</p>
                   <p className="mt-1 text-xs leading-5 text-slate-600 sm:mt-1.5 sm:text-sm sm:leading-6">{f.desc}</p>
                 </div>
               ))}
@@ -290,7 +292,7 @@ export default function LandingPage() {
         </section>
 
         {/* ── How It Works ── */}
-        <section id="how" className="border-b border-slate-200 bg-white px-5 py-12 sm:py-20">
+        <section id="how" className="border-b border-green-950/10 px-5 py-12 sm:py-20">
           <div className="mx-auto max-w-5xl">
             <div className="text-center">
               <p className="text-xs font-bold uppercase tracking-widest text-green-700">How It Works</p>
@@ -308,7 +310,7 @@ export default function LandingPage() {
                       className="absolute left-full top-12 hidden h-px w-6 bg-green-200 md:block"
                     />
                   )}
-                  <div className="h-full rounded-2xl border border-slate-200 bg-[#f7f8f3] p-5 sm:p-7">
+                  <div className="h-full rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5 sm:p-7">
                     <div className="flex h-11 w-11 items-center justify-center rotate-45 rounded-md bg-green-900 text-sm font-extrabold text-white shadow">
                       <span className="-rotate-45">{index + 1}</span>
                     </div>
@@ -341,13 +343,13 @@ export default function LandingPage() {
               ].map(({ label, value, icon }) => (
                 <div
                   key={label}
-                  className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5"
+                  className="rounded-2xl bg-emerald-50 p-3 shadow-sm ring-1 ring-black/5 sm:p-5"
                 >
-                  <div aria-hidden="true" className="inline-flex size-11 items-center justify-center rounded-xl bg-green-50 text-green-900">
+                  <div aria-hidden="true" className="inline-flex size-11 items-center justify-center rounded-xl bg-white text-emerald-900">
                     {icon}
                   </div>
                   <p className="mt-4 text-sm font-semibold text-slate-600">{label}</p>
-                  <p className="mt-1 text-xl font-extrabold tabular-nums text-green-950 sm:text-2xl">{value}</p>
+                  <p className="mt-1 display-type text-3xl tabular-nums text-emerald-900 sm:text-4xl">{value}</p>
                 </div>
               ))}
             </div>
@@ -364,7 +366,7 @@ export default function LandingPage() {
         </section>
 
         {/* ── Contact ── */}
-        <section id="contact" className="border-b border-slate-200 bg-white px-5 py-12 sm:py-20">
+        <section id="contact" className="border-b border-green-950/10 px-5 py-12 sm:py-20">
           <div className="mx-auto max-w-2xl">
             <div className="text-center">
               <p className="text-xs font-bold uppercase tracking-widest text-green-700">Contact</p>
@@ -376,33 +378,29 @@ export default function LandingPage() {
               </p>
             </div>
 
-            <ContactForm className="mt-8" />
+            <ContactForm className="mt-8 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5 sm:p-6" />
           </div>
         </section>
 
         {/* ── CTA ── */}
-        <section className="relative overflow-hidden bg-green-950 px-5 py-14 text-white sm:py-20">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_80%_at_50%_120%,rgba(134,239,172,0.12),transparent)]"
-          />
+        <section className="scoreboard relative overflow-hidden border-t-4 border-[#ce392d] px-5 py-14 text-[#fff4db] sm:py-20">
           <div className="relative mx-auto flex max-w-5xl flex-col items-center gap-5 text-center sm:gap-6">
             <h2 className="text-2xl font-extrabold tracking-tight sm:text-4xl">
               Start tracking your team.
             </h2>
-            <p className="max-w-xl text-sm text-green-300 sm:text-base">
+            <p className="max-w-xl text-sm text-white/85 sm:text-base">
               Turn game records into team and player stats. Free to use; access is approved by the admin.
             </p>
             <div className="flex flex-col gap-3 sm:flex-row">
               <Link
                 to="/signup"
-                className="display-type rounded-xl bg-white px-8 py-3.5 text-sm font-extrabold text-green-950 shadow-lg transition-colors hover:bg-green-50"
+                className="display-type rounded-xl bg-[#fff4db] px-8 py-3.5 text-sm font-extrabold text-[#0c462e] shadow-lg transition-colors hover:bg-white"
               >
                 Create Free Account
               </Link>
               <Link
                 to="/login"
-                className="display-type rounded-xl border border-green-700 px-8 py-3.5 text-sm font-bold text-green-100 transition-colors hover:border-green-500 hover:text-white"
+                className="display-type rounded-xl border border-white/40 px-8 py-3.5 text-sm font-bold text-white transition-colors hover:bg-white/10"
               >
                 Log In
               </Link>
