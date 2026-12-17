@@ -354,7 +354,13 @@ export default function PlayersTab({
                         </button>
                       )}
                     </div>
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    <div
+                      className={`grid grid-cols-2 gap-3 ${
+                        visibleCards.length === 5
+                          ? "[&>*:last-child]:col-span-2 @min-[640px]:grid-cols-5 @min-[640px]:[&>*:last-child]:col-span-1"
+                          : "sm:grid-cols-4"
+                      }`}
+                    >
                       {visibleCards.map(({ key, label, desc }) => {
                         const raw = stats[key]
                         const value = raw !== undefined && raw !== null ? String(raw) : "—"

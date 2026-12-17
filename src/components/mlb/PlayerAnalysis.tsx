@@ -45,7 +45,7 @@ export function PlayerSummary({ mode, splits, stats, log }: Props & {
       : hitting ? Math.max(left, right) : Math.min(left, right)
     return (
       <div className="px-4 py-3">
-        <p className="text-xs font-bold uppercase tracking-widest text-green-100">{title} · {splitMetric}</p>
+        <p className="text-xs font-bold uppercase tracking-widest text-white/85">{title} · {splitMetric}</p>
         <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
           {values.map((v, i) => (
             <span key={labels[i]} className="flex items-baseline gap-1.5 text-xs">
@@ -59,9 +59,9 @@ export function PlayerSummary({ mode, splits, stats, log }: Props & {
   }
 
   return (
-    <div aria-label="Player analysis" role="group" className="scoreboard mt-4 grid divide-y divide-white/20 rounded-xl text-white @min-[690px]:grid-cols-3 @min-[690px]:divide-x @min-[690px]:divide-y-0">
+    <div aria-label="Player analysis" role="group" className="scoreboard player-summary mt-4 grid divide-y divide-white/20 rounded-xl text-white @min-[690px]:grid-cols-3 @min-[690px]:divide-x @min-[690px]:divide-y-0">
       <div className="px-4 py-3">
-        <p className="text-xs font-bold uppercase tracking-widest text-green-100">
+        <p className="text-xs font-bold uppercase tracking-widest text-white/85">
           {log.length > 15 ? "Last 15 games" : "Season"} · {hitting ? "OPS" : "ERA"}
         </p>
         <div className="mt-1 flex flex-wrap items-baseline gap-x-2">

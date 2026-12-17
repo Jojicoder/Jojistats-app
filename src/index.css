@@ -257,6 +257,11 @@ html:has(.mlb-themed) .site-page-content {
   color: var(--mlb-on-primary);
 }
 
+/* Player summary band: the team color, darkened so white and yellow stay readable */
+.mlb-themed .player-summary {
+  background-color: color-mix(in srgb, var(--mlb-primary) 85%, black);
+}
+
 /* Other navs: team-tinted background */
 .mlb-themed nav:not(.scorebar) {
   background: color-mix(in srgb, var(--mlb-primary) 14%, white) !important;
