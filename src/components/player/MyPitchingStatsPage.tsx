@@ -1,3 +1,4 @@
+import { PlayerStatsPanel, PlayerStatCard } from "./PlayerStatsPanel"
 import { useState } from "react"
 import type { LeagueKey, Player, SavedBattingGameEntry, SavedPitchingGameEntry } from "../../types"
 import { usePitchingStats } from "../../hooks/usePitchingStats"
@@ -55,23 +56,9 @@ function formatIP(outs: number) {
   return rem === 0 ? `${whole}.0` : `${whole}.${rem}`
 }
 
-function formatPitchingRole(role: Player["pitchingRole"]) {
-  if (role === "starter") return "SP"
-  if (role === "reliever") return "RP"
-  if (role === "closer") return "CL"
-  return null
-}
-
 function resolvePitchingRole(player: Player): Player["pitchingRole"] {
   if (player.pitchingRole) return player.pitchingRole
   return player.positions.includes("P") ? "reliever" : null
-}
-
-function formatPlayerPositions(player: Player) {
-  const role = formatPitchingRole(resolvePitchingRole(player))
-  return player.positions
-    .map((position) => position === "P" ? `P / ${role ?? "RP"}` : position)
-    .join(", ")
 }
 
 function sumOptionalPitchingStat(
@@ -120,7 +107,6 @@ export default function MyPitchingStatsPage({
         ? [
             { label: "ERA", value: stats.era },
             { label: "WHIP", value: stats.whip },
-            { label: "IP", value: stats.ip },
             { label: "K/9", value: kPerNine.toFixed(2) },
             { label: "W", value: String(wins) },
           ]
@@ -143,84 +129,39 @@ export default function MyPitchingStatsPage({
     HR: { player: perInning(playerMetrics.hr, playerIp), team: perInning(teamMetrics.hr, teamIp), lower: true, label: `${perInning(teamMetrics.hr, teamIp).toFixed(2)}/IP` },
   }
   return (
-    <main className="min-w-0 w-full">
-      <div className="w-full max-w-6xl space-y-5">
+    <div className="min-w-0 space-y-3">
+      <PlayerStatsPanel
+        player={activePlayer}
+        mode={mode}
+        onModeChange={onModeChange}
+        selectedEntry={selectedEntry}
+        onClear={() => setSelectedEntry(null)}
+        summary={[["Games", playerMetrics.games], ["IP", stats.ip], ["SO", stats.so], ["BB", stats.bb]]}
+      >
+        {roleStatCards.map(({ label, value }) => {
+          const comparison = comparisons[label]
+          const useAbsolute = league && (label === "ERA" || label === "WHIP" || label === "K/9" || label === "SV" || label === "HLD" || label === "W")
+          const neutral = { bg: "bg-[#f7f8f3]", label: "text-gray-400", value: "text-green-950" }
+          const s = useAbsolute
+            ? (() => { const c = getStatColor(label, value, league, pitchingRole); return { bg: c.bg, label: c.lbl, value: c.val } })()
+            : neutral
+          return (
+            <PlayerStatCard
+              key={label}
+              label={label}
+              value={value}
+              description={statDescriptions[label]}
+              colors={s}
+              team={!useAbsolute ? comparison?.label : undefined}
+            />
+          )
+        })}
+      </PlayerStatsPanel>
 
-        {/* Player Header */}
-        <div className="rounded-2xl bg-white p-4 shadow-sm sm:p-5">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div className="min-w-0">
-              <p className="text-xs font-bold uppercase tracking-widest text-green-700">Pitching Stats</p>
-              <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-gray-900">
-                {activePlayer.jerseyNumber != null
-                  ? `#${activePlayer.jerseyNumber} ${activePlayer.name}`
-                  : activePlayer.name}
-              </h1>
-              <p className="mt-0.5 text-sm text-gray-400">{formatPlayerPositions(activePlayer)}</p>
-            </div>
-            {onModeChange && (
-              <div className="grid w-full grid-cols-2 rounded-xl border border-gray-200 bg-[#f7f8f3] p-1 sm:inline-flex sm:w-auto sm:shrink-0">
-                <button type="button" onClick={() => onModeChange("batting")}
-                  className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${mode === "batting" ? "bg-green-900 text-white shadow-sm" : "text-gray-600 hover:text-green-900"}`}>
-                  Batting
-                </button>
-                <button type="button" onClick={() => onModeChange("pitching")}
-                  className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${mode === "pitching" ? "bg-green-900 text-white shadow-sm" : "text-gray-600 hover:text-green-900"}`}>
-                  Pitching
-                </button>
-              </div>
-            )}
-          </div>
+      <PitchingTrendChart entries={displayedEntries} league={league} pitchingRole={pitchingRole} />
 
-          {selectedEntry && (
-            <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-green-200 bg-green-50 px-3 py-2.5">
-              <p className="text-sm font-semibold text-green-900">
-                Showing {selectedEntry.gameMeta.date} vs {selectedEntry.gameMeta.opponent}
-              </p>
-              <button
-                type="button"
-                onClick={() => setSelectedEntry(null)}
-                className="rounded-lg border border-gray-200 bg-white px-3 py-1 text-xs font-semibold text-gray-600 hover:bg-gray-50"
-              >
-                Clear
-              </button>
-            </div>
-          )}
-
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="rounded-xl bg-[#f7f8f3] px-4 py-3">
-              <p className="text-xs font-bold uppercase tracking-widest text-gray-400">Innings Pitched</p>
-              <p className="mt-2 text-2xl font-extrabold text-green-950">{stats.ip}</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Stat Cards */}
-        <section className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {roleStatCards.map(({ label, value }) => {
-            const comparison = comparisons[label]
-            const useAbsolute = league && (label === "ERA" || label === "WHIP" || label === "K/9" || label === "SV" || label === "HLD" || label === "W")
-            const neutral = { bg: "bg-[#f7f8f3]", label: "text-gray-400", value: "text-green-950" }
-            const s = useAbsolute
-              ? (() => { const c = getStatColor(label, value, league, pitchingRole); return { bg: c.bg, label: c.lbl, value: c.val } })()
-              : neutral
-            return (
-              <div key={label} className={`min-w-0 rounded-2xl p-3 shadow-sm sm:p-4 ${s.bg}`}>
-                <p className={`text-xs font-bold uppercase tracking-widest ${s.label}`}>{label}</p>
-                <p className="mt-0.5 text-xs text-gray-400">{statDescriptions[label]}</p>
-                <p className={`mt-3 break-words text-2xl font-extrabold tracking-tight sm:text-3xl ${s.value}`}>{value}</p>
-                {comparison && !useAbsolute && <p className="mt-1 text-xs text-gray-400">Team {comparison.label}</p>}
-              </div>
-            )
-          })}
-        </section>
-
-        <PitchingTrendChart entries={displayedEntries} league={league} pitchingRole={pitchingRole} />
-
-        <RecentPitchingGames entries={entries} onSelect={setSelectedEntry} selectedId={selectedEntry?.id ?? null} />
-
-      </div>
-    </main>
+      <RecentPitchingGames entries={entries} onSelect={setSelectedEntry} selectedId={selectedEntry?.id ?? null} />
+    </div>
   )
 }
 

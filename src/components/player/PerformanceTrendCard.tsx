@@ -1,3 +1,4 @@
+import { PlayerStatCard } from "./PlayerStatsPanel"
 import { useState } from "react"
 import type { SavedBattingGameEntry } from "../../types"
 import { fmtRate } from "../../utils/metrics"
@@ -40,7 +41,7 @@ export default function PerformanceTrendCard({
   } = usePerformanceTrend(playerEntries, teamEntries, seasonYear)
 
   return (
-    <section className="rounded-2xl bg-white p-5 shadow-sm">
+    <section className="rounded-2xl bg-white p-3 shadow-sm sm:p-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h2 className="text-base font-bold text-gray-900">Recent Performance</h2>
@@ -71,7 +72,7 @@ export default function PerformanceTrendCard({
         </div>
       ) : (
         <>
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
             {(
               [
                 { key: "AVG", val: playerSummary.avg, teamVal: teamSummary.avg, num: playerSummary.numericAvg, teamNum: teamSummary.numericAvg },
@@ -82,15 +83,17 @@ export default function PerformanceTrendCard({
             ).map(({ key, val, teamVal, num, teamNum }) => {
               const s = getStatCardStyle(num, teamNum, playerPlateAppearances >= 5)
               return (
-                <div key={key} className={`rounded-xl p-3 sm:p-4 ${s.bg}`}>
-                  <p className={`text-xs font-bold uppercase tracking-widest ${s.label}`}>{key}</p>
-                  <p className="text-[11px] text-gray-400">{statDescriptions[key]}</p>
-                  <p className={`mt-2 text-2xl font-extrabold ${s.value}`}>{val}</p>
-                  <p className="mt-0.5 text-xs text-gray-400">Team {teamVal}</p>
-                </div>
+                <PlayerStatCard
+                  key={key}
+                  label={key}
+                  value={val}
+                  description={statDescriptions[key]}
+                  colors={s}
+                  team={teamVal}
+                />
               )
             })}
-          </div>
+          </ul>
 
           <div className="mt-4 rounded-xl bg-[#f7f8f3] p-4">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

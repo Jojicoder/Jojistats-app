@@ -1,3 +1,4 @@
+import { PlayerStatCard } from "./PlayerStatsPanel"
 import { useMemo, useState } from "react"
 import type { LeagueKey, SavedPitchingGameEntry } from "../../types"
 import { getStatColor } from "../mlb/playerStats"
@@ -133,7 +134,7 @@ export default function PitchingTrendChart({
   const yTicks = [chartMax, chartMax * 0.75, chartMax * 0.5, chartMax * 0.25, 0]
 
   return (
-    <section className="rounded-2xl bg-white p-5 shadow-sm">
+    <section className="rounded-2xl bg-white p-3 shadow-sm sm:p-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h2 className="text-base font-bold text-gray-900">Performance Trend</h2>
@@ -186,7 +187,7 @@ export default function PitchingTrendChart({
       ) : (
         <>
           {/* Summary stat cards */}
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
             {(
               [
                 { key: "ERA",  val: summary.era.toFixed(2) },
@@ -201,14 +202,16 @@ export default function PitchingTrendChart({
                 ? (() => { const c = getStatColor(key, val, league, pitchingRole); return { bg: c.bg, label: c.lbl, value: c.val } })()
                 : neutral
               return (
-                <div key={key} className={`rounded-xl p-3 sm:p-4 ${s.bg}`}>
-                  <p className={`text-xs font-bold uppercase tracking-widest ${s.label}`}>{key}</p>
-                  <p className="text-[11px] text-gray-400">{statDescriptions[key]}</p>
-                  <p className={`mt-2 text-2xl font-extrabold ${s.value}`}>{val}</p>
-                </div>
+                <PlayerStatCard
+                  key={key}
+                  label={key}
+                  value={val}
+                  description={statDescriptions[key]}
+                  colors={s}
+                />
               )
             })}
-          </div>
+          </ul>
 
           <div className="mt-4 rounded-xl bg-[#f7f8f3] p-4">
             <div className="flex items-center justify-between gap-3">
