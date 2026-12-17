@@ -11,6 +11,9 @@ import { teamBadge } from "./teamTheme"
 import { filterRevealedGames } from "./gameReveal"
 import JBLTrendChart from "./JBLTrendChart"
 import JBLGameLog from "./JBLGameLog"
+import { jblPercentiles, jblSplits, type Side } from "./analysis"
+import { PercentileList } from "../mlb/PercentileBars"
+import { SplitStats } from "../mlb/PlayerAnalysis"
 import { getStatColor } from "../mlb/playerStats"
 import type { ChartMetric } from "./JBLTrendChartUtils"
 import type { PitchingRoleKey } from "../../config/leagueConfig"
@@ -160,6 +163,25 @@ function StatTile({
       {desc && <p className="mt-0.5 text-xs text-gray-400">{desc}</p>}
       <p className={`break-words text-2xl font-extrabold tabular-nums ${color.val}`}>{value}</p>
     </div>
+  )
+}
+
+function Analysis({ games, side, team, name }: { games: JblGameJson[]; side: Side; team: string; name: string }) {
+  const { pa, required, metrics } = useMemo(() => jblPercentiles(games, side, team, name), [games, side, team, name])
+  const splits = useMemo(() => jblSplits(games, side, team, name), [games, side, team, name])
+  const unit = side === "batting" ? "PA" : "batters faced"
+
+  return (
+    <>
+      {metrics.length ? (
+        <PercentileList metrics={metrics} note="Rank among qualified JBL players · 100 is best" />
+      ) : (
+        <p className="rounded-2xl bg-white p-4 text-sm text-gray-600 shadow-sm">
+          Percentile rankings need {required} {unit}. This player has {pa}.
+        </p>
+      )}
+      <SplitStats mode={side === "batting" ? "hitting" : "pitching"} splits={splits} />
+    </>
   )
 }
 
@@ -327,6 +349,7 @@ function PlayerDetail({
             <StatTile label="SB" value={String(p.sb)} />
           </div>
         </section>
+        <Analysis games={games} side="batting" team={teamName} name={p.name} />
         <JBLTrendChart mode="hitting" log={log} teamAverage={teamAvgHitting} />
         <JBLGameLog mode="hitting" log={log} />
       </div>
@@ -355,6 +378,7 @@ function PlayerDetail({
             <StatTile label="SV" value={String(p.sv)} />
           </div>
         </section>
+        <Analysis games={games} side="pitching" team={teamName} name={p.name} />
         <JBLTrendChart mode="pitching" log={log} teamAverage={teamAvgEra} role={role} />
         <JBLGameLog mode="pitching" log={log} />
       </div>

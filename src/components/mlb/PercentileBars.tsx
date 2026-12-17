@@ -67,6 +67,23 @@ export default function PercentileBars({ playerId, mode, season }: PercentileBar
   const metrics = (mode === "hitting" ? HITTING : PITCHING).flatMap(([key, label]) =>
     row[key]?.trim() && Number.isFinite(Number(row[key])) ? [{ key, label, value: Number(row[key]) }] : []
   )
+
+  return (
+    <PercentileList
+      metrics={metrics}
+      note={`MLB percentiles · ${season} · All teams · 100 is highest · Baseball Savant`}
+      className={mode === "pitching" ? "col-span-full" : ""}
+    />
+  )
+}
+
+type PercentileListProps = {
+  metrics: { key: string; label: string; value: number }[]
+  note: string
+  className?: string
+}
+
+export function PercentileList({ metrics, note, className = "" }: PercentileListProps) {
   if (metrics.length === 0) return null
 
   const ordered = [...metrics].sort((a, b) => b.value - a.value)
@@ -74,10 +91,10 @@ export default function PercentileBars({ playerId, mode, season }: PercentileBar
   const low = ordered[ordered.length - 1]
 
   return (
-    <section className={`@container min-w-0 rounded-2xl bg-white p-4 shadow-sm ${mode === "pitching" ? "col-span-full" : ""}`}>
+    <section className={`@container min-w-0 rounded-2xl bg-white p-4 shadow-sm ${className}`}>
       <p className="text-xs font-bold uppercase tracking-widest text-green-700">Percentile Rankings</p>
       <p className="mt-0.5 text-xs text-gray-600">
-        MLB percentiles · {season} · All teams · 100 is highest · Baseball Savant
+        {note}
       </p>
       {high.value > low.value && (
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">

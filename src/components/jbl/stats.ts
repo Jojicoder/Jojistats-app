@@ -1,3 +1,4 @@
+import { extraBaseHits } from "./analysis"
 import type { JblGameJson } from "../../sim/jblJsonTypes"
 import type { GameData, PitcherRoleAbbr, SimBatter, SimPitcher } from "./types"
 
@@ -143,6 +144,8 @@ export function battingFromGames(games: JblGameJson[]): SimBatter[] {
     bb: number
     so: number
     hr: number
+    doubles: number
+    triples: number
     positionCounts: Map<string, number>
   }>()
 
@@ -161,6 +164,8 @@ export function battingFromGames(games: JblGameJson[]): SimBatter[] {
         bb: 0,
         so: 0,
         hr: 0,
+        doubles: 0,
+        triples: 0,
         positionCounts: new Map<string, number>(),
       }
       row.games += 1
@@ -171,6 +176,9 @@ export function battingFromGames(games: JblGameJson[]): SimBatter[] {
       row.bb += player.bb
       row.so += player.so
       row.hr += player.hr
+      const extra = extraBaseHits(game, player.team, player.name)
+      row.doubles += extra.doubles
+      row.triples += extra.triples
       if (player.jerseyNumber) row.jerseyNumber = player.jerseyNumber
       if (player.position) {
         row.positionCounts.set(player.position, (row.positionCounts.get(player.position) ?? 0) + 1)
@@ -182,8 +190,8 @@ export function battingFromGames(games: JblGameJson[]): SimBatter[] {
   return [...byName.values()]
     .map((row) => {
       const pa = row.ab + row.bb
-      const singles = Math.max(0, row.h - row.hr)
-      const totalBases = singles + row.hr * 4
+      const singles = Math.max(0, row.h - row.doubles - row.triples - row.hr)
+      const totalBases = singles + row.doubles * 2 + row.triples * 3 + row.hr * 4
       const avg = row.ab > 0 ? row.h / row.ab : 0
       const obp = pa > 0 ? (row.h + row.bb) / pa : 0
       const slg = row.ab > 0 ? totalBases / row.ab : 0
@@ -201,7 +209,7 @@ export function battingFromGames(games: JblGameJson[]): SimBatter[] {
         obp,
         slg,
         ops: obp + slg,
-        woba: pa > 0 ? (0.69 * row.bb + 0.88 * singles + 2.03 * row.hr) / pa : 0,
+        woba: pa > 0 ? (0.69 * row.bb + 0.88 * singles + 1.24 * row.doubles + 1.56 * row.triples + 2.03 * row.hr) / pa : 0,
         kPct: pa > 0 ? (row.so / pa) * 100 : 0,
         bbPct: pa > 0 ? (row.bb / pa) * 100 : 0,
         babip: bip > 0 ? (row.h - row.hr) / bip : 0,
@@ -220,7 +228,7 @@ export function battingFromGames(games: JblGameJson[]): SimBatter[] {
 
 export type BattingRawGame = {
   date: string; gameId: string; opp: string; isHome: boolean
-  ab: number; h: number; bb: number; hr: number; r: number; rbi: number; so: number
+  ab: number; h: number; doubles: number; triples: number; bb: number; hr: number; r: number; rbi: number; so: number
 }
 export type PitchingRawGame = {
   date: string; gameId: string; opp: string; isHome: boolean
@@ -240,6 +248,7 @@ export function battingRawGameLog(games: JblGameJson[], team: string, name: stri
       isHome: game.home === team,
       ab: row.ab,
       h: row.h,
+      ...extraBaseHits(game, team, name),
       bb: row.bb,
       hr: row.hr,
       r: row.runs ?? row.r ?? 0,
@@ -338,6 +347,8 @@ export function pitchingFromGames(games: JblGameJson[]): SimPitcher[] {
       const roleFromData = [...row.roleCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] as PitcherRoleAbbr | undefined
       const role: PitcherRoleAbbr = roleFromData
         ?? (row.gamesStarted / row.games >= 0.5 ? "SP" : row.saves > 0 ? "CL" : "MR")
+      // The box score has no batters-faced column: outs + hits + walks is close to it
+      const battersFaced = Math.round(row.ip * 3) + row.h + row.bb
       return {
       name: row.name,
       team: row.team,
@@ -351,8 +362,8 @@ export function pitchingFromGames(games: JblGameJson[]): SimPitcher[] {
       whip: row.ip > 0 ? (row.bb + row.h) / row.ip : 0,
       k9: row.ip > 0 ? (row.so * 9) / row.ip : 0,
       bb9: row.ip > 0 ? (row.bb * 9) / row.ip : 0,
-      kPct: row.so + row.bb + row.h > 0 ? (row.so / (row.so + row.bb + row.h)) * 100 : 0,
-      bbPct: row.so + row.bb + row.h > 0 ? (row.bb / (row.so + row.bb + row.h)) * 100 : 0,
+      kPct: battersFaced > 0 ? (row.so / battersFaced) * 100 : 0,
+      bbPct: battersFaced > 0 ? (row.bb / battersFaced) * 100 : 0,
       fip: row.ip > 0 ? ((13 * row.hr + 3 * row.bb - 2 * row.so) / row.ip) + 3.1 : 0,
       sv: row.saves,
       }

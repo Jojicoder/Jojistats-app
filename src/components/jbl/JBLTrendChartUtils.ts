@@ -20,13 +20,11 @@ export function dateLabel(iso: string) {
 }
 
 export function buildHittingPoints(log: BattingRawGame[]) {
-  let ab = 0, h = 0, bb = 0, hr = 0
+  let ab = 0, h = 0, bb = 0, tb = 0
   return log.map((entry, i) => {
-    ab += entry.ab; h += entry.h; bb += entry.bb; hr += entry.hr
-    // No doubles/triples in the sim's exported box score, so every non-HR hit
-    // is treated as a single — the same approximation the season totals use.
-    const singles = Math.max(h - hr, 0)
-    const tb = singles + hr * 4
+    ab += entry.ab; h += entry.h; bb += entry.bb
+    // h already counts each extra-base hit once
+    tb += entry.h + entry.doubles + 2 * entry.triples + 3 * entry.hr
     const pa = ab + bb
     const avg = ab > 0 ? h / ab : 0
     const obp = pa > 0 ? (h + bb) / pa : 0
