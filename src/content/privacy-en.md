@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: December 16, 2026
+Last updated: December 17, 2026
 
 JojiStats ("the Site") is a personally run website for recording and viewing baseball team statistics. This policy explains what information the Site handles and how it is used.
 
@@ -45,7 +45,7 @@ We do not share your information with third parties without your consent, except
 | Vercel | Hosting the Site |
 | GitHub | Source code management (no user information is stored there) |
 | Google Drive | Storage of encrypted backups |
-| MLB Stats API and MLB image servers | Data and images on the MLB pages. Opening these pages sends your IP address to them |
+| MLB Stats API, Baseball Savant and MLB image servers | Data and images on the MLB pages. Opening these pages sends your IP address to them |
 
 As a result, your information may be stored or processed outside your country.
 
