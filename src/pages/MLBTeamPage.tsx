@@ -19,6 +19,7 @@ import { getStatColor } from "../components/mlb/playerStats"
 import { applyGlobalMLBTheme, clearGlobalMLBTheme, getTeamThemeStyle } from "../components/mlb/teamTheme"
 import { leagueTabs, MLB_TABS } from "../config/leagueTabs"
 import SectionCard from "../components/ui/SectionCard"
+import ScoreHeader from "../components/layout/ScoreHeader"
 import ColorStatTile from "../components/ui/ColorStatTile"
 import SeasonSelect from "../components/mlb/SeasonSelect"
 import { teamPath } from "../components/mlb/teamPath"
@@ -121,8 +122,6 @@ export default function MLBTeamPage() {
   const wins = Number(stats?.pitching.wins ?? 0)
   const losses = Number(stats?.pitching.losses ?? 0)
   const gamesPlayed = Number(stats?.hitting.gamesPlayed ?? wins + losses)
-  const winPercentage = gamesPlayed > 0 ? wins / gamesPlayed : Number.NaN
-  const recordColor = getRecordColor(winPercentage)
   const error = !isValidTeamId
     ? "Invalid MLB team."
     : requestError?.key === pageKey
@@ -168,47 +167,24 @@ export default function MLBTeamPage() {
 
         {!loading && !error && team && stats && (
           <div className="space-y-5">
-            <section className="rounded-2xl bg-white p-4 shadow-sm sm:p-5">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-                  <img
-                    src={`https://www.mlbstatic.com/team-logos/${team.id}.svg`}
-                    alt={`${team.name} logo`}
-                    className="h-14 w-14 shrink-0 object-contain sm:h-20 sm:w-20"
-                  />
-                  <div className="min-w-0">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-green-700 sm:text-xs sm:tracking-widest">
-                      {team.division?.name ?? team.league?.name ?? "MLB Team"}
-                    </p>
-                    <h1 className="mt-1 text-xl font-extrabold tracking-tight text-gray-900 sm:text-3xl">
-                      {team.name}
-                    </h1>
-                    <p className="mt-1 text-sm text-gray-400">
-                      {team.venue?.name ?? ""}
-                    </p>
-                  </div>
-                </div>
-                <span className="rounded-full border border-green-200 bg-green-50 px-3 py-1 text-xs font-bold text-green-900">
-                  {season} Season
-                </span>
-              </div>
-
-              <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
-                <SummaryCard
-                  label="Record"
-                  value={`${wins}-${losses}`}
-                  detail={`${gamesPlayed} games`}
-                  color={recordColor}
+            <ScoreHeader
+              eyebrow={<>{team.division?.name ?? team.league?.name ?? "MLB Team"} · {season} Season</>}
+              title={team.name}
+              leading={
+                <img
+                  src={`https://www.mlbstatic.com/team-logos/${team.id}.svg`}
+                  alt={`${team.name} logo`}
+                  className="h-14 w-14 shrink-0 rounded-xl bg-white/90 object-contain p-1.5 sm:h-16 sm:w-16"
                 />
-                <SummaryCard
-                  label="Win PCT"
-                  value={String(stats.pitching.winPercentage ?? "—")}
-                  color={recordColor}
-                />
-                <SummaryCard label="Games" value={String(gamesPlayed)} />
-                <SummaryCard label="Players" value={String(roster.length)} />
-              </div>
-            </section>
+              }
+              actions={team.venue?.name && <span className="rounded-full bg-black/25 px-3 py-1 text-xs font-bold">{team.venue.name}</span>}
+              stats={[
+                ["Record", `${wins}-${losses}`],
+                ["Win PCT", String(stats.pitching.winPercentage ?? "—")],
+                ["Games", gamesPlayed],
+                ["Players", roster.length],
+              ]}
+            />
 
             <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
               <div className="min-w-0 flex-1 space-y-5">
@@ -292,49 +268,6 @@ export default function MLBTeamPage() {
         )}
     </PageShell>
   )
-}
-
-function SummaryCard({
-  label,
-  value,
-  detail,
-  color = NEUTRAL_STAT_COLOR,
-}: {
-  label: string
-  value: string
-  detail?: string
-  color?: StatColor
-}) {
-  return (
-    <div className={`rounded-xl p-3 sm:p-4 ${color.bg}`}>
-      <p className={`text-xs font-bold uppercase tracking-widest ${color.lbl}`}>
-        {label}
-      </p>
-      <p className={`mt-2 text-xl font-extrabold sm:text-2xl ${color.val}`}>
-        {value}
-      </p>
-      {detail && <p className="mt-0.5 text-xs text-gray-400">{detail}</p>}
-    </div>
-  )
-}
-
-type StatColor = ReturnType<typeof getStatColor>
-
-const NEUTRAL_STAT_COLOR: StatColor = {
-  bg: "bg-[#f7f8f3]",
-  lbl: "text-gray-400",
-  val: "text-gray-900",
-}
-
-function getRecordColor(winPercentage: number): StatColor {
-  if (!Number.isFinite(winPercentage)) return NEUTRAL_STAT_COLOR
-  if (winPercentage >= 0.55) {
-    return { bg: "bg-emerald-50", lbl: "text-emerald-700", val: "text-emerald-900" }
-  }
-  if (winPercentage <= 0.45) {
-    return { bg: "bg-rose-50", lbl: "text-rose-600", val: "text-rose-900" }
-  }
-  return NEUTRAL_STAT_COLOR
 }
 
 function GameResult({ game, teamId }: { game: MLBGame; teamId: number }) {

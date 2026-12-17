@@ -42,10 +42,6 @@ export default function ArchiveTab({ season }: { season: number }) {
 
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
-        <h2 className="text-xs font-black uppercase tracking-widest text-green-900">MLB Season Archive</h2>
-      </div>
-
       {error && <div className="rounded-2xl bg-white p-6 text-sm text-red-500 shadow-sm">{error}</div>}
       {!error && !data && <div className="p-4 text-sm text-gray-500">Loading...</div>}
 

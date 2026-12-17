@@ -10,6 +10,8 @@ import {
   MLB_SEASON,
 } from "../../api/mlb"
 import { PlayerSummary, SplitStats } from "./PlayerAnalysis"
+import BandToggle from "../layout/BandToggle"
+import ScoreHeader from "../layout/ScoreHeader"
 import BatterZoneMap from "./BatterZoneMap"
 import MLBGameLog from "./MLBGameLog"
 import MLBTrendChart from "./MLBTrendChart"
@@ -263,73 +265,38 @@ export default function PlayersTab({
             </div>
           ) : (
             <div className="@container space-y-4">
-              <div className="rounded-2xl bg-white p-4 shadow-sm sm:p-5">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="flex min-w-0 items-start gap-2 sm:gap-3">
-                    {selectedTeamId && (
-                      <img
-                        src={`https://www.mlbstatic.com/team-logos/${selectedTeamId}.svg`}
-                        alt=""
-                        className="mt-0.5 hidden h-12 w-12 shrink-0 object-contain min-[420px]:block"
-                      />
-                    )}
+              <ScoreHeader
+                eyebrow={<>
+                  {teamName} · {season} · {pitchingRoleLabel ?? selectedPlayer.position.abbreviation}
+                  {selectedPlayer.person.batSide?.code && ` · Bats ${selectedPlayer.person.batSide.code === "S" ? "Switch" : selectedPlayer.person.batSide.code === "L" ? "Left" : "Right"}`}
+                  {selectedPlayer.person.pitchHand?.code && ` · Throws ${selectedPlayer.person.pitchHand.code === "L" ? "Left" : "Right"}`}
+                </>}
+                title={<>
+                  {selectedPlayer.jerseyNumber && <span className="mr-2 text-white/70">#{selectedPlayer.jerseyNumber}</span>}
+                  {selectedPlayer.person.fullName}
+                </>}
+                leading={<>
+                  {selectedTeamId && (
                     <img
-                      src={`https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_213,q_auto:best/v1/people/${selectedPlayer.person.id}/headshot/67/current`}
-                      alt={selectedPlayer.person.fullName}
-                      className="h-14 w-14 shrink-0 rounded-full border border-gray-100 object-cover [object-position:50%_40%] sm:h-16 sm:w-16"
+                      src={`https://www.mlbstatic.com/team-logos/${selectedTeamId}.svg`}
+                      alt=""
+                      className="hidden h-12 w-12 shrink-0 rounded-xl bg-white/90 object-contain p-1 min-[420px]:block"
                     />
-                    <div>
-                      <p className="text-xs font-bold uppercase tracking-widest text-green-700">
-                        {teamName} · {season}
-                      </p>
-                      <h1 className="mt-1 text-xl font-extrabold tracking-tight text-gray-900 sm:text-2xl">
-                        {selectedPlayer.jerseyNumber && (
-                          <span className="mr-1 text-gray-400">#{selectedPlayer.jerseyNumber}</span>
-                        )}
-                        {selectedPlayer.person.fullName}
-                      </h1>
-                      <p className="mt-0.5 text-sm text-gray-400">
-                        {pitchingRoleLabel ?? selectedPlayer.position.abbreviation}
-                        {selectedPlayer.person.batSide?.code && (
-                          <span className="ml-2">
-                            · Bats {selectedPlayer.person.batSide.code === "S" ? "Switch" : selectedPlayer.person.batSide.code === "L" ? "Left" : "Right"}
-                          </span>
-                        )}
-                        {selectedPlayer.person.pitchHand?.code && (
-                          <span className="ml-2">
-                            · Throws {selectedPlayer.person.pitchHand.code === "L" ? "Left" : "Right"}
-                          </span>
-                        )}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="grid w-full grid-cols-2 rounded-xl border border-gray-200 bg-[#f7f8f3] p-1 sm:inline-flex sm:w-auto sm:shrink-0">
-                    {(["hitting", "pitching"] as const).map((m) => (
-                      <button
-                        key={m}
-                        type="button"
-                        onClick={() => handleModeChange(m)}
-                        className={`rounded-lg px-4 py-2 text-sm font-semibold capitalize transition ${
-                          statsMode === m ? "bg-green-900 text-white shadow-sm" : "text-gray-600 hover:text-green-900"
-                        }`}
-                      >
-                        {m === "hitting" ? "Batting" : "Pitching"}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {stats && !statsLoading && (
-                  <>
-                    <p className="mt-3 text-xs font-medium text-gray-600">
-                      {String(stats.gamesPlayed ?? "—")} games · {statsMode === "hitting"
-                        ? `${stats.atBats ?? "—"} AB`
-                        : `${stats.inningsPitched ?? "—"} IP`}
-                    </p>
-                    <PlayerSummary mode={statsMode} log={gameLog} stats={stats} splits={splits} />
-                  </>
-                )}
-              </div>
+                  )}
+                  <img
+                    src={`https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_213,q_auto:best/v1/people/${selectedPlayer.person.id}/headshot/67/current`}
+                    alt={selectedPlayer.person.fullName}
+                    className="h-14 w-14 shrink-0 rounded-full border border-white/40 object-cover [object-position:50%_40%] sm:h-16 sm:w-16"
+                  />
+                </>}
+                actions={<BandToggle options={[["hitting", "Batting"], ["pitching", "Pitching"]]} value={statsMode} onChange={handleModeChange} />}
+                stats={stats && !statsLoading ? (statsMode === "hitting"
+                  ? [["Games", String(stats.gamesPlayed ?? "—")], ["PA", String(stats.plateAppearances ?? "—")], ["AB", String(stats.atBats ?? "—")], ["Hits", String(stats.hits ?? "—")]]
+                  : [["Games", String(stats.gamesPlayed ?? "—")], ["IP", String(stats.inningsPitched ?? "—")], ["SO", String(stats.strikeOuts ?? "—")], ["BB", String(stats.baseOnBalls ?? "—")]]
+                ) : undefined}
+              >
+                {stats && !statsLoading && <PlayerSummary mode={statsMode} log={gameLog} stats={stats} splits={splits} />}
+              </ScoreHeader>
 
               {statsLoading ? (
                 <div className="p-4 text-sm text-gray-400">Loading stats...</div>

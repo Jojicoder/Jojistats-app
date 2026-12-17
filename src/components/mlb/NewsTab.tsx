@@ -109,7 +109,6 @@ export default function NewsTab({ selectedTeamId, season }: { selectedTeamId?: n
   return (
     <div className="space-y-4">
       <div className="space-y-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
-        <h2 className="text-xs font-black uppercase tracking-widest text-green-900">MLB Transactions</h2>
         <div className="flex flex-wrap gap-2">
           {FILTERS.map(({ key, label }) => (
             <button

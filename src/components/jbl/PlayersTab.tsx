@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
+import BandToggle from "../layout/BandToggle"
+import ScoreHeader from "../layout/ScoreHeader"
 import { useSearchParams } from "react-router-dom"
 import { getJblData, getJblVisibleGames } from "../../api/jbl"
 import {
@@ -153,10 +155,10 @@ function StatTile({
 }) {
   const color = getStatColor(label, value, "jbl", pitchingRole)
   return (
-    <div className={`min-w-0 rounded-xl p-3 sm:p-4 ${color.bg}`}>
+    <div className={`min-w-0 rounded-xl px-3 py-2.5 ring-1 ring-black/5 ${color.bg}`}>
       <p className={`text-xs font-bold uppercase tracking-widest ${color.lbl}`}>{label}</p>
       {desc && <p className="mt-0.5 text-xs text-gray-400">{desc}</p>}
-      <p className={`mt-2 break-words text-xl font-extrabold sm:text-2xl ${color.val}`}>{value}</p>
+      <p className={`break-words text-2xl font-extrabold tabular-nums ${color.val}`}>{value}</p>
     </div>
   )
 }
@@ -283,54 +285,25 @@ function PlayerDetail({
   }, [games, teamName, entry.name, statsMode])
 
   const header = (
-    <div className="rounded-2xl bg-white p-4 shadow-sm sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-1.5">
-          {teamBadge(teamName, "xl")}
-          <DefaultAvatar className="h-14 w-14 sm:h-16 sm:w-16" />
-          <div className="min-w-0">
-            <p className="text-xs font-bold uppercase tracking-widest text-green-700">{teamName}</p>
-            <h1 className="mt-1 truncate text-xl font-extrabold tracking-tight text-gray-900 sm:text-2xl">
-              {jerseyNumber && <span className="mr-1 text-gray-400">#{jerseyNumber}</span>}
-              {entry.name}
-            </h1>
-            <p className="mt-0.5 text-sm text-gray-400">
-              {positionLabel}
-              {handLabel && <span className="ml-2">· {handLabel}</span>}
-            </p>
-          </div>
-        </div>
-        {canToggle && (
-          <div className="grid w-full grid-cols-2 rounded-xl border border-gray-200 bg-[#f7f8f3] p-1 sm:inline-flex sm:w-auto sm:shrink-0">
-            {(["hitting", "pitching"] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => setStatsMode(m)}
-                className={`rounded-lg px-4 py-2 text-sm font-semibold capitalize transition ${
-                  statsMode === m ? "bg-green-900 text-white shadow-sm" : "text-gray-600 hover:text-green-900"
-                }`}
-              >
-                {m === "hitting" ? "Batting" : "Pitching"}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {statsMode === "hitting" && battingData && (
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          <StatTile label="Games Played" value={String(battingData.games)} />
-          <StatTile label="At Bats" value={String(battingData.ab)} />
-        </div>
+    <ScoreHeader
+      eyebrow={<>{teamName} · {positionLabel}{handLabel && ` · ${handLabel}`}</>}
+      title={<>
+        {jerseyNumber && <span className="mr-2 text-white/70">#{jerseyNumber}</span>}
+        {entry.name}
+      </>}
+      leading={<>
+        <span className="shrink-0 rounded-xl bg-white/90 p-1">{teamBadge(teamName, "xl")}</span>
+        <DefaultAvatar className="h-14 w-14 sm:h-16 sm:w-16" />
+      </>}
+      actions={canToggle && (
+        <BandToggle options={[["hitting", "Batting"], ["pitching", "Pitching"]]} value={statsMode} onChange={setStatsMode} />
       )}
-      {statsMode === "pitching" && pitchingData && (
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          <StatTile label="Games Played" value={String(pitchingData.gr)} />
-          <StatTile label="Innings Pitched" value={pitchingData.ip.toFixed(1)} />
-        </div>
-      )}
-    </div>
+      stats={
+        statsMode === "hitting" && battingData ? [["Games", battingData.games], ["AB", battingData.ab]]
+        : statsMode === "pitching" && pitchingData ? [["Games", pitchingData.gr], ["IP", pitchingData.ip.toFixed(1)]]
+        : undefined
+      }
+    />
   )
 
   if (statsMode === "hitting" && battingData) {
@@ -404,6 +377,7 @@ function TeamRosterExplorer({
 }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const [rosterSort, setRosterSort] = useState<RosterSort>("az")
+  const [rosterOpen, setRosterOpen] = useState(false)
 
   const entries = useMemo<RosterEntry[]>(() => {
     const batterEntries: RosterEntry[] = batters.map((data) => ({ kind: "batter", name: data.name, role: data.position || "B", data }))
@@ -431,6 +405,7 @@ function TeamRosterExplorer({
   }, [pitchers])
 
   const handleSelect = (name: string) => {
+    setRosterOpen(false)
     setSearchParams((current) => {
       const next = new URLSearchParams(current)
       next.set("player", name)
@@ -440,14 +415,27 @@ function TeamRosterExplorer({
 
   return (
     <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-      <div className="w-full lg:w-72 lg:shrink-0">
-        <RosterSidebar
-          entries={entries}
-          selectedName={selected?.name ?? null}
-          rosterSort={rosterSort}
-          onSortChange={setRosterSort}
-          onSelect={handleSelect}
-        />
+      <div className="w-full space-y-3 lg:w-72 lg:shrink-0">
+        {selected && (
+          <button
+            type="button"
+            className="flex w-full items-center justify-between rounded-xl bg-white px-4 py-3 text-green-900 shadow-sm lg:hidden"
+            aria-expanded={rosterOpen}
+            onClick={() => setRosterOpen(!rosterOpen)}
+          >
+            Team Roster ({entries.length})
+            <span>{rosterOpen ? "Close −" : "Switch player +"}</span>
+          </button>
+        )}
+        <div className={selected && !rosterOpen ? "hidden lg:block" : ""}>
+          <RosterSidebar
+            entries={entries}
+            selectedName={selected?.name ?? null}
+            rosterSort={rosterSort}
+            onSortChange={setRosterSort}
+            onSelect={handleSelect}
+          />
+        </div>
       </div>
       <div className="min-w-0 flex-1">
         {selected ? (

@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react"
 import { useNavigate, useSearchParams } from "react-router-dom"
+import ScoreHeader from "../components/layout/ScoreHeader"
 import PageShell from "../components/layout/PageShell"
 import PlayersTab from "../components/jbl/PlayersTab"
 import ArchiveTab from "../components/jbl/ArchiveTab"
@@ -144,6 +145,13 @@ export default function JBLPage() {
       onChangeView={handleChangeView}
       tabs={leagueTabs(JBL_TABS)}
     >
+        {activeView !== "team" && activeView !== "players" && activeView !== "identity" && (
+          <ScoreHeader
+            className="mb-4 rounded-2xl"
+            eyebrow={<>JBL{season ? ` · ${season} Season` : ""}</>}
+            title={JBL_TABS.find((tab) => tab.view === activeView)?.label}
+          />
+        )}
       {content()}
     </PageShell>
   )

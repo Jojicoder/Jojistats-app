@@ -151,7 +151,6 @@ export default function NewsTab({
   return (
     <div className="space-y-5">
       <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
-        <h2 className="text-xs font-black uppercase tracking-widest text-green-900">JBL News</h2>
         <p className="mt-1 text-sm text-gray-500">
           Streaks, milestones, division races and the postseason, written from the season data.
         </p>

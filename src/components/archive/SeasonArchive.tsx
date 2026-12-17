@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
+import BandToggle from "../layout/BandToggle"
+import ScoreHeader from "../layout/ScoreHeader"
 import { supabase } from "../../api/supabase-client"
 import {
   fetchGamesBySeason,
@@ -179,37 +181,13 @@ export default function SeasonArchive({ team = null }: Props) {
           <div className="space-y-6">
 
             {/* ── Title + Season Picker ── */}
-            <section className="rounded-2xl border border-white/70 bg-white p-5 shadow-sm sm:p-6">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-widest text-green-700">{teamName}</p>
-                  <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-green-950 sm:text-3xl">
-                    Season Archive
-                  </h1>
-                </div>
-
-                {availableSeasons.length > 0 ? (
-                  <div className="flex flex-wrap gap-2">
-                    {availableSeasons.map((year) => (
-                      <button
-                        key={year}
-                        type="button"
-                        onClick={() => setSelectedSeason(year)}
-                        className={`rounded-full px-4 py-1.5 text-sm font-bold transition-colors ${
-                          selectedSeason === year
-                            ? "bg-green-900 text-white shadow-sm"
-                            : "border border-gray-200 bg-white text-gray-600 hover:border-green-800 hover:text-green-900"
-                        }`}
-                      >
-                        {year}
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-gray-400">No seasons recorded yet.</p>
-                )}
-              </div>
-            </section>
+            <ScoreHeader
+              eyebrow={teamName}
+              title="Season Archive"
+              actions={availableSeasons.length > 0
+                ? <BandToggle options={availableSeasons.map((year) => [year, String(year)] as const)} value={selectedSeason} onChange={setSelectedSeason} />
+                : <p className="text-sm">No seasons recorded yet.</p>}
+            />
 
             {selectedSeason != null && (
               isSeasonLoading ? (

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { useNavigate, useSearchParams } from "react-router-dom"
+import ScoreHeader from "../components/layout/ScoreHeader"
 import PageShell from "../components/layout/PageShell"
 import PlayersTab from "../components/mlb/PlayersTab"
 import ArchiveTab from "../components/mlb/ArchiveTab"
@@ -106,6 +107,13 @@ export default function MLBPage() {
       onChangeView={handleChangeView}
       tabs={leagueTabs(MLB_TABS)}
     >
+        {activeView !== "team" && activeView !== "players" && (
+          <ScoreHeader
+            className="mb-4 rounded-2xl"
+            eyebrow={<>MLB{season ? ` · ${season} Season` : ""}</>}
+            title={MLB_TABS.find((tab) => tab.view === activeView)?.label}
+          />
+        )}
         {activeView === "team" && (
           <LeagueIntro
             label="MLB"

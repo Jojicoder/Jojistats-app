@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react"
+import ScoreHeader from "../layout/ScoreHeader"
 import type { Player, Team, SavedBattingGameEntry, SavedPitchingGameEntry, DraftGameMeta } from "../../types"
 import { calcBattingMetrics, calcPitchingMetrics, fmtRate, fmtIp, fmtStealPct } from "../../utils/metrics"
 import { getStatColor } from "../mlb/playerStats"
@@ -167,35 +168,15 @@ export default function MyTeamPage({ team, players, savedEntriesByPlayer, pitchi
       <div className="space-y-5">
 
         {/* ── Team Header ── */}
-        <div className="rounded-2xl bg-white p-4 shadow-sm sm:p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-green-700">My Team</p>
-              <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-gray-900">{team.name}</h1>
-            </div>
-            <span className="rounded-full border border-green-200 bg-green-50 px-3 py-1 text-xs font-bold text-green-900">
-              {team.currentSeasonYear} Season
-            </span>
-          </div>
-
-          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
-            <div className="col-span-2 rounded-xl bg-green-800 p-4 text-white sm:col-span-1">
-              <p className="text-xs font-bold uppercase tracking-widest text-green-300">Record</p>
-              <p className="mt-2 whitespace-nowrap text-2xl font-extrabold">
-                {record.w}–{record.l}{record.t > 0 ? `–${record.t}` : ""}
-              </p>
-              <p className="mt-0.5 text-xs text-green-400">{uniqueGames.length} games</p>
-            </div>
-            <div className="rounded-xl bg-[#f7f8f3] p-4">
-              <p className="text-xs font-bold uppercase tracking-widest text-gray-400">Games</p>
-              <p className="mt-2 text-2xl font-extrabold text-green-950">{uniqueGames.length}</p>
-            </div>
-            <div className="rounded-xl bg-[#f7f8f3] p-4">
-              <p className="text-xs font-bold uppercase tracking-widest text-gray-400">Players</p>
-              <p className="mt-2 text-2xl font-extrabold text-green-950">{players.length}</p>
-            </div>
-          </div>
-        </div>
+        <ScoreHeader
+          eyebrow={<>My Team · {team.currentSeasonYear} Season</>}
+          title={team.name}
+          stats={[
+            ["Record", `${record.w}–${record.l}${record.t > 0 ? `–${record.t}` : ""}`],
+            ["Games", uniqueGames.length],
+            ["Players", players.length],
+          ]}
+        />
 
         {/* ── Two-column layout ── */}
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start">

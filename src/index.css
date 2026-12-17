@@ -257,8 +257,8 @@ html:has(.mlb-themed) .site-page-content {
   color: var(--mlb-on-primary);
 }
 
-/* Player summary band: the team color, darkened so white and yellow stay readable */
-.mlb-themed .player-summary {
+/* Page header bands: the team color, darkened so white and yellow stay readable */
+.mlb-themed .score-band {
   background-color: color-mix(in srgb, var(--mlb-primary) 85%, black);
 }
 

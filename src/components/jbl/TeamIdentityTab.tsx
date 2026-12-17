@@ -1,3 +1,4 @@
+import ScoreHeader from "../layout/ScoreHeader"
 import { teamBadge, teamColors } from "./teamTheme"
 import { TEAM_IDENTITY, DIVISION_TONE } from "./teamIdentity"
 
@@ -31,19 +32,11 @@ export default function TeamIdentityTab({
 
   return (
     <div className="space-y-5">
-      <section className="rounded-2xl bg-white p-4 shadow-sm sm:p-5">
-        <div className="flex items-center gap-4">
-          {teamBadge(teamName, "2xl")}
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest" style={{ color: c.primary }}>
-              {division ?? "JBL"}
-            </p>
-            <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl">
-              {teamName}
-            </h1>
-          </div>
-        </div>
-      </section>
+      <ScoreHeader
+        eyebrow={division ?? "JBL"}
+        title={teamName}
+        leading={<span className="shrink-0 rounded-xl bg-white/90 p-1">{teamBadge(teamName, "2xl")}</span>}
+      />
 
       <section className="rounded-2xl bg-white p-4 shadow-sm sm:p-5">
         <p className="text-xs font-bold uppercase tracking-widest" style={{ color: c.primary }}>

@@ -55,7 +55,6 @@ export default function LeadersTab({ season }: { season: number }) {
   return (
     <div className="space-y-5">
       <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
-        <h2 className="text-xs font-black uppercase tracking-widest text-green-900">{stats.season} JBL League Leaders</h2>
         <p className="mt-1 text-xs text-gray-500">
           Through {stats.throughDate} · {stats.gamesPlayed} games. Rate stats need {stats.qualifying.pa} plate appearances
           (batting) or {Math.floor(stats.qualifying.outs / 3)} innings (pitching).

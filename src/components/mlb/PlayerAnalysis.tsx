@@ -59,7 +59,7 @@ export function PlayerSummary({ mode, splits, stats, log }: Props & {
   }
 
   return (
-    <div aria-label="Player analysis" role="group" className="scoreboard player-summary mt-4 grid divide-y divide-white/20 rounded-xl text-white @min-[690px]:grid-cols-3 @min-[690px]:divide-x @min-[690px]:divide-y-0">
+    <div aria-label="Player analysis" role="group" className="mt-3 grid divide-y divide-white/20 border-t border-white/20 pt-1 text-white @min-[690px]:grid-cols-3 @min-[690px]:divide-x @min-[690px]:divide-y-0">
       <div className="px-4 py-3">
         <p className="text-xs font-bold uppercase tracking-widest text-white/85">
           {log.length > 15 ? "Last 15 games" : "Season"} · {hitting ? "OPS" : "ERA"}

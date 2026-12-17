@@ -86,10 +86,9 @@ export default function PlayoffsTab({ season }: { season: number }) {
   // The season picker stays on screen even when there is nothing to show
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
-        <h2 className="text-xs font-black uppercase tracking-widest text-green-900">{season} MLB Postseason</h2>
+      <div className={champion ? "rounded-2xl bg-white p-3 shadow-sm" : "hidden"}>
         {champion && (
-          <div className="mt-4 flex items-center gap-3 rounded-xl bg-amber-50 px-4 py-3 ring-1 ring-amber-200">
+          <div className="flex items-center gap-3 rounded-xl bg-amber-50 px-4 py-3 ring-1 ring-amber-200">
             <img src={logo(champion.id)} alt="" className="h-10 w-10 object-contain" />
             <div>
               <div className="text-[10px] font-black uppercase tracking-widest text-amber-700">World Series champion</div>

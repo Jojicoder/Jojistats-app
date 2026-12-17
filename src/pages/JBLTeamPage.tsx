@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from "react"
+import ColorStatTile from "../components/ui/ColorStatTile"
+import ScoreHeader from "../components/layout/ScoreHeader"
 import { Link, useNavigate, useParams } from "react-router-dom"
 import PageShell from "../components/layout/PageShell"
 import { getJblData, getJblVisibleGames, type JblTeam, getJblSeasonOverview, JBL_SEASONS, jblTeamSlug } from "../api/jbl"
 import { battingFromGames, fmtAvg, pitchingFromGames } from "../components/jbl/stats"
 import { filterRevealedGames } from "../components/jbl/gameReveal"
-import { jblThemeStyle, teamBadge, teamColors } from "../components/jbl/teamTheme"
+import { jblThemeStyle, teamBadge } from "../components/jbl/teamTheme"
 import { getStatColor } from "../components/mlb/playerStats"
 import type { GameData, SimBatter, SimPitcher } from "../components/jbl/types"
 import { JBL_TABS, leagueTabs } from "../config/leagueTabs"
@@ -15,44 +17,8 @@ import { useKeepJblSeason } from "../hooks/useKeepJblSeason"
 import { useResetOnChange } from "../hooks/useResetOnChange"
 import { ALL_TEAMS } from "../sim/jblSeason"
 
-type StatColor = ReturnType<typeof getStatColor>
-
-const NEUTRAL_STAT_COLOR: StatColor = {
-  bg: "bg-[#f7f8f3]",
-  lbl: "text-gray-400",
-  val: "text-gray-900",
-}
-
-function getRecordColor(winPercentage: number): StatColor {
-  if (!Number.isFinite(winPercentage)) return NEUTRAL_STAT_COLOR
-  if (winPercentage >= 0.55) {
-    return { bg: "bg-emerald-50", lbl: "text-emerald-700", val: "text-emerald-900" }
-  }
-  if (winPercentage <= 0.45) {
-    return { bg: "bg-rose-50", lbl: "text-rose-600", val: "text-rose-900" }
-  }
-  return NEUTRAL_STAT_COLOR
-}
-
-function StatTile({
-  label,
-  value,
-  detail,
-  color,
-}: {
-  label: string
-  value: string
-  detail?: string
-  color?: StatColor
-}) {
-  const resolved = color ?? getStatColor(label, value, "jbl")
-  return (
-    <div className={`rounded-xl p-3 text-center sm:p-4 ${resolved.bg}`}>
-      <p className={`text-xs font-bold uppercase tracking-widest ${resolved.lbl}`}>{label}</p>
-      <p className={`mt-1.5 text-xl font-extrabold sm:text-2xl ${resolved.val}`}>{value}</p>
-      {detail && <p className="mt-0.5 text-xs text-gray-400">{detail}</p>}
-    </div>
-  )
+function StatTile({ label, value }: { label: string; value: string }) {
+  return <ColorStatTile label={label} value={value} color={getStatColor(label, value, "jbl")} />
 }
 
 // Weighted by playing time (PA / IP) since the sim only exports rate stats
@@ -174,10 +140,8 @@ export default function JBLTeamPage() {
       {!loading && team && (
         <div className="space-y-5">
           {(() => {
-            const c = teamColors(team.name)
             const gamesPlayed = team.wins + team.losses
             const rosterCount = teamBatters.length + teamPitchers.length
-            const recordColor = getRecordColor(team.pct)
 
             const teamAvg = weightedAvg(teamBatters.map((p) => ({ value: p.avg, weight: p.pa })))
             const teamObp = weightedAvg(teamBatters.map((p) => ({ value: p.obp, weight: p.pa })))
@@ -193,31 +157,17 @@ export default function JBLTeamPage() {
 
             return (
               <>
-                <section className="rounded-2xl bg-white p-4 shadow-sm sm:p-5">
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-                      {teamBadge(team.name, "3xl")}
-                      <div className="min-w-0">
-                        <p className="text-[10px] font-bold uppercase tracking-wider sm:text-xs sm:tracking-widest" style={{ color: c.primary }}>
-                          {team.league}
-                        </p>
-                        <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-gray-900 sm:text-4xl">
-                          {team.name}
-                        </h1>
-                      </div>
-                    </div>
-                    <span className="rounded-full border border-green-200 bg-green-50 px-3 py-1 text-xs font-bold text-green-900">
-                      {season ?? ""} Season
-                    </span>
-                  </div>
-
-                  <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
-                    <StatTile label="Record" value={`${team.wins}-${team.losses}`} detail={`${gamesPlayed} games`} color={recordColor} />
-                    <StatTile label="Win PCT" value={fmtAvg(team.pct)} color={recordColor} />
-                    <StatTile label="Games" value={String(gamesPlayed)} />
-                    <StatTile label="Players" value={String(rosterCount)} />
-                  </div>
-                </section>
+                <ScoreHeader
+                  eyebrow={<>{team.league}{season ? ` · ${season} Season` : ""}</>}
+                  title={team.name}
+                  leading={<span className="shrink-0 rounded-xl bg-white/90 p-1">{teamBadge(team.name, "2xl")}</span>}
+                  stats={[
+                    ["Record", `${team.wins}-${team.losses}`],
+                    ["Win PCT", fmtAvg(team.pct)],
+                    ["Games", gamesPlayed],
+                    ["Players", rosterCount],
+                  ]}
+                />
 
                 <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
                   <div className="min-w-0 flex-1 space-y-5">

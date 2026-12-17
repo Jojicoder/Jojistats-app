@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react"
+import BandToggle from "../layout/BandToggle"
+import ScoreHeader from "../layout/ScoreHeader"
 import type { Player, SavedBattingGameEntry, SavedPitchingGameEntry, Team } from "../../types"
 import { getLeagueConfig } from "../../config/leagueConfig"
 import { calcBattingMetrics, calcPitchingMetrics, fmtDecimal, fmtIp, fmtRate, fmtStealPct } from "../../utils/metrics"
@@ -102,29 +104,11 @@ export default function TeamManagerDashboard({
 
   return (
     <div className="w-full space-y-6">
-      <section className="rounded-2xl border border-white/70 bg-white p-5 shadow-sm sm:p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-green-700">{team?.name ?? "No Team"}</p>
-            <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-green-950 sm:text-3xl">Team Manager</h1>
-            <p className="mt-1 text-sm text-gray-400">{team?.currentSeasonYear ?? "-"} Season · {players.length} players</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {(["batting", "pitching"] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => setManagerMode(m)}
-                className={`rounded-full px-4 py-1.5 text-sm font-bold transition-colors ${
-                  managerMode === m ? "bg-green-900 text-white shadow-sm" : "border border-gray-200 bg-white text-gray-600 hover:border-green-800 hover:text-green-900"
-                }`}
-              >
-                {m === "batting" ? "Batting" : "Pitching"}
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
+      <ScoreHeader
+        eyebrow={<>{team?.name ?? "No Team"} · {team?.currentSeasonYear ?? "-"} Season · {players.length} players</>}
+        title="Team Manager"
+        actions={<BandToggle options={[["batting", "Batting"], ["pitching", "Pitching"]]} value={managerMode} onChange={setManagerMode} />}
+      />
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {managerMode === "batting" ? (
