@@ -6,6 +6,7 @@ import { teamBadge, teamColors } from "./teamTheme"
 import JBLScoreboard from "./JBLScoreboard"
 import FormReport from "./FormReport"
 import { formLevel } from "./formLevel"
+import { onDark } from "./onDark"
 import { gameStorageKey, isGameRevealed, markGameWatched } from "./gameReveal"
 import type {
   GameData,
@@ -1076,7 +1077,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                       </span>
                       <span
                         className={`flex-1 truncate text-base ${isCurrent ? "font-bold" : "text-gray-300"}`}
-                        style={isCurrent ? { color: currentTop ? awayColor : homeColor } : undefined}
+                        style={isCurrent ? { color: onDark(currentTop ? awayColor : homeColor) } : undefined}
                       >
                         {name}
                       </span>
@@ -1100,12 +1101,12 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
             <div className="absolute bottom-4 left-4 hidden w-[260px] pointer-events-none select-none overflow-hidden rounded-2xl bg-black/75 text-white md:block">
               <div className="flex items-center justify-between bg-white/10 px-4 py-2">
                 <span className="text-xs font-black uppercase tracking-[0.18em] text-gray-300">Momentum</span>
-                <span className="text-xs font-black" style={{ color: offenseColors.primary }}>{momentum.label}</span>
+                <span className="text-xs font-black" style={{ color: onDark(offenseColors.primary) }}>{momentum.label}</span>
               </div>
               <div className="px-4 py-3">
                 <div className="mb-2 flex items-center justify-between gap-3">
                   <span className="truncate text-sm font-bold text-white">{momentum.chance}</span>
-                  <span className="font-mono text-sm font-black tabular-nums" style={{ color: offenseColors.accent }}>
+                  <span className="font-mono text-sm font-black tabular-nums" style={{ color: onDark(offenseColors.accent) }}>
                     {momentum.value}
                   </span>
                 </div>
@@ -1137,13 +1138,13 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
               </div>
               {/* Score */}
               <div className="relative z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-white/10 px-3 py-3 sm:gap-3 sm:px-5">
-                <span className="min-w-0 truncate text-sm font-black tracking-wide sm:text-base" style={{ color: awayColor, textDecoration: currentTop ? "underline" : "none", textUnderlineOffset: "4px" }}>{awayShort}</span>
+                <span className="min-w-0 truncate text-sm font-black tracking-wide sm:text-base" style={{ color: onDark(awayColor), textDecoration: currentTop ? "underline" : "none", textUnderlineOffset: "4px" }}>{awayShort}</span>
                 <span className="whitespace-nowrap font-mono text-4xl font-black leading-none text-white tabular-nums">
-                  <AnimatedScore value={currentScore.away} color={awayColor} active={scoringSide === "away"} label="away-hud" />
+                  <AnimatedScore value={currentScore.away} color={onDark(awayColor)} active={scoringSide === "away"} label="away-hud" />
                   <span className="text-gray-500 mx-2 text-3xl">-</span>
-                  <AnimatedScore value={currentScore.home} color={homeColor} active={scoringSide === "home"} label="home-hud" />
+                  <AnimatedScore value={currentScore.home} color={onDark(homeColor)} active={scoringSide === "home"} label="home-hud" />
                 </span>
-                <span className="min-w-0 truncate text-right text-sm font-black tracking-wide sm:text-base" style={{ color: homeColor, textDecoration: !currentTop ? "underline" : "none", textUnderlineOffset: "4px" }}>{homeShort}</span>
+                <span className="min-w-0 truncate text-right text-sm font-black tracking-wide sm:text-base" style={{ color: onDark(homeColor), textDecoration: !currentTop ? "underline" : "none", textUnderlineOffset: "4px" }}>{homeShort}</span>
               </div>
               {/* Diamond + Count */}
               <div className="relative z-10 flex items-center gap-4 px-3 py-3 sm:gap-6 sm:px-5 sm:py-4">
@@ -1201,13 +1202,13 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                   {halfLabel(currentInning, currentTop)}
                 </div>
                 <div className="relative z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-white/10 px-3 py-3 sm:gap-3 sm:px-5">
-                  <span className="min-w-0 truncate text-sm font-black tracking-wide sm:text-base" style={{ color: awayColor, textDecoration: currentTop ? "underline" : "none", textUnderlineOffset: "4px" }}>{awayShort}</span>
+                  <span className="min-w-0 truncate text-sm font-black tracking-wide sm:text-base" style={{ color: onDark(awayColor), textDecoration: currentTop ? "underline" : "none", textUnderlineOffset: "4px" }}>{awayShort}</span>
                   <span className="whitespace-nowrap font-mono text-4xl font-black leading-none text-white tabular-nums">
-                    <AnimatedScore value={currentScore.away} color={awayColor} active={scoringSide === "away"} label="away-hud-md" />
+                    <AnimatedScore value={currentScore.away} color={onDark(awayColor)} active={scoringSide === "away"} label="away-hud-md" />
                     <span className="text-gray-500 mx-2 text-3xl">-</span>
-                    <AnimatedScore value={currentScore.home} color={homeColor} active={scoringSide === "home"} label="home-hud-md" />
+                    <AnimatedScore value={currentScore.home} color={onDark(homeColor)} active={scoringSide === "home"} label="home-hud-md" />
                   </span>
-                  <span className="min-w-0 truncate text-right text-sm font-black tracking-wide sm:text-base" style={{ color: homeColor, textDecoration: !currentTop ? "underline" : "none", textUnderlineOffset: "4px" }}>{homeShort}</span>
+                  <span className="min-w-0 truncate text-right text-sm font-black tracking-wide sm:text-base" style={{ color: onDark(homeColor), textDecoration: !currentTop ? "underline" : "none", textUnderlineOffset: "4px" }}>{homeShort}</span>
                 </div>
                 <div className="relative z-10 flex items-center gap-4 px-3 py-3 sm:gap-6 sm:px-5 sm:py-4">
                   <div className="grid grid-cols-3 grid-rows-2 gap-1.5 w-20 shrink-0">
@@ -1336,7 +1337,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
               <div className="overflow-hidden rounded-2xl bg-black/75">
                 <div className="flex items-center justify-between bg-white/10 px-4 py-2">
                   <span className="text-xs font-black uppercase tracking-[0.18em] text-gray-300">Pitching Staff</span>
-                  <span className="max-w-[96px] truncate text-xs font-black" style={{ color: defenseColors.primary }}>
+                  <span className="max-w-[96px] truncate text-xs font-black" style={{ color: onDark(defenseColors.primary) }}>
                     {defendingTeamName.split(" ").slice(-1)[0]}
                   </span>
                 </div>
@@ -1367,7 +1368,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                                 </span>
                               )}
                               {member.current && (
-                                <span className="shrink-0 rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider" style={{ color: defenseColors.primary }}>
+                                <span className="shrink-0 rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider" style={{ color: onDark(defenseColors.primary) }}>
                                   Now
                                 </span>
                               )}
