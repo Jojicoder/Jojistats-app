@@ -528,11 +528,12 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
   const currentInning = lastHalf?.inning ?? 1
   const currentTop    = lastHalf?.isTop  ?? true
 
-  // The scoreboard must not spoil a game that isn't revealed yet — the
-  // full lineScore/finalScore/events are the *final* result no matter how
-  // far the replay has actually gotten, so once revealed is false they'd
-  // show future innings and the end score before the replay reaches them.
-  const revealed = isDone || isGameRevealed(game.date, gameKey)
+  // The scoreboard must not spoil the replay: lineScore/finalScore/events are
+  // the *final* result however far the replay has got. A game whose result is
+  // already public can still be shown in full on request.
+  const resultIsPublic = isGameRevealed(game.date, gameKey)
+  const [showResult, setShowResult] = useState(false)
+  const revealed = isDone || (resultIsPublic && showResult)
   const halfOrder = (inning: number, isTop: boolean) => inning * 2 + (isTop ? 0 : 1)
   const scoreboardLineScore = useMemo(() => {
     if (revealed) return game.lineScore
@@ -862,6 +863,15 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                   {paused ? "Paused" : "Live"}
                 </span>
             }
+            {!isDone && resultIsPublic && (
+              <button
+                type="button"
+                onClick={() => setShowResult((value) => !value)}
+                className="inline-flex h-7 items-center rounded-lg border border-gray-200 bg-white px-2 text-xs font-bold text-gray-600 transition hover:bg-gray-50"
+              >
+                {showResult ? "Hide result" : "Show result"}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setPaused((value) => !value)}
