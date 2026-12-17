@@ -15,7 +15,7 @@ function Baseball() {
 const features = [
   {
     label: "Record Games",
-    desc: "Log at-bats, pitching, and fielding in real time.",
+    desc: "Log batting and pitching results during or after a game.",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-7 w-7">
         <rect x="8" y="2" width="8" height="4" rx="1" />
@@ -61,16 +61,16 @@ const features = [
 
 const steps = [
   {
-    label: "Create Team",
-    desc: "Set up your team profile and season in minutes.",
+    label: "Sign Up",
+    desc: "Create a free account and confirm your email.",
   },
   {
-    label: "Add Players",
-    desc: "Build your roster by adding players and positions.",
+    label: "Get Access",
+    desc: "The admin approves you and assigns your team and role.",
   },
   {
-    label: "Record Game",
-    desc: "Enter game results and watch stats update instantly.",
+    label: "Track Stats",
+    desc: "View your team's stats. Recorders enter game results.",
   },
 ]
 
@@ -171,7 +171,7 @@ export default function LandingPage() {
                 </a>
               </div>
 
-              <p className="mt-4 text-xs leading-5 text-slate-600">No credit card required · Set up in under 5 minutes</p>
+              <p className="mt-4 text-xs leading-5 text-slate-600">No credit card required · Team access is approved by the admin</p>
             </div>
 
             {/* Dashboard preview */}
@@ -295,7 +295,7 @@ export default function LandingPage() {
             <div className="text-center">
               <p className="text-xs font-bold uppercase tracking-widest text-green-700">How It Works</p>
               <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-green-950 sm:text-4xl">
-                Up and running in 3 steps
+                Get started in 3 steps
               </h2>
             </div>
 
@@ -388,10 +388,10 @@ export default function LandingPage() {
           />
           <div className="relative mx-auto flex max-w-5xl flex-col items-center gap-5 text-center sm:gap-6">
             <h2 className="text-2xl font-extrabold tracking-tight sm:text-4xl">
-              Start tracking your team today.
+              Start tracking your team.
             </h2>
             <p className="max-w-xl text-sm text-green-300 sm:text-base">
-              Join coaches who have already ditched the spreadsheets. Free forever for one team.
+              Turn game records into team and player stats. Free to use; access is approved by the admin.
             </p>
             <div className="flex flex-col gap-3 sm:flex-row">
               <Link
