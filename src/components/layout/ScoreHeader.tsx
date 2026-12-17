@@ -21,7 +21,7 @@ export default function ScoreHeader({ eyebrow, title, leading, actions, stats, c
           {leading}
           <div className="min-w-0">
             <p className="text-xs font-bold uppercase tracking-widest text-white/85">{eyebrow}</p>
-            <h1 className="break-words text-2xl font-extrabold leading-tight">{title}</h1>
+            <h1 className="display-type break-words text-2xl leading-tight">{title}</h1>
           </div>
         </div>
         {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}

@@ -1,3 +1,4 @@
+import ScoreHeader from "../layout/ScoreHeader"
 import type { ReactNode } from "react"
 import { Link } from "react-router-dom"
 
@@ -41,10 +42,9 @@ export default function AuthLayout({
 
       <main className="flex flex-1 items-center justify-center px-4 py-10">
         <div className="w-full max-w-sm overflow-hidden rounded-2xl border border-green-950/15 bg-white shadow-xl shadow-green-950/10">
-          <div className="scoreboard border-b-4 border-[#ce392d] px-6 py-5 text-[#fff4db]">
-            <h1 className="display-type -skew-x-6 text-4xl">{title}</h1>
-            <p className="mt-1 text-sm">{subtitle}</p>
-          </div>
+          <ScoreHeader className="" eyebrow="JojiStats" title={title}>
+            <p className="mt-2 text-sm">{subtitle}</p>
+          </ScoreHeader>
           {children}
         </div>
       </main>

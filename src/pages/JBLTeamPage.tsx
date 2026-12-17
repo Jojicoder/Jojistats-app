@@ -160,7 +160,7 @@ export default function JBLTeamPage() {
                 <ScoreHeader
                   eyebrow={<>{team.league}{season ? ` · ${season} Season` : ""}</>}
                   title={team.name}
-                  leading={<span className="shrink-0 rounded-xl bg-white/90 p-1">{teamBadge(team.name, "2xl")}</span>}
+                  leading={teamBadge(team.name, "2xl")}
                   stats={[
                     ["Record", `${team.wins}-${team.losses}`],
                     ["Win PCT", fmtAvg(team.pct)],

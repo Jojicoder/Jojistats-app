@@ -35,7 +35,7 @@ export default function TeamIdentityTab({
       <ScoreHeader
         eyebrow={division ?? "JBL"}
         title={teamName}
-        leading={<span className="shrink-0 rounded-xl bg-white/90 p-1">{teamBadge(teamName, "2xl")}</span>}
+        leading={teamBadge(teamName, "2xl")}
       />
 
       <section className="rounded-2xl bg-white p-4 shadow-sm sm:p-5">

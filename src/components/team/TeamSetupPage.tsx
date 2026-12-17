@@ -1,3 +1,4 @@
+import ScoreHeader from "../layout/ScoreHeader"
 import { useMemo, useState } from "react"
 import type { Team, Player, SavedBattingGameEntry } from "../../types"
 import { fmtRate } from "../../utils/metrics"
@@ -164,10 +165,7 @@ export default function TeamSetupPage({
   return (
     <main className="w-full">
       <div className="w-full space-y-6">
-        <div className="rounded-2xl bg-white p-4 shadow-sm sm:p-6">
-          <p className="text-xs font-bold uppercase tracking-widest text-green-700">Team Setup</p>
-          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-gray-900">Manage team and roster</h1>
-
+        <ScoreHeader eyebrow="Team Setup" title="Manage team and roster">
           <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
             <div className="flex items-center gap-3 rounded-full bg-[#f7f8f3] px-3 py-1 text-sm text-gray-600">
               <span>Season</span>
@@ -185,7 +183,7 @@ export default function TeamSetupPage({
               </select>
             </div>
           </div>
-        </div>
+        </ScoreHeader>
 
         <div className={`grid grid-cols-1 gap-6 ${hideTeamManagement ? "xl:grid-cols-2" : "xl:grid-cols-3"}`}>
           {!hideTeamManagement && (

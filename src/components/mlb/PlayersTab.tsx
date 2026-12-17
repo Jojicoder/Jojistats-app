@@ -278,9 +278,9 @@ export default function PlayersTab({
                 leading={<>
                   {selectedTeamId && (
                     <img
-                      src={`https://www.mlbstatic.com/team-logos/${selectedTeamId}.svg`}
+                      src={`https://www.mlbstatic.com/team-logos/team-cap-on-dark/${selectedTeamId}.svg`}
                       alt=""
-                      className="hidden h-12 w-12 shrink-0 rounded-xl bg-white/90 object-contain p-1 min-[420px]:block"
+                      className="hidden h-12 w-12 shrink-0 object-contain min-[420px]:block"
                     />
                   )}
                   <img

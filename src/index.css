@@ -262,6 +262,11 @@ html:has(.mlb-themed) .site-page-content {
   background-color: color-mix(in srgb, var(--mlb-primary) 85%, black);
 }
 
+/* Player trend charts draw in the team color */
+.mlb-themed svg[aria-label="Player season trend"] [stroke="#166534"] { stroke: var(--mlb-primary); }
+.mlb-themed svg[aria-label="Player season trend"] circle[fill="#166534"] { fill: var(--mlb-primary); }
+.mlb-themed svg[aria-label="Player season trend"] stop { stop-color: var(--mlb-primary); }
+
 /* Other navs: team-tinted background */
 .mlb-themed nav:not(.scorebar) {
   background: color-mix(in srgb, var(--mlb-primary) 14%, white) !important;

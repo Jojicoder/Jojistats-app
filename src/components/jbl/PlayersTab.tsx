@@ -292,7 +292,7 @@ function PlayerDetail({
         {entry.name}
       </>}
       leading={<>
-        <span className="shrink-0 rounded-xl bg-white/90 p-1">{teamBadge(teamName, "xl")}</span>
+        {teamBadge(teamName, "xl")}
         <DefaultAvatar className="h-14 w-14 sm:h-16 sm:w-16" />
       </>}
       actions={canToggle && (

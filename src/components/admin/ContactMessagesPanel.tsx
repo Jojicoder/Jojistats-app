@@ -1,3 +1,4 @@
+import ScoreHeader from "../layout/ScoreHeader"
 import { useEffect, useMemo, useState } from "react"
 import {
   fetchContactMessages,
@@ -59,14 +60,11 @@ export default function ContactMessagesPanel() {
   }
 
   return (
-    <main className="w-full">
+    <main className="w-full space-y-4">
+      <ScoreHeader eyebrow="Contact" title="Messages" />
       <div className="rounded-xl bg-white p-4 shadow-sm sm:p-6">
         <div className="flex flex-col gap-3 border-b border-gray-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-green-700">Contact</p>
-            <h2 className="mt-1 text-xl font-extrabold tracking-tight text-gray-900">Messages</h2>
-            <p className="mt-1 text-sm text-gray-500">{unreadCount} open message{unreadCount === 1 ? "" : "s"}</p>
-          </div>
+          <p className="text-sm text-gray-600">{unreadCount} open message{unreadCount === 1 ? "" : "s"}</p>
 
           <div className="flex gap-2">
             <select

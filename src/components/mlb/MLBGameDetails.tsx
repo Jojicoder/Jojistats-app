@@ -1,3 +1,4 @@
+import ScoreHeader from "../layout/ScoreHeader"
 import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import { getGameLiveFeed } from "../../api/mlb"
@@ -366,18 +367,13 @@ export default function MLBGameDetails({ gamePk, isLive, backHref }: MLBGameDeta
   return (
     <div className="space-y-4">
       <section className="overflow-hidden rounded-2xl bg-white shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-4 py-2">
-          <div>
-            <p className="text-[9px] font-bold uppercase tracking-widest text-green-700 sm:text-[10px]">
-              Game Status
-            </p>
-            <h1 className="text-base font-extrabold leading-tight text-gray-900 sm:text-lg">
-              Game Details
-            </h1>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+        <ScoreHeader
+          className=""
+          eyebrow="Game Status"
+          title="Game Details"
+          actions={<>
             {lastUpdated && (
-              <span className="hidden text-xs text-gray-400 sm:inline">
+              <span className="hidden self-center text-xs text-white/85 sm:inline">
                 Updated {lastUpdated.toLocaleTimeString("en-US", {
                   hour: "numeric",
                   minute: "2-digit",
@@ -389,19 +385,16 @@ export default function MLBGameDetails({ gamePk, isLive, backHref }: MLBGameDeta
               type="button"
               onClick={handleRefresh}
               disabled={isRefreshing}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-bold text-green-900 shadow-sm transition hover:bg-gray-50 disabled:cursor-wait disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-black/25 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-black/40 disabled:cursor-wait disabled:opacity-60"
             >
               <span className={isRefreshing ? "inline-block animate-spin" : ""} aria-hidden="true">↻</span>
               {isRefreshing ? "Refreshing..." : "Refresh"}
             </button>
-            <Link
-              to={backHref}
-              className="shrink-0 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-green-900 shadow-sm hover:bg-gray-50"
-            >
+            <Link to={backHref} className="shrink-0 rounded-lg bg-black/25 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-black/40">
               ← Back
             </Link>
-          </div>
-        </div>
+          </>}
+        />
 
         {error && feed && <p className="px-4 pt-2 text-right text-xs text-red-500">{error}</p>}
 

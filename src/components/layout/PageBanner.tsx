@@ -1,4 +1,6 @@
-/** Full-width scoreboard band that titles a standalone page. */
+import ScoreHeader from "./ScoreHeader"
+
+/** Titles a standalone page, lined up with its content column. */
 export default function PageBanner({
   kicker,
   title,
@@ -9,12 +11,10 @@ export default function PageBanner({
   text?: string
 }) {
   return (
-    <div className="scoreboard border-b-4 border-[#ce392d] px-5 py-8 text-[#fff4db] sm:py-10">
-      <div className="mx-auto max-w-3xl">
-        <p className="text-xs font-bold uppercase tracking-[0.18em]">{kicker}</p>
-        <h1 className="display-type mt-1 -skew-x-6 text-4xl sm:text-6xl">{title}</h1>
-        {text && <p className="mt-2 text-sm sm:text-base">{text}</p>}
-      </div>
+    <div className="mx-auto w-full max-w-3xl px-4 pt-4 sm:px-6 sm:pt-6">
+      <ScoreHeader eyebrow={kicker} title={title}>
+        {text && <p className="mt-2 text-sm">{text}</p>}
+      </ScoreHeader>
     </div>
   )
 }

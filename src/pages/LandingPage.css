@@ -1,8 +1,6 @@
 .ballpark .headline {
   font-size: clamp(2.55rem, 11.5vw, 5rem);
   line-height: 0.96;
-  transform: skewX(-6deg);
-  transform-origin: left bottom;
 }
 
 @media (min-width: 64rem) {

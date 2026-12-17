@@ -1,3 +1,4 @@
+import ScoreHeader from "../layout/ScoreHeader"
 import { useEffect, useMemo, useState } from "react"
 import type { Player, Team, UserAccess } from "../../types"
 
@@ -99,9 +100,9 @@ export default function UserAccessPanel({
   }
 
   return (
-    <div className="rounded-2xl bg-white p-4 shadow-sm sm:p-6">
-      <p className="text-xs font-bold uppercase tracking-widest text-green-700">User Access</p>
-      <h2 className="mt-1 text-xl font-extrabold tracking-tight text-gray-900">Assign Login</h2>
+    <div className="space-y-4">
+      <ScoreHeader eyebrow="User Access" title="Assign Login" />
+      <div className="rounded-2xl bg-white p-4 shadow-sm sm:p-6">
 
       <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-[1fr_180px_220px_180px_auto]">
         <input
@@ -218,6 +219,7 @@ export default function UserAccessPanel({
             </div>
           ))
         )}
+      </div>
       </div>
     </div>
   )

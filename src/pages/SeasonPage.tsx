@@ -1,3 +1,4 @@
+import ScoreHeader from "../components/layout/ScoreHeader"
 import { useMemo, useState } from "react"
 import {
   simulateSeason,
@@ -473,16 +474,11 @@ export default function SeasonPage() {
       <div className="max-w-7xl mx-auto w-full px-4 py-6 space-y-6">
 
         {/* Header controls */}
-        <div className="scoreboard flex flex-wrap items-center justify-between gap-4 rounded-2xl border-b-4 border-[#ce392d] p-5 text-[#fff4db]">
-          <div>
-            <h1 className="display-type text-4xl">JBL 2026 シーズン</h1>
-            {season && (
-              <p className="text-sm mt-0.5">
-                {season.results.length} 試合 · Seed: {season.seed.toString(16).toUpperCase()}
-              </p>
-            )}
-          </div>
-          <div className="flex items-center gap-2">
+        <ScoreHeader
+          eyebrow="Season Simulator"
+          title="JBL 2026 シーズン"
+          actions={
+          <>
             <input
               className="rounded-lg border border-gray-200 bg-white text-gray-900 text-sm px-3 py-2 w-32 font-mono"
               placeholder="Seed (任意)"
@@ -496,8 +492,15 @@ export default function SeasonPage() {
             >
               {running ? "シミュレート中…" : season ? "再シミュレート" : "シーズンをシミュレート"}
             </button>
-          </div>
-        </div>
+          </>
+          }
+        >
+          {season && (
+            <p className="mt-2 text-sm">
+              {season.results.length} 試合 · Seed: {season.seed.toString(16).toUpperCase()}
+            </p>
+          )}
+        </ScoreHeader>
 
         {/* No season yet */}
         {!season && !running && (

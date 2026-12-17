@@ -172,9 +172,9 @@ export default function MLBTeamPage() {
               title={team.name}
               leading={
                 <img
-                  src={`https://www.mlbstatic.com/team-logos/${team.id}.svg`}
+                  src={`https://www.mlbstatic.com/team-logos/team-cap-on-dark/${team.id}.svg`}
                   alt={`${team.name} logo`}
-                  className="h-14 w-14 shrink-0 rounded-xl bg-white/90 object-contain p-1.5 sm:h-16 sm:w-16"
+                  className="h-14 w-14 shrink-0 object-contain sm:h-16 sm:w-16"
                 />
               }
               actions={team.venue?.name && <span className="rounded-full bg-black/25 px-3 py-1 text-xs font-bold">{team.venue.name}</span>}

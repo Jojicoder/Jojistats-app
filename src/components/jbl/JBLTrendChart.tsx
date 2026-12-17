@@ -1,3 +1,4 @@
+import { useElementWidth } from "../../hooks/useElementWidth"
 import { useMemo, useState } from "react"
 import { getStatColor } from "../mlb/playerStats"
 import type { BattingRawGame, PitchingRawGame } from "./stats"
@@ -10,7 +11,6 @@ import {
 } from "./JBLTrendChartUtils"
 import { useResetOnChange } from "../../hooks/useResetOnChange"
 
-const CW = 640
 const CH = 240
 const CP = { top: 16, right: 16, bottom: 36, left: 48 }
 
@@ -20,6 +20,7 @@ type Props =
 
 export default function JBLTrendChart(props: Props) {
   const { mode, log } = props
+  const [measureChart, CW] = useElementWidth(240)
   const [metric, setMetric] = useState<ChartMetric>("avg")
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null)
   const [windowMode, setWindowMode] = useState<WindowMode>("recent")
@@ -191,9 +192,9 @@ export default function JBLTrendChart(props: Props) {
           )}
         </div>
 
-        <div className="mt-4 overflow-x-auto sm:mt-6">
+        <div ref={measureChart} className="mt-4">
           <svg
-            className="h-64 min-w-105 w-full sm:h-72 sm:min-w-130"
+            className="w-full"
             viewBox={`0 0 ${CW} ${CH}`}
             role="img"
             aria-label="Player season trend"

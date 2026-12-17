@@ -847,14 +847,14 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
         className={`relative rounded-2xl bg-white shadow-sm overflow-hidden ${scoringSide ? "jbl-score-flash" : ""}`}
         style={scoreFlashStyle}
       >
-        <div className="relative z-10 px-4 py-3 border-b border-gray-100 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <span className="text-xs font-bold uppercase tracking-widest text-gray-400">
+        <div className="scoreboard score-band relative z-10 px-4 py-3 border-b-[3px] border-[#ce392d] flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <span className="display-type text-lg uppercase tracking-wide text-[#fff4db]">
             JBL Game · {game.date}
           </span>
           <div className="flex flex-wrap items-center gap-2">
             {isDone
-              ? <span className="text-xs font-bold text-gray-500 uppercase tracking-widest">Final</span>
-              : <span className="flex items-center gap-1.5 text-xs font-bold text-red-500 uppercase tracking-widest">
+              ? <span className="text-xs font-bold text-white/85 uppercase tracking-widest">Final</span>
+              : <span className="flex items-center gap-1.5 rounded-full bg-white px-2 py-1 text-xs font-bold text-red-600 uppercase tracking-widest">
                   <span className={`inline-block h-1.5 w-1.5 rounded-full bg-red-500 ${paused ? "" : "animate-pulse"}`} />
                   {paused ? "Paused" : "Live"}
                 </span>
@@ -908,10 +908,10 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
           </div>
         </div>
 
-        <div className="relative z-10 flex items-center justify-between gap-4 px-6 py-5">
+        <div className="relative z-10 flex items-center justify-between gap-2 px-3 py-4 sm:gap-4 sm:px-6 sm:py-5">
           <div className="flex min-w-0 flex-1 items-center gap-3">
             {teamBadge(game.away, "3xl")}
-            <div className="min-w-0">
+            <div className="hidden sm:block min-w-0">
               <p className="truncate text-base font-bold text-gray-800">{game.away}</p>
               <p className="text-xs font-bold uppercase tracking-wider" style={{ color: awayColor }}>{awayShort}</p>
             </div>
@@ -933,7 +933,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
 
           <div className="flex min-w-0 flex-1 flex-row-reverse items-center gap-3">
             {teamBadge(game.home, "3xl")}
-            <div className="min-w-0 text-right">
+            <div className="hidden sm:block min-w-0 text-right">
               <p className="truncate text-base font-bold text-gray-800">{game.home}</p>
               <p className="text-xs font-bold uppercase tracking-wider" style={{ color: homeColor }}>{homeShort}</p>
             </div>
