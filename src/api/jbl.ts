@@ -1,5 +1,6 @@
 import { ALL_TEAMS, DIVISIONS, DIVISION_NAMES } from "../sim/jblSeason"
 import type { JblGameJson, JblSeasonJson } from "../sim/jblJsonTypes"
+import type { Pool } from "../components/jbl/pool"
 
 /** Newest first. A season is used once its first game has been played; the oldest is the fallback. */
 export const JBL_SEASONS = [2027, 2026]
@@ -213,13 +214,15 @@ async function loadGameDetails(
   )
 }
 
-export async function getJblVisibleGames(asOfDate = todayKey(), year?: number): Promise<JblGameJson[]> {
+/** Finished games up to a date; only one team's when `team` is given. */
+export async function getJblVisibleGames(asOfDate = todayKey(), year?: number, team?: string): Promise<JblGameJson[]> {
   const root = await seasonRoot(year)
   const season = await fetchJson<JblSeasonJson>(`${root}/season.json`, "JBL season")
   const gameFiles = await fetchJson<string[]>(`${root}/games/index.json`, "JBL game index")
 
   return loadGameDetails(
-    season.schedule.filter((game) => game.date <= asOfDate && Boolean(game.finalScore)),
+    season.schedule.filter((game) =>
+      game.date <= asOfDate && Boolean(game.finalScore) && (!team || game.away === team || game.home === team)),
     gameFiles,
     root,
   )
@@ -305,6 +308,11 @@ export type JblSeasonStats = {
 export async function getJblStats(season?: number): Promise<JblSeasonStats | null> {
   const year = season ?? (await getJblSeason())
   return (await fetchJsonOrNull(`${seasonRootOf(year)}/stats.json`)) as JblSeasonStats | null
+}
+
+/** pool.json (scripts/build-jbl-pool.ts); null if the season has none. */
+export async function getJblPool(year?: number) {
+  return (await fetchJsonOrNull(`${await seasonRoot(year)}/pool.json`)) as Pool | null
 }
 
 export type JblSeasonOverview = {

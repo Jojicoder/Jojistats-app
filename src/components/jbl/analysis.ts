@@ -36,16 +36,11 @@ const emptyTotals = (): Totals => ({
   swings: 0, whiffs: 0, outside: 0, chases: 0, fastballs: 0, velo: 0,
 })
 
-type League = { totals: Map<string, Totals>; teamGames: Map<string, number> }
-const cache = new WeakMap<JblGameJson[], Partial<Record<Side, League>>>()
+export type League = { totals: [string, Totals][]; teamGames: Record<string, number> }
 
-function leagueTotals(games: JblGameJson[], side: Side): League {
-  const cached = cache.get(games) ?? {}
-  cache.set(games, cached)
-  if (cached[side]) return cached[side]
-
+export function leagueTotals(games: JblGameJson[], side: Side): League {
   const totals = new Map<string, Totals>()
-  const teamGames = new Map<string, number>()
+  const teamGames: Record<string, number> = {}
   const rowFor = (key: string) => {
     let row = totals.get(key)
     if (!row) totals.set(key, (row = emptyTotals()))
@@ -53,7 +48,7 @@ function leagueTotals(games: JblGameJson[], side: Side): League {
   }
 
   for (const game of games) {
-    for (const team of [game.away, game.home]) teamGames.set(team, (teamGames.get(team) ?? 0) + 1)
+    for (const team of [game.away, game.home]) teamGames[team] = (teamGames[team] ?? 0) + 1
     for (const event of game.events) {
       if (event.type === "pitch") {
         const row = rowFor(playerKey(game, event.half, side, event.batter, event.pitcher))
@@ -84,7 +79,7 @@ function leagueTotals(games: JblGameJson[], side: Side): League {
       }
     }
   }
-  return (cached[side] = { totals, teamGames })
+  return { totals: [...totals], teamGames }
 }
 
 type Metric = {
@@ -126,16 +121,15 @@ const METRICS: Record<Side, Metric[]> = {
 const MIN_PA_PER_GAME: Record<Side, number> = { batting: 2.1, pitching: 1.25 }
 
 /** Rank among qualified players, 0–100 with 100 best. */
-export function jblPercentiles(games: JblGameJson[], side: Side, team: string, name: string) {
-  const { totals, teamGames } = leagueTotals(games, side)
+export function jblPercentiles({ totals, teamGames }: League, side: Side, team: string, name: string) {
   const minimum = (key: string) =>
-    Math.ceil(MIN_PA_PER_GAME[side] * (teamGames.get(key.slice(0, key.indexOf(":"))) ?? 0))
+    Math.ceil(MIN_PA_PER_GAME[side] * (teamGames[key.slice(0, key.indexOf(":"))] ?? 0))
   const key = `${team}:${name}`
-  const player = totals.get(key)
+  const player = totals.find(([k]) => k === key)?.[1]
   const required = minimum(key)
   if (!player || player.pa < required) return { pa: player?.pa ?? 0, required, metrics: [] }
 
-  const pool = [...totals].filter(([k, t]) => t.pa >= minimum(k)).map(([, t]) => t)
+  const pool = totals.filter(([k, t]) => t.pa >= minimum(k)).map(([, t]) => t)
   const metrics = METRICS[side].flatMap((metric) => {
     const own = metric.value(player)
     if (own == null) return []

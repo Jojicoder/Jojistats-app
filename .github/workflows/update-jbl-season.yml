@@ -10,6 +10,10 @@ on:
       - "scripts/validate-jbl-json.mjs"
       - "scripts/compress-jbl-json.mjs"
       - "scripts/build-jbl-stats.mjs"
+      - "scripts/build-jbl-pool.ts"
+      - "src/components/jbl/analysis.ts"
+      - "src/components/jbl/pool.ts"
+      - "src/components/jbl/stats.ts"
       - "src/sim/jblJsonTypes.ts"
       - "package.json"
   workflow_dispatch:
@@ -66,6 +70,11 @@ jobs:
           repository: Jojicoder/BaseballEngine
           ref: ${{ inputs.engine_ref || 'main' }}
           path: engine
+
+      # build-jbl-pool.ts runs on Node's built-in TypeScript support
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
 
       - name: Install build dependencies
         run: sudo apt-get update && sudo apt-get install -y g++ make
@@ -127,6 +136,8 @@ jobs:
           node scripts/compress-jbl-json.mjs "${SEASON}"
           # Season totals for the Leaders tab and awards (skipped before the first game exists).
           if [ -f "${OUT_DIR}/season.json" ]; then node scripts/build-jbl-stats.mjs "${SEASON}"; fi
+          # League totals for player pages
+          if [ -f "${OUT_DIR}/season.json" ]; then node scripts/build-jbl-pool.ts "${SEASON}"; fi
 
       - name: Validate JBL JSON
         if: github.event_name != 'push'

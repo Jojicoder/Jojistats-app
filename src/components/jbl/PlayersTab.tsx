@@ -2,13 +2,14 @@ import { useEffect, useMemo, useState } from "react"
 import BandToggle from "../layout/BandToggle"
 import ScoreHeader from "../layout/ScoreHeader"
 import { useSearchParams } from "react-router-dom"
-import { getJblData, getJblVisibleGames } from "../../api/jbl"
+import { getJblData, getJblPool, getJblVisibleGames } from "../../api/jbl"
 import {
   battingFromGames, battingHandFor, battingRawGameLog,
   fmtAvg, pitchingFromGames, pitchingHandFor, pitchingRawGameLog,
 } from "./stats"
 import { teamBadge } from "./teamTheme"
-import { filterRevealedGames } from "./gameReveal"
+import { filterRevealedGames, isGameTimeRevealed } from "./gameReveal"
+import { POOL_VERSION, poolSnapshot, type PoolSnapshot } from "./pool"
 import JBLTrendChart from "./JBLTrendChart"
 import JBLGameLog from "./JBLGameLog"
 import { jblPercentiles, jblPitchTypes, jblSplits, jblSprayChart, jblZoneGrid, type Side } from "./analysis"
@@ -168,8 +169,8 @@ function StatTile({
   )
 }
 
-function Analysis({ games, side, team, name }: { games: JblGameJson[]; side: Side; team: string; name: string }) {
-  const { pa, required, metrics } = useMemo(() => jblPercentiles(games, side, team, name), [games, side, team, name])
+function Analysis({ games, league, side, team, name }: { games: JblGameJson[]; league: PoolSnapshot["league"]; side: Side; team: string; name: string }) {
+  const { pa, required, metrics } = useMemo(() => jblPercentiles(league[side], side, team, name), [league, side, team, name])
   const splits = useMemo(() => jblSplits(games, side, team, name), [games, side, team, name])
   const pitchTypes = useMemo(() => jblPitchTypes(games, side, team, name), [games, side, team, name])
   const balls = useMemo(() => jblSprayChart(games, side, team, name), [games, side, team, name])
@@ -287,6 +288,7 @@ function PlayerDetail({
   battingData,
   pitchingData,
   games,
+  league,
   teamAvgHitting,
   teamAvgEra,
 }: {
@@ -295,6 +297,7 @@ function PlayerDetail({
   battingData?: SimBatter
   pitchingData?: SimPitcher
   games: JblGameJson[]
+  league: PoolSnapshot["league"]
   teamAvgHitting: Record<ChartMetric, number>
   teamAvgEra: number
 }) {
@@ -362,7 +365,7 @@ function PlayerDetail({
             <StatTile label="SB" value={String(p.sb)} />
           </div>
         </section>
-        <Analysis games={games} side="batting" team={teamName} name={p.name} />
+        <Analysis games={games} league={league} side="batting" team={teamName} name={p.name} />
         <JBLTrendChart mode="hitting" log={log} teamAverage={teamAvgHitting} />
         <JBLGameLog mode="hitting" log={log} />
       </div>
@@ -391,7 +394,7 @@ function PlayerDetail({
             <StatTile label="SV" value={String(p.sv)} />
           </div>
         </section>
-        <Analysis games={games} side="pitching" team={teamName} name={p.name} />
+        <Analysis games={games} league={league} side="pitching" team={teamName} name={p.name} />
         <JBLTrendChart mode="pitching" log={log} teamAverage={teamAvgEra} role={role} />
         <JBLGameLog mode="pitching" log={log} />
       </div>
@@ -406,11 +409,13 @@ function TeamRosterExplorer({
   batters,
   pitchers,
   games,
+  league,
 }: {
   teamName: string
   batters: SimBatter[]
   pitchers: SimPitcher[]
   games: JblGameJson[]
+  league: PoolSnapshot["league"]
 }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const [rosterSort, setRosterSort] = useState<RosterSort>("az")
@@ -482,6 +487,7 @@ function TeamRosterExplorer({
             battingData={batters.find((b) => b.name === selected.name)}
             pitchingData={pitchers.find((p) => p.name === selected.name)}
             games={games}
+            league={league}
             teamAvgHitting={teamAvgHitting}
             teamAvgEra={teamAvgEra}
           />
@@ -503,10 +509,8 @@ export default function PlayersTab({
   season: number
 }) {
   const [mode, setMode] = useState<SimPlayerMode>("batting")
-  const [batters, setBatters] = useState<SimBatter[]>([])
-  const [pitchers, setPitchers] = useState<SimPitcher[]>([])
+  const [data, setData] = useState<PoolSnapshot | null>(null)
   const [games, setGames] = useState<JblGameJson[]>([])
-  const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
 
   useEffect(() => {
@@ -515,15 +519,21 @@ export default function PlayersTab({
     async function load() {
       try {
         const { visibleThrough } = await getJblData(undefined, season)
-        const games = filterRevealedGames(await getJblVisibleGames(visibleThrough, season))
+        const loadGames = async (team?: string) =>
+          filterRevealedGames(await getJblVisibleGames(visibleThrough, season, team))
+        const [pool, teamGames] = await Promise.all([
+          getJblPool(season),
+          selectedTeamName ? loadGames(selectedTeamName) : null,
+        ])
+        // Without a usable file, fall back to adding up every game here
+        const snapshot = (pool?.version === POOL_VERSION
+          ? pool.snapshots.find((candidate) => isGameTimeRevealed(candidate.through))
+          : null) ?? poolSnapshot(await loadGames())
         if (cancelled) return
-        setBatters(battingFromGames(games))
-        setPitchers(pitchingFromGames(games))
-        setGames(games)
+        setData(snapshot)
+        setGames(teamGames ?? [])
       } catch {
         if (!cancelled) setError("Failed to load JBL player stats.")
-      } finally {
-        if (!cancelled) setLoading(false)
       }
     }
 
@@ -531,13 +541,16 @@ export default function PlayersTab({
     return () => {
       cancelled = true
     }
-  }, [season])
+  }, [season, selectedTeamName])
 
+  // A team's own numbers come from its games, which may be newer than the league file
+  const batters = useMemo(() => (selectedTeamName ? battingFromGames(games) : data?.batters ?? []), [selectedTeamName, games, data])
+  const pitchers = useMemo(() => (selectedTeamName ? pitchingFromGames(games) : data?.pitchers ?? []), [selectedTeamName, games, data])
   const filteredBatters = selectedTeamName ? batters.filter((p) => p.team === selectedTeamName) : batters
   const filteredPitchers = selectedTeamName ? pitchers.filter((p) => p.team === selectedTeamName) : pitchers
 
-  if (loading) return <div className="p-4 text-sm text-gray-500">Loading...</div>
   if (error) return <div className="rounded-2xl bg-white p-6 shadow-sm text-sm text-red-500">{error}</div>
+  if (!data) return <div className="p-4 text-sm text-gray-500">Loading...</div>
 
   if (selectedTeamName) {
     return (
@@ -546,6 +559,7 @@ export default function PlayersTab({
         batters={filteredBatters}
         pitchers={filteredPitchers}
         games={games}
+        league={data.league}
       />
     )
   }

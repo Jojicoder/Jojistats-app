@@ -64,7 +64,7 @@ export default function JBLTeamPage() {
           return
         }
         const { teams, visibleThrough } = await getJblData(undefined, year)
-        const rawGames = filterRevealedGames(await getJblVisibleGames(visibleThrough, year))
+        const rawGames = filterRevealedGames(await getJblVisibleGames(visibleThrough, year, ALL_TEAMS.find((name) => jblTeamSlug(name) === teamId)))
         if (cancelled) return
         setTeams(teams)
         setBatters(battingFromGames(rawGames))
@@ -81,7 +81,7 @@ export default function JBLTeamPage() {
     return () => {
       cancelled = true
     }
-  }, [season])
+  }, [season, teamId])
 
   const team = teams.find((candidate) => candidate.id === teamId) ?? null
   // Known even before the season's data arrives, so the header keeps its team

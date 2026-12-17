@@ -1,4 +1,4 @@
-import { extraBaseHits } from "./analysis"
+import { extraBaseHits } from "./analysis.ts"
 import type { JblGameJson } from "../../sim/jblJsonTypes"
 import type { GameData, PitcherRoleAbbr, SimBatter, SimPitcher } from "./types"
 
