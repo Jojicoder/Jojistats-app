@@ -16,6 +16,7 @@ import BatterZoneMap from "./BatterZoneMap"
 import MLBGameLog from "./MLBGameLog"
 import MLBTrendChart from "./MLBTrendChart"
 import PercentileBars from "./PercentileBars"
+import StatGuide from "./StatGuide"
 import MLBRosterSidebar from "./MLBRosterSidebar"
 import { useResetOnChange } from "../../hooks/useResetOnChange"
 import { enrichStats, getStatColor, HITTING_CARDS, PITCHING_CARDS, SP_PITCHING_CARDS, RP_PITCHING_CARDS, CL_PITCHING_CARDS } from "./playerStats"
@@ -221,6 +222,8 @@ export default function PlayersTab({
 
   const selectedTeam = teams.find((t) => t.id === selectedTeamId)
   const teamName = seasonTeamName || selectedTeam?.name
+
+  if (!selectedTeamId) return <StatGuide />
 
   return (
     <div className="space-y-4">
