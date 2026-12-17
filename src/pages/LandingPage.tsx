@@ -85,7 +85,7 @@ export default function LandingPage() {
     <div className="ballpark pb-0! flex flex-1 flex-col bg-[#faf9f2] text-slate-950 [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-4 [&_h2]:text-balance">
       {/* ── Header ── */}
       <header className="border-b-4 border-[#ce392d] bg-white px-3 py-2 sm:px-6">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-2 sm:gap-x-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 sm:gap-x-4">
           <Link to="/" className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
             <img
               src="/logo.png"
