@@ -4,6 +4,8 @@ import FieldView, { type BallTraj } from "../record/FieldView"
 import { isGrounder, playKind } from "../record/fieldPlay"
 import { teamBadge, teamColors } from "./teamTheme"
 import JBLScoreboard from "./JBLScoreboard"
+import FormReport from "./FormReport"
+import { formLevel } from "./formLevel"
 import { gameStorageKey, isGameRevealed, markGameWatched } from "./gameReveal"
 import type {
   GameData,
@@ -551,6 +553,12 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
     ? currentEvent.isTop ? "away" : "home"
     : null
 
+  // Day form of the two teams, for the small arrow beside a name (2027+ games)
+  const battingForm = useMemo(() => {
+    const sides = game.form ? [game.form.away, game.form.home] : []
+    return new Map(sides.flatMap((side) => [...side.lineup, ...side.bench]).map((e) => [e.name, e.form]))
+  }, [game.form])
+
   // ── Strike zone: 現在の打席の全投球ドット ─────────────────────────────
   const { pitchHistory, lastP } = useMemo(() => {
     const searchEnd = currentEvent?.type === "play" ? idx - 1 : idx
@@ -1062,6 +1070,14 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                       >
                         {name}
                       </span>
+                      {battingForm.has(name) && (
+                        <span
+                          className={`w-5 shrink-0 text-center text-[10px] font-black ${formLevel(battingForm.get(name)!).dark}`}
+                          title={formLevel(battingForm.get(name)!).label}
+                        >
+                          {formLevel(battingForm.get(name)!).arrow}
+                        </span>
+                      )}
                       <span className="w-8 shrink-0 text-right font-mono text-xs font-bold text-gray-500">
                         {LINEUP_POSITIONS[i] ?? ""}
                       </span>
@@ -1360,6 +1376,15 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
           </div>
 
         </div>
+      )}
+
+      {game.form && (
+        <FormReport
+          teams={[
+            { name: game.away, color: awayColor, form: game.form.away },
+            { name: game.home, color: homeColor, form: game.form.home },
+          ]}
+        />
       )}
 
       {/* Play-by-play log */}

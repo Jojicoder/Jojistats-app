@@ -150,6 +150,14 @@ export type JblPitcherBoxScore = {
   saves: number
 }
 
+// Who was available at first pitch; form is percent above (+) or below (-) normal.
+export type JblFormEntry = { name: string; form: number }
+export type JblTeamForm = {
+  lineup: JblFormEntry[]
+  bench: JblFormEntry[]
+  pitchers: JblFormEntry[] // starter first
+}
+
 export type JblGameJson = {
   schemaVersion: 1
   gameId: string
@@ -164,6 +172,7 @@ export type JblGameJson = {
   homeLineup: string[]
   awayDefense?: Record<string, string>
   homeDefense?: Record<string, string>
+  form?: { away: JblTeamForm; home: JblTeamForm } // 2027+
   winPitcher?: string | null
   lossPitcher?: string | null
   savePitcher?: string | null

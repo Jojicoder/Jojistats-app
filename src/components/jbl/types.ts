@@ -1,3 +1,4 @@
+import type { JblGameJson } from "../../sim/jblJsonTypes"
 import type { JblStandingLeague, JblTeam } from "../../api/jbl"
 import type { BallTraj } from "../record/FieldView"
 
@@ -172,6 +173,7 @@ export type GameData = {
   homeLineup: string[]
   awayDefense?: Record<string, string>
   homeDefense?: Record<string, string>
+  form?: JblGameJson["form"]
   events: GameEvent[]
   winPitcher?: string | null
   lossPitcher?: string | null
