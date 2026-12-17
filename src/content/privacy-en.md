@@ -44,6 +44,7 @@ We do not share your information with third parties without your consent, except
 | Supabase | Database, sign-in and image storage (data is stored in the United States) |
 | Vercel | Hosting the Site |
 | GitHub | Source code management (no user information is stored there) |
+| Google Drive | Storage of encrypted backups |
 | MLB Stats API and MLB image servers | Data and images on the MLB pages. Opening these pages sends your IP address to them |
 
 As a result, your information may be stored or processed outside your country.

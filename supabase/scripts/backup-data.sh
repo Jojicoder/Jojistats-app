@@ -1,5 +1,6 @@
 #!/bin/zsh
-# Monthly data backup: dump the public data, encrypt it, keep the newest 3.
+# Monthly data backup: dump the public data, encrypt it, keep the newest 3,
+# and copy the encrypted file to Google Drive (BACKUP_COPY_DIR overrides the folder).
 # Run from the repo root:  zsh supabase/scripts/backup-data.sh
 # Optional: pass an existing .sql file to encrypt instead of dumping (for tests).
 set -eu
@@ -44,3 +45,19 @@ done
 
 echo "Saved: $OUT"
 ls -1 "$DEST"
+
+# Second copy, encrypted file only. The account folder is found at run time so no address is stored here.
+COPY="${BACKUP_COPY_DIR:-}"
+if [ -z "$COPY" ]; then
+  drive=("$HOME"/Library/CloudStorage/GoogleDrive-*/"My Drive"(N))
+  [ ${#drive} -ge 1 ] && COPY="${drive[1]}/jojistats-backups"
+fi
+[ -n "$COPY" ] || { echo "WARNING: Google Drive was not found. There is NO second copy."; exit 1; }
+
+mkdir -p "$COPY"
+cp "$OUT" "$COPY/"
+cmp -s "$OUT" "$COPY/${OUT:t}" || { echo "WARNING: the copy does not match. There is NO second copy."; exit 1; }
+ls -1t "$COPY"/jojistats-*.sql.enc | tail -n +$((KEEP + 1)) | while read -r old; do
+  rm -f "$old"
+done
+echo "Copied to: $COPY"
