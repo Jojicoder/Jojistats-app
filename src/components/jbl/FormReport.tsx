@@ -11,9 +11,9 @@ function FormRows({ title, entries, numbered }: { title: string; entries: JblFor
           const level = formLevel(entry.form)
           return (
             <li key={entry.name} className="flex items-center gap-2 border-b border-gray-100 py-1 last:border-0">
-              {numbered && <span className="w-4 shrink-0 text-right font-mono text-xs text-gray-400">{i + 1}</span>}
-              <span className="min-w-0 flex-1 truncate text-sm text-gray-800">{entry.name}</span>
-              <span className={`w-16 shrink-0 rounded-full px-2 py-0.5 text-center text-[10px] font-extrabold uppercase ${level.chip} ${level.text}`}>
+              {numbered && <span className="w-4 shrink-0 text-right display-type text-sm text-gray-400">{i + 1}</span>}
+              <span className="display-type min-w-0 flex-1 truncate text-base text-gray-800">{entry.name}</span>
+              <span className={`display-type w-20 shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-center text-xs ${level.chip} ${level.text}`}>
                 {level.arrow} {level.label}
               </span>
             </li>
@@ -33,7 +33,7 @@ export default function FormReport({ teams }: { teams: { name: string; color: st
       <div className="grid gap-6 p-4 sm:grid-cols-2 sm:p-5">
         {teams.map(({ name, color, form }) => (
           <div key={name} className="min-w-0 space-y-3">
-            <p className="truncate text-sm font-black uppercase tracking-wide" style={{ color }}>{name}</p>
+            <p className="display-type truncate text-lg tracking-wide" style={{ color }}>{name}</p>
             <FormRows title="Starting Lineup" entries={form.lineup} numbered />
             <FormRows title="Bench" entries={form.bench} />
             <FormRows title="Starting Pitcher" entries={form.pitchers.slice(0, 1)} />
