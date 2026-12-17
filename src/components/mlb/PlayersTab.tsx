@@ -2,11 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   getPlayerGameLog,
   getPlayerStats,
+  getPlayerSplits,
+  type PlayerSplits,
   getRoster,
   getTeam,
   getTeamStats,
   MLB_SEASON,
 } from "../../api/mlb"
+import { PlayerSummary, SplitStats } from "./PlayerAnalysis"
 import BatterZoneMap from "./BatterZoneMap"
 import MLBGameLog from "./MLBGameLog"
 import MLBTrendChart from "./MLBTrendChart"
@@ -72,16 +75,19 @@ export default function PlayersTab({
   const [statsMode, setStatsMode] = useState<"hitting" | "pitching">("hitting")
   const [stats, setStats] = useState<Record<string, unknown> | null>(null)
   const [statsLoading, setStatsLoading] = useState(false)
+  const [splits, setSplits] = useState<PlayerSplits | null>(null)
   const [gameLog, setGameLog] = useState<GameLogSplit[]>([])
   const [teamStats, setTeamStats] = useState<MLBTeamStats | null>(null)
   const [rosterPitchingRoles, setRosterPitchingRoles] = useState<Record<number, PitchingRole>>({})
+  const [rosterOpen, setRosterOpen] = useState(false)
   const [cardsExpanded, setCardsExpanded] = useState(false)
-  const appliedInitialPlayerId = useRef<number | null>(null)
+  const appliedInitialPlayerId = useRef<string | null>(null)
   const playerRequestId = useRef(0)
 
   useResetOnChange([selectedTeamId, season], () => {
     setRoster([])
     setSelectedPlayer(null)
+    setRosterOpen(false)
     setStats(null)
     setGameLog([])
     setTeamStats(null)
@@ -155,7 +161,14 @@ export default function PlayersTab({
     playerRequestId.current = requestId
     setStatsMode(mode)
     setSelectedPlayer(player)
+    setRosterOpen(false)
     setStatsLoading(true)
+    setSplits(null)
+    void getPlayerSplits(player.person.id, mode, season, statsTeamId)
+      .catch(() => ({}))
+      .then(result => {
+        if (playerRequestId.current === requestId) setSplits(result)
+      })
     setStats(null)
     setGameLog([])
     setCardsExpanded(false)
@@ -166,7 +179,7 @@ export default function PlayersTab({
       ])
       if (playerRequestId.current !== requestId) return
       setStats(rawStats ? enrichStats(rawStats, mode) : null)
-      setGameLog(logData)
+      setGameLog(logData.slice().sort((a, b) => a.date.localeCompare(b.date)))
     } catch {
       if (playerRequestId.current !== requestId) return
       setStats(null)
@@ -177,12 +190,13 @@ export default function PlayersTab({
   }, [season, statsTeamId])
 
   useEffect(() => {
-    if (!initialPlayerId || rosterLoading || appliedInitialPlayerId.current === initialPlayerId) return
+    const selection = `${season}-${selectedTeamId}-${initialPlayerId}`
+    if (!initialPlayerId || rosterLoading || appliedInitialPlayerId.current === selection) return
     const player = roster.find((candidate) => candidate.person.id === initialPlayerId)
     if (!player) return
-    appliedInitialPlayerId.current = initialPlayerId
+    appliedInitialPlayerId.current = selection
     void handleSelectPlayer(player, getDefaultStatsMode(player))
-  }, [handleSelectPlayer, initialPlayerId, roster, rosterLoading])
+  }, [handleSelectPlayer, initialPlayerId, roster, rosterLoading, season, selectedTeamId])
 
   const handleModeChange = (mode: "hitting" | "pitching") => {
     setStatsMode(mode)
@@ -215,18 +229,31 @@ export default function PlayersTab({
       )}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
         <div className="w-full space-y-3 lg:w-64 lg:shrink-0">
-          <MLBRosterSidebar
-            selectedTeamId={selectedTeamId}
-            roster={roster}
-            rosterLoading={rosterLoading}
-            rosterSort={rosterSort}
-            sortedRoster={sortedRoster}
-            selectedPlayer={selectedPlayer}
-            pitchingRole={pitchingRole}
-            rosterPitchingRoles={rosterPitchingRoles}
-            onSortChange={setRosterSort}
-            onSelectPlayer={(player) => handleSelectPlayer(player, getDefaultStatsMode(player))}
-          />
+          {selectedPlayer && (
+            <button
+              type="button"
+              className="flex w-full items-center justify-between rounded-xl bg-white px-4 py-3 text-green-900 shadow-sm lg:hidden"
+              aria-expanded={rosterOpen}
+              onClick={() => setRosterOpen(!rosterOpen)}
+            >
+              Team Roster ({roster.length})
+              <span>{rosterOpen ? "Close −" : "Switch player +"}</span>
+            </button>
+          )}
+          <div className={selectedPlayer && !rosterOpen ? "hidden lg:block" : ""}>
+            <MLBRosterSidebar
+              selectedTeamId={selectedTeamId}
+              roster={roster}
+              rosterLoading={rosterLoading}
+              rosterSort={rosterSort}
+              sortedRoster={sortedRoster}
+              selectedPlayer={selectedPlayer}
+              pitchingRole={pitchingRole}
+              rosterPitchingRoles={rosterPitchingRoles}
+              onSortChange={setRosterSort}
+              onSelectPlayer={(player) => handleSelectPlayer(player, getDefaultStatsMode(player))}
+            />
+          </div>
         </div>
 
         <div className="min-w-0 flex-1">
@@ -235,7 +262,7 @@ export default function PlayersTab({
               {rosterError || (selectedTeam ? "Select a player to view their stats." : "Select a team and a player.")}
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="@container space-y-4">
               <div className="rounded-2xl bg-white p-4 shadow-sm sm:p-5">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                   <div className="flex min-w-0 items-start gap-2 sm:gap-3">
@@ -293,20 +320,14 @@ export default function PlayersTab({
                 </div>
 
                 {stats && !statsLoading && (
-                  <div className="mt-4 grid grid-cols-2 gap-3">
-                    <div className="rounded-xl bg-[#f7f8f3] px-4 py-3">
-                      <p className="text-xs font-bold uppercase tracking-widest text-gray-400">Games Played</p>
-                      <p className="mt-2 text-2xl font-extrabold text-green-950">{String(stats.gamesPlayed ?? "—")}</p>
-                    </div>
-                    <div className="rounded-xl bg-[#f7f8f3] px-4 py-3">
-                      <p className="text-xs font-bold uppercase tracking-widest text-gray-400">
-                        {statsMode === "hitting" ? "At Bats" : "Innings Pitched"}
-                      </p>
-                      <p className="mt-2 text-2xl font-extrabold text-green-950">
-                        {statsMode === "hitting" ? String(stats.atBats ?? "—") : String(stats.inningsPitched ?? "—")}
-                      </p>
-                    </div>
-                  </div>
+                  <>
+                    <p className="mt-3 text-xs font-medium text-gray-600">
+                      {String(stats.gamesPlayed ?? "—")} games · {statsMode === "hitting"
+                        ? `${stats.atBats ?? "—"} AB`
+                        : `${stats.inningsPitched ?? "—"} IP`}
+                    </p>
+                    <PlayerSummary mode={statsMode} log={gameLog} stats={stats} splits={splits} />
+                  </>
                 )}
               </div>
 
@@ -348,16 +369,19 @@ export default function PlayersTab({
                       })}
                     </div>
                   </section>
-                  <PercentileBars playerId={selectedPlayer.person.id} mode={statsMode} season={season} />
-                  <MLBTrendChart log={gameLog} mode={statsMode} teamStats={teamStats} />
-                  {statsMode === "hitting" && (
-                    <BatterZoneMap playerId={selectedPlayer.person.id} batSide={selectedPlayer.person.batSide?.code} season={season} teamId={statsTeamId} />
-                  )}
+                  <div className="grid gap-4 @min-[860px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+                    <PercentileBars playerId={selectedPlayer.person.id} mode={statsMode} season={season} />
+                    <MLBTrendChart log={gameLog} mode={statsMode} teamStats={teamStats} />
+                    <SplitStats mode={statsMode} splits={splits} />
+                    {statsMode === "hitting" && (
+                      <BatterZoneMap playerId={selectedPlayer.person.id} batSide={selectedPlayer.person.batSide?.code} season={season} teamId={statsTeamId} />
+                    )}
+                  </div>
                   <MLBGameLog log={gameLog} mode={statsMode} />
                 </>
               )}
               {isPastSeason && !statsLoading && (
-                <p className="text-xs text-gray-500">Season numbers are for {teamName} only.</p>
+                <p className="text-xs text-gray-500">Stats reflect {teamName} only, except for MLB-wide Savant rankings.</p>
               )}
             </div>
           )}

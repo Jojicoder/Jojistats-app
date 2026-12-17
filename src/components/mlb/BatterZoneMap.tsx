@@ -202,7 +202,7 @@ export default function BatterZoneMap({ playerId, batSide, gameLimit = 15, seaso
         ]
 
   return (
-    <section className="rounded-2xl bg-white p-4 shadow-sm sm:p-5">
+    <section className="@container min-w-0 rounded-2xl bg-white p-4 shadow-sm sm:p-5">
       {/* Header */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
@@ -219,7 +219,7 @@ export default function BatterZoneMap({ playerId, batSide, gameLimit = 15, seaso
               key={key}
               type="button"
               onClick={() => setMetric(key)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              className={`rounded-lg px-2 py-1.5 text-xs font-semibold transition ${
                 metric === key
                   ? "bg-green-900 text-white shadow-sm"
                   : "text-gray-500 hover:text-green-900"
@@ -255,7 +255,7 @@ export default function BatterZoneMap({ playerId, batSide, gameLimit = 15, seaso
       )}
 
       {!loading && grid && (
-        <div className="flex flex-col items-start gap-5 sm:flex-row">
+        <div className="flex flex-col items-center gap-4 @min-[440px]:flex-row @min-[440px]:items-start">
           {/* Grid */}
           <div className="shrink-0">
             <div className="flex gap-2">
@@ -277,7 +277,7 @@ export default function BatterZoneMap({ playerId, batSide, gameLimit = 15, seaso
                       return (
                         <div
                           key={ci}
-                          className={`relative flex h-20 w-20 flex-col items-center justify-center border border-white/40 transition-colors ${getCellColor(val, metric)}`}
+                          className={`relative flex size-16 @min-[290px]:size-20 flex-col items-center justify-center border border-white/40 transition-colors ${getCellColor(val, metric)}`}
                         >
                           <span className="text-lg font-extrabold leading-none tracking-tight">
                             {formatValue(val, metric)}
@@ -296,7 +296,7 @@ export default function BatterZoneMap({ playerId, batSide, gameLimit = 15, seaso
             {/* Column labels */}
             <div className="mt-2 flex pl-9 gap-0">
               {colLabels.map((label, i) => (
-                <div key={i} className="flex w-20 justify-center">
+                <div key={i} className="flex w-16 justify-center @min-[290px]:w-20">
                   <span className="text-[10px] font-bold uppercase tracking-widest text-gray-400">
                     {label}
                   </span>
@@ -315,13 +315,13 @@ export default function BatterZoneMap({ playerId, batSide, gameLimit = 15, seaso
               <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-gray-400">
                 {metric === "avg" ? "Batting Average" : metric === "swing" ? "Swing Rate" : "Whiff Rate"}
               </p>
-              <p className="max-w-52 text-xs leading-relaxed text-gray-400">
+              <p className="text-xs leading-relaxed text-gray-600">
                 {activeMetric.desc}
               </p>
             </div>
 
             {/* Color scale */}
-            <div className="space-y-1.5">
+            <div className="flex flex-wrap gap-2 @min-[440px]:flex-col">
               {(metric === "whiff"
                 ? [...legendItems].reverse()
                 : legendItems

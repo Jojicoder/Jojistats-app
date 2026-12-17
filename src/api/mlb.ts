@@ -129,6 +129,42 @@ type PlayerSplit = { team?: { id: number } }
 const forTeam = <T extends PlayerSplit>(splits: T[], teamId?: number) =>
   teamId ? splits.filter((split) => split.team?.id === teamId) : splits
 
+// MLB returns one row per club and a teamless total after a trade.
+function seasonLine<T extends PlayerSplit>(rows: T[], teamId?: number) {
+  if (teamId) return rows.find(row => row.team?.id === teamId)
+  return rows.find(row => !row.team?.id) ?? (rows.length === 1 ? rows[0] : undefined)
+}
+
+const splitCodes = ["vr", "vl", "h", "a", "risp"] as const
+type SplitCode = typeof splitCodes[number]
+type SplitStat = {
+  plateAppearances?: number
+  battersFaced?: number
+  atBats?: number
+  avg?: string
+  ops?: string
+  homeRuns?: number
+  strikeOuts?: number
+  baseOnBalls?: number
+}
+export type PlayerSplits = Partial<Record<SplitCode, SplitStat>>
+
+export async function getPlayerSplits(
+  playerId: number, group: "hitting" | "pitching", season: number, teamId?: number
+): Promise<PlayerSplits> {
+  const json = await fetchJson(
+    `${MLB_API}/people/${playerId}/stats?stats=statSplits&season=${season}&group=${group}&sitCodes=${splitCodes.join(",")}&gameType=R`,
+    "Player splits"
+  )
+  const rows: (PlayerSplit & { split?: { code: string }; stat?: SplitStat })[] = json.stats?.[0]?.splits ?? []
+  const result: PlayerSplits = {}
+  for (const code of splitCodes) {
+    const row = seasonLine(rows.filter(row => row.split?.code === code), teamId)
+    if (row?.stat) result[code] = row.stat
+  }
+  return result
+}
+
 export async function getPlayerStats(
   playerId: number,
   group: "hitting" | "pitching",
@@ -140,7 +176,7 @@ export async function getPlayerStats(
     "Player stats"
   )
   const splits: (PlayerSplit & { stat?: Record<string, unknown> })[] = json.stats?.[0]?.splits ?? []
-  return forTeam(splits, teamId)[0]?.stat ?? null
+  return seasonLine(splits, teamId)?.stat ?? null
 }
 
 async function getGameLogSplits(playerId: number, group: "hitting" | "pitching", season: number) {

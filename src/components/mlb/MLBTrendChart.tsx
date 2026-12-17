@@ -8,11 +8,12 @@ import {
   type ChartMetric, type WindowMode,
 } from "./MLBTrendChartUtils"
 import type { GameLogSplit } from "./types"
+import { useElementWidth } from "../../hooks/useElementWidth"
 import { useResetOnChange } from "../../hooks/useResetOnChange"
 
-const CW = 640
+
 const CH = 240
-const CP = { top: 16, right: 16, bottom: 36, left: 48 }
+const CP = { top: 16, right: 22, bottom: 36, left: 48 }
 
 export default function MLBTrendChart({
   log,
@@ -23,6 +24,7 @@ export default function MLBTrendChart({
   mode: "hitting" | "pitching"
   teamStats: MLBTeamStats | null
 }) {
+  const [measureChart, CW] = useElementWidth(240)
   const [metric, setMetric] = useState<ChartMetric>("avg")
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null)
   const [windowMode, setWindowMode] = useState<WindowMode>("recent")
@@ -41,7 +43,7 @@ export default function MLBTrendChart({
 
   if (log.length < 2) {
     return (
-      <div className="rounded-2xl bg-white p-6 shadow-sm text-sm text-gray-400">
+      <div className={`rounded-2xl bg-white p-6 shadow-sm text-sm text-gray-500 ${mode === "pitching" ? "@min-[860px]:order-last" : "first:col-span-full"}`}>
         Not enough games to show a trend yet.
       </div>
     )
@@ -77,11 +79,12 @@ export default function MLBTrendChart({
     `${getX(data.length - 1)},${CH - CP.bottom}`,
   ].join(" ")
 
+  const step = Math.max(1, Math.ceil((data.length - 1) / Math.max(1, Math.floor(plotW / 54))))
   const yTicks = [0, 0.25, 0.5, 0.75, 1.0].map((t) => t * maxVal)
   const metricLabel = mode === "pitching" ? "ERA" : metric.toUpperCase()
 
   return (
-    <section className="rounded-2xl bg-white p-4 shadow-sm sm:p-5">
+    <section className={`@container min-w-0 rounded-2xl bg-white p-4 shadow-sm ${mode === "pitching" ? "@min-[860px]:order-last" : "first:col-span-full"}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-gray-900">
@@ -110,13 +113,13 @@ export default function MLBTrendChart({
       </div>
 
       {mode === "hitting" && last && (
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-2 @min-[440px]:grid-cols-4">
           {HITTING_SUMMARY.map(({ key, desc }) => {
             const num = key === "AVG" ? last.avg : key === "OBP" ? last.obp : key === "SLG" ? slg : last.ops
             const val = fmtR(num)
-            const color = getStatColor(key === "SLG" ? "OPS" : key, val)
+            const color = getStatColor(key, val)
             return (
-              <div key={key} className={`rounded-xl p-3 sm:p-4 ${color.bg}`}>
+              <div key={key} className={`rounded-xl p-2.5 ${color.bg}`}>
                 <p className={`text-xs font-bold uppercase tracking-widest ${color.lbl}`}>{key}</p>
                 <p className="text-[11px] text-gray-400">{desc}</p>
                 <p className={`mt-2 text-2xl font-extrabold ${color.val}`}>{val}</p>
@@ -163,9 +166,9 @@ export default function MLBTrendChart({
             ]
 
         return (
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="mt-4 grid grid-cols-2 gap-2 @min-[440px]:grid-cols-4">
             {cards.map(({ key, desc, val, color }) => (
-              <div key={key} className={`rounded-xl p-3 sm:p-4 ${color.bg}`}>
+              <div key={key} className={`rounded-xl p-2.5 ${color.bg}`}>
                 <p className={`text-xs font-bold uppercase tracking-widest ${color.lbl}`}>{key}</p>
                 <p className="text-[11px] text-gray-400">{desc}</p>
                 <p className={`mt-2 text-2xl font-extrabold ${color.val}`}>{val}</p>
@@ -176,7 +179,7 @@ export default function MLBTrendChart({
       })()}
 
       <div className="mt-4 rounded-xl bg-[#f7f8f3] p-3 sm:p-4">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 @min-[380px]:flex-row @min-[380px]:items-center @min-[380px]:justify-between">
           <div>
             <p className="text-sm font-medium text-gray-700">{metricLabel} Trend</p>
             <p className="text-xs text-gray-500">{data.length} game{data.length !== 1 ? "s" : ""}</p>
@@ -199,9 +202,9 @@ export default function MLBTrendChart({
           )}
         </div>
 
-        <div className="mt-4 overflow-x-auto sm:mt-6">
+        <div ref={measureChart} className="mt-4">
           <svg
-            className="h-64 min-w-105 w-full sm:h-72 sm:min-w-130"
+            className="w-full"
             viewBox={`0 0 ${CW} ${CH}`}
             role="img"
             aria-label="Player season trend"
@@ -231,9 +234,6 @@ export default function MLBTrendChart({
             {teamAverage !== null && (
               <g>
                 <line x1={CP.left} x2={CW - CP.right} y1={getY(teamAverage)} y2={getY(teamAverage)} stroke="#6b7280" strokeWidth="2" strokeDasharray="7 5" />
-                <text x={CW - CP.right} y={Math.max(CP.top + 11, getY(teamAverage) - 6)} textAnchor="end" className="fill-gray-600 text-[10px]" fontWeight="bold">
-                  Team {mode === "pitching" ? teamAverage.toFixed(2) : fmtR(teamAverage)}
-                </text>
               </g>
             )}
 
@@ -248,7 +248,7 @@ export default function MLBTrendChart({
               const display = mode === "pitching" ? val.toFixed(2) : fmtR(val)
               const ttX = Math.max(CP.left, Math.min(cx - 60, CW - CP.right - 120))
               const ttY = Math.max(CP.top + 4, cy - 42)
-              const showLabel = i === 0 || (i + 1) % 5 === 0 || i === data.length - 1
+              const showLabel = i === data.length - 1 || (i % step === 0 && data.length - 1 - i >= step)
 
               return (
                 <g key={i} onMouseEnter={() => setHoveredIdx(i)} onMouseLeave={() => setHoveredIdx(null)}>

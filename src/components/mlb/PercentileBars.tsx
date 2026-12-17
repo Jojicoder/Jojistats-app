@@ -65,23 +65,33 @@ export default function PercentileBars({ playerId, mode, season }: PercentileBar
   if (!row) return null
 
   const metrics = (mode === "hitting" ? HITTING : PITCHING).flatMap(([key, label]) =>
-    row[key] ? [{ key, label, value: Number(row[key]) }] : []
+    row[key]?.trim() && Number.isFinite(Number(row[key])) ? [{ key, label, value: Number(row[key]) }] : []
   )
   if (metrics.length === 0) return null
 
+  const ordered = [...metrics].sort((a, b) => b.value - a.value)
+  const high = ordered[0]
+  const low = ordered[ordered.length - 1]
+
   return (
-    <section className="rounded-2xl bg-white p-4 shadow-sm">
+    <section className={`@container min-w-0 rounded-2xl bg-white p-4 shadow-sm ${mode === "pitching" ? "col-span-full" : ""}`}>
       <p className="text-xs font-bold uppercase tracking-widest text-green-700">Percentile Rankings</p>
-      <p className="mt-0.5 text-xs text-gray-400">
-        Rank among MLB players, {season}. 100 is best. Source: Baseball Savant
+      <p className="mt-0.5 text-xs text-gray-600">
+        MLB percentiles · {season} · All teams · 100 is highest · Baseball Savant
       </p>
+      {high.value > low.value && (
+        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
+          <span>Highest rank · <b className="text-gray-900">{high.label} {high.value}</b></span>
+          <span>Lowest rank · <b className="text-gray-900">{low.label} {low.value}</b></span>
+        </div>
+      )}
       <ul
-        className="mt-4 grid gap-x-8 gap-y-3 md:grid-cols-2"
+        className="mt-4 grid gap-x-8 gap-y-2 @min-[560px]:grid-cols-2 @min-[850px]:grid-cols-3"
         style={{ fontFamily: '"Barlow Condensed", Impact, sans-serif', fontSizeAdjust: 0.56 }}
       >
         {metrics.map(({ key, label, value }) => (
           <li key={key} className="flex items-center gap-3">
-            <span className="w-32 shrink-0 text-sm font-semibold text-gray-700 sm:w-40">{label}</span>
+            <span className="w-32 shrink-0 text-sm font-semibold text-gray-700">{label}</span>
             <span aria-hidden="true" className="h-2 flex-1 overflow-hidden rounded-full bg-gray-100">
               <span
                 className="block h-full rounded-full"
