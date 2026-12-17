@@ -40,11 +40,11 @@ function StandingsCard({
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-gray-100 text-xs font-bold text-gray-400">
-            <th className="px-2 pb-2 sm:px-4 text-left">Team</th>
+            <th className="px-2 pb-2 sm:px-3 text-left">Team</th>
             <th className="px-1.5 pb-2 text-right sm:px-2">W</th>
             <th className="px-1.5 pb-2 text-right sm:px-2">L</th>
             <th className="px-1.5 pb-2 text-right sm:px-2">PCT</th>
-            <th className="px-2 pb-2 sm:px-4 text-right">GB</th>
+            <th className="px-2 pb-2 sm:px-3 text-right">GB</th>
           </tr>
         </thead>
         <tbody>
@@ -63,13 +63,12 @@ function StandingsCard({
                   isSelected ? "border-l-4 border-l-green-900 bg-green-50" : ""
                 }`}
               >
-                <td className="px-2 py-3.5 sm:px-4">
+                <td className="px-2 py-3.5 sm:px-3">
                   <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-                    <span className="hidden sm:inline-flex">{teamBadge(team.name, "xl")}</span>
-                    <span className="inline-flex sm:hidden">{teamBadge(team.name, "md")}</span>
+                    {teamBadge(team.name, "md")}
                     <Link
                       to={keepSeason(`/jbl/teams/${team.id}`)}
-                      className="font-bold leading-tight hover:underline sm:truncate"
+                      className="font-bold leading-tight hover:underline"
                       style={{ color: c.primary }}
                     >
                       {team.name}
@@ -81,7 +80,7 @@ function StandingsCard({
                 <td className="px-1.5 py-3.5 text-right sm:px-2 font-mono text-gray-500">
                   {team.hasStats ? fmtAvg(team.pct) : "—"}
                 </td>
-                <td className="px-2 py-3.5 sm:px-4 text-right font-mono text-gray-400">{gb}</td>
+                <td className="px-2 py-3.5 sm:px-3 text-right font-mono text-gray-400">{gb}</td>
               </tr>
             )
           })}
@@ -233,7 +232,7 @@ export default function StandingsTab({
   return (
     <div className="space-y-4">
       {toggle}
-    <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:grid-cols-3">
       {standings.map((league) => (
         <section key={league.name} className="min-w-0 space-y-3">
           <h2 className="px-1 text-sm font-black uppercase tracking-[0.18em] text-green-900">

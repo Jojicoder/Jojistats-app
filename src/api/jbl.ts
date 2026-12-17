@@ -333,6 +333,9 @@ export async function getJblSeasonOverview(season: number): Promise<JblSeasonOve
   }
 }
 
+/** Regular-season games in a full JBL season (18 teams x 162 / 2). */
+const JBL_SEASON_GAMES = 1458
+
 /** Final (or current) standings and postseason of any published season. */
 export async function getJblSeasonArchive(season: number): Promise<JblSeasonArchive | null> {
   const root = seasonRootOf(season)
@@ -342,7 +345,8 @@ export async function getJblSeasonArchive(season: number): Promise<JblSeasonArch
   return {
     season,
     playedGames: finished.length,
-    totalGames: data.schedule.length,
+    // An incremental season.json only lists the games played so far
+    totalGames: Math.max(data.schedule.length, JBL_SEASON_GAMES),
     standings: buildStandings(hydrateTeams(data, finished)),
     playoffs: await fetchJsonOrNull(`${root}/playoffs.json`),
   }

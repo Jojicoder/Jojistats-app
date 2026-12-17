@@ -1,3 +1,4 @@
+import { toOuts } from "./innings.ts"
 import { extraBaseHits } from "./analysis.ts"
 import type { JblGameJson } from "../../sim/jblJsonTypes"
 import type { GameData, PitcherRoleAbbr, SimBatter, SimPitcher } from "./types"
@@ -274,7 +275,7 @@ export function pitchingRawGameLog(games: JblGameJson[], team: string, name: str
       gameId: game.gameId,
       opp: game.away === team ? game.home : game.away,
       isHome: game.home === team,
-      ip: row.ip,
+      ip: toOuts(row.ip) / 3,
       er: row.er,
       bb: row.bb,
       h: row.h,
@@ -326,7 +327,7 @@ export function pitchingFromGames(games: JblGameJson[]): SimPitcher[] {
         games: 0,
         gamesStarted: 0,
       }
-      row.ip += player.ip
+      row.ip = (toOuts(row.ip) + toOuts(player.ip)) / 3
       row.h += player.h
       row.r += player.r
       row.er += player.er

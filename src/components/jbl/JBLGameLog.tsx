@@ -1,3 +1,4 @@
+import { formatInnings } from "./innings"
 import { useState } from "react"
 import type { BattingRawGame, PitchingRawGame } from "./stats"
 
@@ -49,7 +50,7 @@ export default function JBLGameLog({ mode, log }: Props) {
             : (() => {
                 const p = entry as PitchingRawGame
                 return [
-                  ["IP", p.ip.toFixed(1)], ["H", p.h], ["R", p.r], ["ER", p.er],
+                  ["IP", formatInnings(p.ip)], ["H", p.h], ["R", p.r], ["ER", p.er],
                   ["BB", p.bb], ["SO", p.so], ["HR", p.hr],
                 ]
               })()

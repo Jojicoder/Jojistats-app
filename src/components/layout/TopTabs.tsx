@@ -40,7 +40,7 @@ export default function TopTabs({ activeView, onChangeView, tabs }: TopTabsProps
           if ("href" in tab) {
             return (
               <Link
-                key={tab.href}
+                key={tab.label}
                 to={tab.href}
                 className={`${baseClass} ${inactiveClass}`}
               >

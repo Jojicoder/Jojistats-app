@@ -554,9 +554,9 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
     : null
 
   // Day form of the two teams, for the small arrow beside a name (2027+ games)
-  const battingForm = useMemo(() => {
+  const dayForm = useMemo(() => {
     const sides = game.form ? [game.form.away, game.form.home] : []
-    return new Map(sides.flatMap((side) => [...side.lineup, ...side.bench]).map((e) => [e.name, e.form]))
+    return new Map(sides.flatMap((side) => [...side.lineup, ...side.bench, ...side.pitchers]).map((e) => [e.name, e.form]))
   }, [game.form])
 
   // ── Strike zone: 現在の打席の全投球ドット ─────────────────────────────
@@ -1070,12 +1070,12 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                       >
                         {name}
                       </span>
-                      {battingForm.has(name) && (
+                      {dayForm.has(name) && (
                         <span
-                          className={`w-5 shrink-0 text-center text-[10px] font-black ${formLevel(battingForm.get(name)!).dark}`}
-                          title={formLevel(battingForm.get(name)!).label}
+                          className={`w-5 shrink-0 text-center text-[10px] font-black ${formLevel(dayForm.get(name)!).dark}`}
+                          title={formLevel(dayForm.get(name)!).label}
                         >
-                          {formLevel(battingForm.get(name)!).arrow}
+                          {formLevel(dayForm.get(name)!).arrow}
                         </span>
                       )}
                       <span className="w-8 shrink-0 text-right font-mono text-xs font-bold text-gray-500">
@@ -1343,6 +1343,14 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
                               <span className="truncate text-sm font-bold text-white">{member.name}</span>
+                              {dayForm.has(member.name) && (
+                                <span
+                                  className={`shrink-0 text-[10px] font-black ${formLevel(dayForm.get(member.name)!).dark}`}
+                                  title={formLevel(dayForm.get(member.name)!).label}
+                                >
+                                  {formLevel(dayForm.get(member.name)!).arrow}
+                                </span>
+                              )}
                               {member.throwHand && (
                                 <span className="shrink-0 rounded border border-white/15 px-1 py-0.5 text-[9px] font-black text-gray-300">
                                   {member.throwHand}HP

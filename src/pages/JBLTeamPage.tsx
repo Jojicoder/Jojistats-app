@@ -1,3 +1,4 @@
+import { formatInnings } from "../components/jbl/innings"
 import { useEffect, useMemo, useState } from "react"
 import ColorStatTile from "../components/ui/ColorStatTile"
 import ScoreHeader from "../components/layout/ScoreHeader"
@@ -229,7 +230,7 @@ export default function JBLTeamPage() {
                       <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3">
                         <StatTile label="ERA" value={teamEra.toFixed(2)} />
                         <StatTile label="WHIP" value={teamWhip.toFixed(2)} />
-                        <StatTile label="IP" value={teamIp.toFixed(1)} />
+                        <StatTile label="IP" value={formatInnings(teamIp)} />
                         <StatTile label="W" value={String(teamWins)} />
                         <StatTile label="SV" value={String(teamSaves)} />
                       </div>

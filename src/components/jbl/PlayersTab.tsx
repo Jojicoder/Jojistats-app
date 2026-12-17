@@ -1,3 +1,4 @@
+import { formatInnings } from "./innings"
 import { useEffect, useMemo, useState } from "react"
 import BandToggle from "../layout/BandToggle"
 import ScoreHeader from "../layout/ScoreHeader"
@@ -119,7 +120,7 @@ export function PitchingView({ pitchers }: { pitchers: SimPitcher[] }) {
                   <td className="py-2.5 px-2">{teamBadge(p.team)}</td>
                   <td className={`py-2.5 px-3 text-right font-bold text-xs ${roleColor}`}>{role}</td>
                   <td className="py-2.5 px-3 text-right font-mono text-gray-700">{p.w}</td>
-                  <td className="py-2.5 px-3 text-right font-mono text-gray-700">{p.ip.toFixed(1)}</td>
+                  <td className="py-2.5 px-3 text-right font-mono text-gray-700">{formatInnings(p.ip)}</td>
                   <td className="py-2.5 px-3 text-right font-mono font-bold text-blue-700">{p.era.toFixed(2)}</td>
                   <td className="py-2.5 px-3 text-right font-mono text-indigo-600">{p.fip.toFixed(2)}</td>
                   <td className="py-2.5 px-3 text-right font-mono text-gray-700">{p.whip.toFixed(2)}</td>
@@ -338,7 +339,7 @@ function PlayerDetail({
       )}
       stats={
         statsMode === "hitting" && battingData ? [["Games", battingData.games], ["AB", battingData.ab]]
-        : statsMode === "pitching" && pitchingData ? [["Games", pitchingData.gr], ["IP", pitchingData.ip.toFixed(1)]]
+        : statsMode === "pitching" && pitchingData ? [["Games", pitchingData.gr], ["IP", formatInnings(pitchingData.ip)]]
         : undefined
       }
     />
