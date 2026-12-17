@@ -1018,6 +1018,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                 runnerColor={offenseColors.primary}
                 pickoff={pickoffEvent}
                 hideOverlay={!!announcement}
+                speed={speed}
               />
             )}
 

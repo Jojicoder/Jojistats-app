@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { useResetOnChange } from "../../hooks/useResetOnChange"
+import { drawPitcher, RELEASE_AT, throwingHand } from "./pitcherSprite"
 
 const PITCH_COLOR: Record<string, string> = {
   fastball: "#ff4444",
@@ -50,12 +51,12 @@ export type PickoffInfo = {
   out: boolean
 }
 
-type PitchPoint = { px: number; pz: number; depth: number }
 type AnimState = {
   active: boolean
   startTime: number
+  // Start of the delivery to the ball leaving the hand, then its flight
+  windup: number
   duration: number
-  path: PitchPoint[]
   pendingDot: PitchDot | null
   pendingSwing: SwingInfo | null
   pendingPlayResult: string
@@ -93,44 +94,16 @@ function mapPitchToCamera(dot: Pick<PitchDot, "px" | "pz">, zone: { x: number; y
   return flip ? { x: zone.x + zone.w - (p.x - zone.x), y: p.y } : p
 }
 
-function computePitchPath(dot: PitchDot, pitchHand: "L" | "R", nPts = 28): PitchPoint[] {
-  const side = pitchHand === "L" ? -1 : 1
-  const startPx = 0.24 * side
-  const startPz = 5.8
-  // Fastballs are the straight pitch. Keep their data path linear; the
-  // render loop also draws them directly release-to-target on screen.
-  const isStraight = isStraightPitchType(dot.pitchType)
-  const mx = isStraight ? 0 : dot.mx ?? 0
-  const mz = isStraight ? 0 : dot.mz ?? 0
-  const pts: PitchPoint[] = []
-  for (let i = 0; i <= nPts; i++) {
-    const t = i / nPts
-    const breakX = (t * t * t - t) * mx * 0.018
-    // mz follows the pfx_z convention in this data: positive means the
-    // pitch resists drop (rides "above" a straight line), negative means it
-    // dives more than a straight line — so the curve needs the opposite
-    // sign of (t² - t), which is otherwise negative across the flight.
-    const drop = -(t * t - t) * mz * 0.012
-    pts.push({
-      px: lerp(startPx, dot.px, t) + breakX,
-      pz: lerp(startPz, dot.pz, t) + drop,
-      depth: 1 - t,
-    })
-  }
-  return pts
-}
-
-function samplePath(path: PitchPoint[], t: number): PitchPoint {
-  if (!path.length) return { px: 0, pz: 2.5, depth: 0 }
-  const pos = clamp01(t) * (path.length - 1)
-  const i = Math.floor(pos)
-  const frac = pos - i
-  const a = path[i]
-  const b = path[Math.min(i + 1, path.length - 1)]
+// How far (in plate-plane feet) the pitch is off the straight line from the
+// hand to where it crosses the plate, `t` of the way there.
+function pitchBreak(dot: PitchDot, t: number) {
+  // Fastballs are the straight pitch
+  if (isStraightPitchType(dot.pitchType)) return { px: 0, pz: 0 }
+  // mz follows the pfx_z convention: negative pitches dive, so they ride above
+  // the line and drop onto it late; positive ones stay slightly under it.
   return {
-    px: lerp(a.px, b.px, frac),
-    pz: lerp(a.pz, b.pz, frac),
-    depth: lerp(a.depth, b.depth, frac),
+    px: (t * t * t - t) * (dot.mx ?? 0) * 0.05,
+    pz: (t * t - t) * (dot.mz ?? 0) * 0.07,
   }
 }
 
@@ -143,105 +116,6 @@ function pitchOutcomeLabel(dot: PitchDot, playResult: string) {
   if (oc === "foul") return "FOUL"
   if (oc === "in play") return null
   return "STRIKE"
-}
-
-// Endpoint of a fixed-length limb rotated around its joint — swinging the
-// angle (not sliding the endpoint by an offset) keeps the bone's length
-// constant through the whole motion instead of visibly stretching.
-function limbEnd(jointX: number, jointY: number, angleDeg: number, length: number): [number, number] {
-  const rad = (angleDeg * Math.PI) / 180
-  return [jointX + Math.cos(rad) * length, jointY + Math.sin(rad) * length]
-}
-
-function drawPitcher(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  scale: number,
-  pitchHand: "L" | "R",
-  phase: number,
-  uniformColor = "#1e3a8a",
-  uniformSecondaryColor = "#1e293b",
-  uniformAccentColor = "#ffffff",
-) {
-  ctx.save()
-  ctx.translate(x, y)
-  ctx.scale(pitchHand === "R" ? -scale : scale, scale)
-  ctx.lineCap = "round"
-  ctx.lineJoin = "round"
-
-  ctx.fillStyle = "rgba(0,0,0,0.22)"
-  ctx.beginPath()
-  ctx.ellipse(0, 42, 42, 10, 0, 0, Math.PI * 2)
-  ctx.fill()
-
-  ctx.strokeStyle = uniformSecondaryColor
-  ctx.lineWidth = 10
-  ctx.beginPath()
-  {
-    const [ex, ey] = limbEnd(-9, 8, lerp(112, 126, phase), 36)
-    ctx.moveTo(-9, 8)
-    ctx.lineTo(ex, ey)
-  }
-  {
-    const [ex, ey] = limbEnd(9, 8, lerp(64, 44, phase), 36)
-    ctx.moveTo(9, 8)
-    ctx.lineTo(ex, ey)
-  }
-  ctx.stroke()
-
-  ctx.fillStyle = uniformColor
-  ctx.beginPath()
-  ctx.roundRect(-17, -36, 34, 48, 9)
-  ctx.fill()
-  ctx.fillStyle = uniformAccentColor
-  ctx.fillRect(-18, -21, 36, 5)
-
-  const throwHandPoint = limbEnd(12, -24, lerp(38, -8, phase), 38)
-  const gloveHandPoint = limbEnd(-12, -24, lerp(128, 142, phase), 30)
-  ctx.strokeStyle = "#f5c5a3"
-  ctx.lineWidth = 9
-  ctx.beginPath()
-  ctx.moveTo(-12, -24)
-  ctx.lineTo(gloveHandPoint[0], gloveHandPoint[1])
-  ctx.moveTo(12, -24)
-  ctx.lineTo(throwHandPoint[0], throwHandPoint[1])
-  ctx.stroke()
-
-  // The off-hand wears the mitt — a distinct leather-brown shape so it
-  // doesn't read as a second bare throwing hand.
-  ctx.fillStyle = "#6b4226"
-  ctx.beginPath()
-  ctx.ellipse(gloveHandPoint[0], gloveHandPoint[1], 8, 10, 0, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.strokeStyle = "#3f2513"
-  ctx.lineWidth = 1.5
-  ctx.stroke()
-
-  ctx.fillStyle = "#f5c5a3"
-  ctx.beginPath()
-  ctx.arc(0, -50, 13, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.fillStyle = uniformSecondaryColor
-  ctx.beginPath()
-  ctx.roundRect(-15, -64, 30, 10, 3)
-  ctx.fill()
-  ctx.fillStyle = uniformAccentColor
-  ctx.beginPath()
-  ctx.roundRect(-5, -62, 10, 6, 2)
-  ctx.fill()
-  // Bright, glowing ball in the throwing hand — small and mirrored along
-  // with the rest of the sprite, so it's the clearest tell for which arm
-  // (and therefore which side) this pitcher throws from.
-  ctx.save()
-  ctx.shadowColor = "rgba(255,255,255,0.95)"
-  ctx.shadowBlur = 10
-  ctx.fillStyle = "#ffffff"
-  ctx.beginPath()
-  ctx.arc(throwHandPoint[0], throwHandPoint[1], 8, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.restore()
-  ctx.restore()
 }
 
 // A distant runner taking a lead off second, straight back behind the
@@ -475,6 +349,7 @@ export default function StrikeZoneView({
   runnerColor = "#dc2626",
   pickoff,
   hideOverlay,
+  speed = 1,
 }: {
   history: PitchDot[]
   incoming?: PitchDot
@@ -496,19 +371,22 @@ export default function StrikeZoneView({
   // those don't arrive via a new `incoming` pitch, so this component has no
   // other way to know it should step aside.
   hideOverlay?: boolean
+  /** Replay speed; the delivery and the flight shorten with it. */
+  speed?: number
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const rafRef = useRef<number>(0)
   const animRef = useRef<AnimState>({
     active: false,
     startTime: 0,
-    duration: 620,
-    path: [],
+    windup: 560,
+    duration: 400,
     pendingDot: null,
     pendingSwing: null,
     pendingPlayResult: "",
   })
   const swingRef = useRef<SwingInfo | null>(null)
+  const speedRef = useRef(speed)
   const historyRef = useRef(history)
   const runnerOnSecondRef = useRef(runnerOnSecond)
   const runnerColorRef = useRef(runnerColor)
@@ -517,6 +395,7 @@ export default function StrikeZoneView({
   const [swingDisplay, setSwingDisplay] = useState<SwingInfo | null>(null)
 
   useEffect(() => { swingRef.current = swing ?? null }, [swing])
+  useEffect(() => { speedRef.current = speed }, [speed])
   useEffect(() => { historyRef.current = history }, [history])
   useEffect(() => { animRef.current.pendingSwing = swing ?? null }, [swing])
   useEffect(() => { runnerOnSecondRef.current = runnerOnSecond }, [runnerOnSecond])
@@ -562,6 +441,7 @@ export default function StrikeZoneView({
       const pickoffAnim = pickoffRef.current
       const isAnimating =
         anim.active ||
+        now - anim.startTime < anim.windup / RELEASE_AT + 600 ||
         now - impactStart < 420 ||
         now - swingAnimStart < SWING_DURATION ||
         Boolean(pickoffAnim && now - pickoffAnim.startTime < 1300)
@@ -626,8 +506,14 @@ export default function StrikeZoneView({
       ctx.fillStyle = "#eeeeee"
       ctx.fillRect(mound.x - 8 * boxScale, mound.y + 30 * boxScale, 16 * boxScale, 2.2 * boxScale)
 
-      const pitchT = anim.active ? clamp01((now - anim.startTime) / anim.duration) : 0
-      const releasePhase = anim.active ? easeOutCubic(clamp01(pitchT / 0.35)) : 0
+      const elapsed = now - anim.startTime
+      // The ball is in the air once the windup is over
+      const flightT = anim.active ? clamp01((elapsed - anim.windup) / anim.duration) : 0
+      // The body keeps following through after the release, holds, then resets
+      const delivery = anim.windup / RELEASE_AT
+      const delivering = anim.startTime > 0 && elapsed < delivery + 550
+      const deliveryT = delivering ? clamp01(elapsed / delivery) : 0
+      const recover = delivering ? clamp01((elapsed - delivery - 250) / 300) : 0
 
       drawSecondBasePlate(ctx, secondBasePoint.x, secondBasePoint.y, boxScale)
 
@@ -643,13 +529,16 @@ export default function StrikeZoneView({
         )
       }
 
+      const pitcherSpot = { x: mound.x, y: mound.y + 23 * boxScale, scale: 0.34 * boxScale }
+      const releasePoint = throwingHand(pitcherSpot.x, pitcherSpot.y, pitcherSpot.scale, pitchHand, RELEASE_AT)
       drawPitcher(
         ctx,
-        mound.x,
-        mound.y + 25 * boxScale,
-        0.31 * boxScale,
+        pitcherSpot.x,
+        pitcherSpot.y,
+        pitcherSpot.scale,
         pitchHand,
-        releasePhase,
+        deliveryT,
+        recover,
         pitcherColor,
         pitcherSecondaryColor,
         pitcherAccentColor,
@@ -793,24 +682,19 @@ export default function StrikeZoneView({
       }
 
       if (anim.active) {
-        const t = pitchT
-        const flightT = t < 0.35 ? 0 : (t - 0.35) / 0.65
         const pitchTint = anim.pendingDot ? pitchColor(anim.pendingDot.pitchType) : "#ffffff"
 
         // Release flash — a sharp pop right as the ball leaves the hand,
         // instead of a slow glow smeared across the whole flight.
-        if (releasePhase < 1) {
-          const hx = mound.x + (pitchHand === "L" ? -18 : 18)
-          const hy = mound.y + 2
-          const flash = 1 - releasePhase
+        if (flightT > 0 && flightT < 0.3) {
           ctx.save()
-          const flashGrad = ctx.createRadialGradient(hx, hy, 0, hx, hy, 14)
+          const flashGrad = ctx.createRadialGradient(releasePoint.x, releasePoint.y, 0, releasePoint.x, releasePoint.y, 14)
           flashGrad.addColorStop(0, `${pitchTint}dd`)
           flashGrad.addColorStop(1, `${pitchTint}00`)
-          ctx.globalAlpha = flash
+          ctx.globalAlpha = 1 - flightT / 0.3
           ctx.fillStyle = flashGrad
           ctx.beginPath()
-          ctx.arc(hx, hy, 14, 0, Math.PI * 2)
+          ctx.arc(releasePoint.x, releasePoint.y, 14, 0, Math.PI * 2)
           ctx.fill()
           ctx.restore()
         }
@@ -822,31 +706,23 @@ export default function StrikeZoneView({
             : 1
           const nSamples = 14
           const trail: { x: number; y: number; r: number; depth: number }[] = []
-          const releasePoint = {
-            x: mound.x + (pitchHand === "L" ? -18 : 18) * boxScale,
-            y: mound.y + 2 * boxScale,
-          }
           const targetPoint = anim.pendingDot
             ? mapPitchToCamera(anim.pendingDot, zone, flip)
             : { x: plateX, y: zone.y + zone.h * 0.5 }
           for (let i = 0; i < nSamples; i++) {
             const back = (nSamples - 1 - i) * 0.018 * speedFactor
             const st = Math.max(0, flightT - back)
-            const travelT = straightFastball ? st : undefined
-            const pitch = straightFastball ? null : samplePath(anim.path, st)
-            const depth = straightFastball ? 1 - st : pitch!.depth
-            const position = straightFastball
-              ? {
-                  x: lerp(releasePoint.x, targetPoint.x, travelT!),
-                  y: lerp(releasePoint.y, targetPoint.y, travelT!),
-                }
-              : (() => {
-                  const p = mapPitchToCamera(pitch!, zone, flip)
-                  return {
-                    x: lerp(mound.x + (pitchHand === "L" ? -7 : 7), p.x, 1 - pitch!.depth),
-                    y: lerp(mound.y - 10, p.y, 1 - pitch!.depth),
-                  }
-                })()
+            const depth = 1 - st
+            const position = {
+              x: lerp(releasePoint.x, targetPoint.x, st),
+              y: lerp(releasePoint.y, targetPoint.y, st),
+            }
+            if (anim.pendingDot) {
+              const bend = pitchBreak(anim.pendingDot, st)
+              const bent = mapPitchToCamera({ px: anim.pendingDot.px + bend.px, pz: anim.pendingDot.pz + bend.pz }, zone, flip)
+              position.x += bent.x - targetPoint.x
+              position.y += bent.y - targetPoint.y
+            }
             const size = lerp(
               straightFastball ? 1.6 : 1.1,
               straightFastball ? 8.8 : 9.5,
@@ -904,7 +780,7 @@ export default function StrikeZoneView({
           ctx.fill()
         }
 
-        if (t >= 1) {
+        if (flightT >= 1) {
           anim.active = false
           if (anim.pendingDot) {
             impactStart = now
@@ -981,13 +857,15 @@ export default function StrikeZoneView({
     const isPowerPitch = straightFastball || ["sinker", "cutter"].includes(incoming.pitchType.toLowerCase())
     const mult = straightFastball ? 0.78 : isPowerPitch ? 1.08 : 1.42
     const minDuration = straightFastball ? 430 : 760
-    const duration = Math.max(minDuration, Math.round(flightSec * 1000 * mult))
+    // Only the last part of this used to be flight, before the windup existed
+    const flightMs = Math.max(minDuration, Math.round(flightSec * 1000 * mult)) * 0.65
+    const pace = Math.max(1, speedRef.current)
 
     animRef.current = {
       active: true,
       startTime: performance.now(),
-      duration,
-      path: computePitchPath(incoming, pitchHand),
+      windup: 600 / pace,
+      duration: flightMs / pace,
       pendingDot: incoming,
       pendingSwing: swingRef.current,
       pendingPlayResult: playResult ?? "",
