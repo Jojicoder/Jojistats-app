@@ -1397,17 +1397,17 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
 
       {/* Play-by-play log */}
       <div className="rounded-2xl bg-white shadow-sm overflow-hidden">
-        <div className="px-4 py-2 border-b border-gray-100 text-xs font-bold uppercase tracking-widest text-gray-400">
+        <div className="px-4 py-2 border-b border-gray-100 display-type text-lg text-gray-500">
           Play by Play
         </div>
-        <div ref={logRef} className="h-72 overflow-y-auto px-4 py-2 space-y-0.5 text-xs font-mono">
+        <div ref={logRef} className="h-72 overflow-y-auto px-4 py-2 space-y-0.5 font-['Barlow_Condensed'] text-[15px] font-semibold tabular-nums">
           {log.length === 0 && (
             <div className="text-gray-300 py-4 text-center animate-pulse">Starting game...</div>
           )}
           {log.map((entry, i) => {
             if (entry.kind === "inning") {
               return (
-                <div key={i} className="pt-2 pb-0.5 font-bold text-gray-400 uppercase tracking-widest text-[10px]">
+                <div key={i} className="display-type pt-2 pb-0.5 text-sm tracking-widest text-gray-400">
                   ── {entry.label} ──
                 </div>
               )
@@ -1421,14 +1421,14 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
             }
             if (entry.kind === "play") {
               return (
-                <div key={i} className={`pl-2 font-semibold ${entry.runs > 0 ? "text-green-700" : "text-gray-700"}`}>
+                <div key={i} className={`display-type pl-2 text-base ${entry.runs > 0 ? "text-green-700" : "text-gray-700"}`}>
                   {entry.emoji} {entry.text}
                 </div>
               )
             }
             if (entry.kind === "announce") {
               return (
-                <div key={i} className="pl-2 font-semibold text-indigo-600">
+                <div key={i} className="display-type pl-2 text-base text-indigo-600">
                   {entry.emoji} {entry.text}
                 </div>
               )
