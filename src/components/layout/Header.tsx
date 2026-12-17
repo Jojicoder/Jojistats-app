@@ -199,14 +199,14 @@ export default function Header({
               <div className="flex flex-wrap items-center justify-end gap-y-1 divide-x divide-gray-300">
                 <Link
                   to="/mlb"
-                  className="whitespace-nowrap px-1.5 text-xs sm:px-2.5 font-bold uppercase tracking-wide text-green-900 hover:text-[#ce392d] xl:px-3 xl:text-sm"
+                  className="whitespace-nowrap px-1.5 text-sm sm:px-2.5 sm:text-lg font-bold uppercase tracking-wide text-green-900 hover:text-[#ce392d] xl:px-4 xl:text-xl"
                 >
                   MLB
                 </Link>
 
                 <Link
                   to="/jbl"
-                  className="whitespace-nowrap px-1.5 text-xs sm:px-2.5 font-bold uppercase tracking-wide text-green-900 hover:text-[#ce392d] xl:px-3 xl:text-sm"
+                  className="whitespace-nowrap px-1.5 text-sm sm:px-2.5 sm:text-lg font-bold uppercase tracking-wide text-green-900 hover:text-[#ce392d] xl:px-4 xl:text-xl"
                 >
                   JBL
                 </Link>
@@ -214,7 +214,7 @@ export default function Header({
                 {displayAccessRole === "recorder" && (
                   <Link
                     to="/stats?view=record"
-                    className="whitespace-nowrap px-1.5 text-xs sm:px-2.5 font-bold uppercase tracking-wide text-green-900 hover:text-[#ce392d] xl:px-3 xl:text-sm"
+                    className="whitespace-nowrap px-1.5 text-sm sm:px-2.5 sm:text-lg font-bold uppercase tracking-wide text-green-900 hover:text-[#ce392d] xl:px-4 xl:text-xl"
                   >
                     Record Game
                   </Link>
@@ -223,7 +223,7 @@ export default function Header({
                 {displayAccessRole === "player" && (
                   <Link
                     to="/stats?view=player"
-                    className="whitespace-nowrap px-1.5 text-xs sm:px-2.5 font-bold uppercase tracking-wide text-green-900 hover:text-[#ce392d] xl:px-3 xl:text-sm"
+                    className="whitespace-nowrap px-1.5 text-sm sm:px-2.5 sm:text-lg font-bold uppercase tracking-wide text-green-900 hover:text-[#ce392d] xl:px-4 xl:text-xl"
                   >
                     My Player
                   </Link>
@@ -232,7 +232,7 @@ export default function Header({
                 {displayAccessRole === "manager" && (
                   <Link
                     to="/stats?view=manager"
-                    className="whitespace-nowrap px-1.5 text-xs sm:px-2.5 font-bold uppercase tracking-wide text-green-900 hover:text-[#ce392d] xl:px-3 xl:text-sm"
+                    className="whitespace-nowrap px-1.5 text-sm sm:px-2.5 sm:text-lg font-bold uppercase tracking-wide text-green-900 hover:text-[#ce392d] xl:px-4 xl:text-xl"
                   >
                     Manager
                   </Link>
@@ -241,7 +241,7 @@ export default function Header({
                 {displayAccessRole === "admin" && (
                   <Link
                     to="/admin"
-                    className="whitespace-nowrap px-1.5 text-xs sm:px-2.5 font-bold uppercase tracking-wide text-green-900 hover:text-[#ce392d] xl:px-3 xl:text-sm"
+                    className="whitespace-nowrap px-1.5 text-sm sm:px-2.5 sm:text-lg font-bold uppercase tracking-wide text-green-900 hover:text-[#ce392d] xl:px-4 xl:text-xl"
                   >
                     Admin
                   </Link>
@@ -250,7 +250,7 @@ export default function Header({
                 {showAwaitingAccessLink && !displayAccessRole && (
                   <Link
                     to="/awaiting-access"
-                    className="whitespace-nowrap px-1.5 text-xs sm:px-2.5 font-bold uppercase tracking-wide text-green-900 hover:text-[#ce392d] xl:px-3 xl:text-sm"
+                    className="whitespace-nowrap px-1.5 text-sm sm:px-2.5 sm:text-lg font-bold uppercase tracking-wide text-green-900 hover:text-[#ce392d] xl:px-4 xl:text-xl"
                   >
                     Check Access
                   </Link>
@@ -259,7 +259,7 @@ export default function Header({
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="whitespace-nowrap px-1.5 text-xs sm:px-2.5 font-bold uppercase tracking-wide text-green-900 hover:text-[#ce392d] xl:px-3 xl:text-sm"
+                  className="whitespace-nowrap px-1.5 text-sm sm:px-2.5 sm:text-lg font-bold uppercase tracking-wide text-green-900 hover:text-[#ce392d] xl:px-4 xl:text-xl"
                 >
                   Logout
                 </button>
@@ -276,28 +276,28 @@ export default function Header({
             <div className="flex flex-wrap items-center justify-end gap-y-1 divide-x divide-gray-300">
               <Link
                 to="/mlb"
-                className="whitespace-nowrap px-1.5 text-xs sm:px-2.5 font-bold uppercase tracking-wide text-green-900 hover:text-[#ce392d] xl:px-3 xl:text-sm"
+                className="whitespace-nowrap px-1.5 text-sm sm:px-2.5 sm:text-lg font-bold uppercase tracking-wide text-green-900 hover:text-[#ce392d] xl:px-4 xl:text-xl"
               >
                 MLB
               </Link>
 
               <Link
                 to="/jbl"
-                className="whitespace-nowrap px-1.5 text-xs sm:px-2.5 font-bold uppercase tracking-wide text-green-900 hover:text-[#ce392d] xl:px-3 xl:text-sm"
+                className="whitespace-nowrap px-1.5 text-sm sm:px-2.5 sm:text-lg font-bold uppercase tracking-wide text-green-900 hover:text-[#ce392d] xl:px-4 xl:text-xl"
               >
                 JBL
               </Link>
 
               <Link
                 to="/login"
-                className="whitespace-nowrap px-1.5 text-xs sm:px-2.5 font-bold uppercase tracking-wide text-green-900 hover:text-[#ce392d] xl:px-3 xl:text-sm"
+                className="whitespace-nowrap px-1.5 text-sm sm:px-2.5 sm:text-lg font-bold uppercase tracking-wide text-green-900 hover:text-[#ce392d] xl:px-4 xl:text-xl"
               >
                 Login
               </Link>
 
               <Link
                 to="/signup"
-                className="whitespace-nowrap px-1.5 text-xs sm:px-2.5 font-bold uppercase tracking-wide text-green-900 hover:text-[#ce392d] xl:px-3 xl:text-sm"
+                className="whitespace-nowrap px-1.5 text-sm sm:px-2.5 sm:text-lg font-bold uppercase tracking-wide text-green-900 hover:text-[#ce392d] xl:px-4 xl:text-xl"
               >
                 Sign Up
               </Link>
