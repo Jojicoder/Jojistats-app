@@ -223,3 +223,70 @@ export function extraBaseHits(game: JblGameJson, team: string, name: string) {
   }
   return { doubles, triples }
 }
+
+export type PitchTypeRow = {
+  type: string
+  pitches: number
+  usage: number
+  velo: number | null
+  whiff: number | null
+  atBats: number
+  avg: number | null
+  slg: number | null
+}
+
+/** Results by pitch type. A plate appearance counts for the type of its last pitch. */
+export function jblPitchTypes(games: JblGameJson[], side: Side, team: string, name: string): PitchTypeRow[] {
+  const rows = new Map<string, { pitches: number; velo: number; timed: number; swings: number; whiffs: number; ab: number; h: number; tb: number }>()
+  const rowFor = (type: string) => {
+    let row = rows.get(type)
+    if (!row) rows.set(type, (row = { pitches: 0, velo: 0, timed: 0, swings: 0, whiffs: 0, ab: 0, h: 0, tb: 0 }))
+    return row
+  }
+  const key = `${team}:${name}`
+  let total = 0
+
+  for (const game of games) {
+    if (game.away !== team && game.home !== team) continue
+    let lastType: string | null = null
+    for (const event of game.events) {
+      if (event.type !== "pitch" && event.type !== "play") continue
+      const own = playerKey(game, event.half, side, event.batter, event.pitcher) === key
+      if (event.type === "pitch") {
+        lastType = event.pitchType
+        if (!own) continue
+        const row = rowFor(event.pitchType)
+        total += 1
+        row.pitches += 1
+        if (event.velo != null) {
+          row.velo += event.velo
+          row.timed += 1
+        }
+        if (event.outcome === "swinging strike" || event.outcome === "foul" || event.outcome === "in play") row.swings += 1
+        if (event.outcome === "swinging strike") row.whiffs += 1
+      } else {
+        if (own && lastType && event.result !== "walks" && !isSacFly(event) && !isSacBunt(event.result)) {
+          const row = rowFor(lastType)
+          const bases = HIT_BASES[event.result] ?? 0
+          row.ab += 1
+          if (bases) row.h += 1
+          row.tb += bases
+        }
+        lastType = null
+      }
+    }
+  }
+
+  return [...rows]
+    .map(([type, row]) => ({
+      type,
+      pitches: row.pitches,
+      usage: total ? row.pitches / total : 0,
+      velo: ratio(row.velo, row.timed),
+      whiff: ratio(row.whiffs, row.swings),
+      atBats: row.ab,
+      avg: ratio(row.h, row.ab),
+      slg: ratio(row.tb, row.ab),
+    }))
+    .sort((a, b) => b.pitches - a.pitches)
+}

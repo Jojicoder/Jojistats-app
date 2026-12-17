@@ -11,7 +11,8 @@ import { teamBadge } from "./teamTheme"
 import { filterRevealedGames } from "./gameReveal"
 import JBLTrendChart from "./JBLTrendChart"
 import JBLGameLog from "./JBLGameLog"
-import { jblPercentiles, jblSplits, type Side } from "./analysis"
+import { jblPercentiles, jblPitchTypes, jblSplits, type Side } from "./analysis"
+import PitchTypeTable from "./PitchTypeTable"
 import { PercentileList } from "../mlb/PercentileBars"
 import { SplitStats } from "../mlb/PlayerAnalysis"
 import { getStatColor } from "../mlb/playerStats"
@@ -169,6 +170,7 @@ function StatTile({
 function Analysis({ games, side, team, name }: { games: JblGameJson[]; side: Side; team: string; name: string }) {
   const { pa, required, metrics } = useMemo(() => jblPercentiles(games, side, team, name), [games, side, team, name])
   const splits = useMemo(() => jblSplits(games, side, team, name), [games, side, team, name])
+  const pitchTypes = useMemo(() => jblPitchTypes(games, side, team, name), [games, side, team, name])
   const unit = side === "batting" ? "PA" : "batters faced"
 
   return (
@@ -181,6 +183,7 @@ function Analysis({ games, side, team, name }: { games: JblGameJson[]; side: Sid
         </p>
       )}
       <SplitStats mode={side === "batting" ? "hitting" : "pitching"} splits={splits} />
+      <PitchTypeTable rows={pitchTypes} side={side} />
     </>
   )
 }
