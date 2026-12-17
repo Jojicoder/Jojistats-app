@@ -107,6 +107,7 @@ export type PlayEvent = {
   type: "play"
   inning: number
   isTop: boolean
+  fielder?: string
   batter: string
   pitcher: string
   result: string
@@ -169,6 +170,8 @@ export type GameData = {
   lineScore: { away: (number | null)[]; home: (number | null)[] }
   awayLineup: string[]
   homeLineup: string[]
+  awayDefense?: Record<string, string>
+  homeDefense?: Record<string, string>
   events: GameEvent[]
   winPitcher?: string | null
   lossPitcher?: string | null

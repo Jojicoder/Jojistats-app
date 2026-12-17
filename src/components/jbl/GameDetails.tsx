@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import StrikeZoneView, { type PitchDot, type SwingInfo } from "../record/StrikeZoneView"
 import FieldView, { type BallTraj } from "../record/FieldView"
+import { isGrounder, playKind } from "../record/fieldPlay"
 import { teamBadge, teamColors } from "./teamTheme"
 import JBLScoreboard from "./JBLScoreboard"
 import { gameStorageKey, isGameRevealed, markGameWatched } from "./gameReveal"
@@ -210,7 +211,9 @@ function playAnimationDelay(ev: PlayEvent): number {
   if (!ev.hit) return 2400
 
   const result = ev.result.toLowerCase()
-  const grounder = result.includes("ground") || ev.hit.la <= 8
+  const grounder = isGrounder(ev.result, ev.hit.la)
+  // extra time for a ball that rolls to the fielder
+  const rollMs = playKind(ev.result) === "hit" || playKind(ev.result) === "ground" ? 1100 : 0
   const flightMs = Math.min(
     grounder ? 900 : 1800,
     Math.max(520, trajLengthFt(ev.hit.traj) * (grounder ? 4.2 : 3.5)),
@@ -235,7 +238,7 @@ function playAnimationDelay(ev: PlayEvent): number {
       return Math.max(max, extraRunnerStartMs + durMs)
     }, 0)
 
-  return Math.min(9200, Math.max(defenseMs, flightMs + runnerMs, extraRunnerFinishMs) + 900)
+  return Math.min(9800, Math.max(defenseMs, flightMs + runnerMs, extraRunnerFinishMs) + rollMs + 900)
 }
 
 function chanceLabel(bases: PitchEvent["bases"]) {
@@ -357,17 +360,9 @@ function pitcherThrowHand(events: GameEvent[], pitcherName: string): "L" | "R" |
 function defenseNames(game: GameData, ev: PitchEvent | PlayEvent | null): Partial<Record<string, string>> {
   if (!ev) return {}
   const lineup = ev.isTop ? game.homeLineup : game.awayLineup
-  return {
-    P: ev.pitcher,
-    C: lineup[0],
-    "1B": lineup[1],
-    "2B": lineup[2],
-    SS: lineup[3],
-    "3B": lineup[4],
-    LF: lineup[5],
-    CF: lineup[6],
-    RF: lineup[7],
-  }
+  const exported = ev.isTop ? game.homeDefense : game.awayDefense
+  const fielders = exported ?? Object.fromEntries(lineup.slice(0, 8).map((name, i) => [LINEUP_POSITIONS[i], name]))
+  return { ...fielders, P: ev.pitcher }
 }
 
 // SPEED: pitch=900ms, play=1800ms, inning=700ms
@@ -977,6 +972,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                 result={currentEvent?.type === "play" ? currentEvent.result : undefined}
                 swing={swing}
                 defenders={defenders}
+                fielderCode={Object.keys(defenders).find((code) => defenders[code] === (currentEvent?.type === "play" ? currentEvent.fielder : undefined))}
                 bases={previousEvent?.type === "pitch" ? previousEvent.bases : undefined}
                 runnerAdvances={currentEvent?.type === "play" ? currentEvent.runnerAdvances : undefined}
                 fielderColor={defenseColors.primary}

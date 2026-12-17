@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react"
 import type { SwingInfo } from "./StrikeZoneView"
+import { FIELDER_SPOTS, fenceDistance, isGrounder, planPlay, type Point } from "./fieldPlay"
 
 export type BallTraj = [number, number, number][]  // [x, y, z] engine feet
 
@@ -19,6 +20,8 @@ type Props = {
   result?: string
   swing?: SwingInfo | null
   defenders?: Partial<Record<string, string>>
+  /** Position of the fielder the record says handled the ball. */
+  fielderCode?: string
   bases?: { first: string | null; second: string | null; third: string | null }
   runnerAdvances?: RunnerAdvance[]
   fielderColor?: string
@@ -29,7 +32,6 @@ type Props = {
 }
 
 type LabelMeta = { text: string; color: string; shadow: string }
-type Point = { x: number; y: number; z?: number }
 type Fielder = {
   code: string
   role: string
@@ -87,44 +89,9 @@ function distance(a: Point, b: Point) {
   return Math.hypot(a.x - b.x, a.y - b.y, dz)
 }
 
-function isGroundBall(result: string | undefined, launchAngle: number) {
-  const r = result?.toLowerCase() ?? ""
-  return r.includes("ground") || launchAngle <= 8
-}
-
 function shortName(name: string) {
   const parts = name.trim().split(/\s+/)
   return parts.length > 1 ? parts.at(-1)! : name
-}
-
-function fielderPositions(): Array<{ code: string; role: string; pos: Point }> {
-  return [
-    { code: "P", role: "P", pos: { x: 0, y: 60.5 } },
-    { code: "C", role: "C", pos: { x: 0, y: -8 } },
-    { code: "1B", role: "1B", pos: { x: 72, y: 86 } },
-    { code: "2B", role: "2B", pos: { x: 54, y: 142 } },
-    { code: "SS", role: "SS", pos: { x: -54, y: 142 } },
-    { code: "3B", role: "3B", pos: { x: -72, y: 86 } },
-    { code: "LF", role: "LF", pos: { x: -150, y: 255 } },
-    { code: "CF", role: "CF", pos: { x: 0, y: 315 } },
-    { code: "RF", role: "RF", pos: { x: 150, y: 255 } },
-  ]
-}
-
-function clampToFence(p: Point): Point {
-  const center = { x: 0, y: 25 }
-  const maxRadius = 360
-  const fromCenter = { x: p.x - center.x, y: p.y - center.y }
-  const len = Math.hypot(fromCenter.x, fromCenter.y)
-  const next = { ...p }
-  if (len > maxRadius) {
-    next.x = center.x + (fromCenter.x / len) * maxRadius
-    next.y = center.y + (fromCenter.y / len) * maxRadius
-  }
-
-  const maxFairX = Math.max(28, Math.abs(next.y) + 18)
-  next.x = Math.max(-maxFairX, Math.min(maxFairX, next.x))
-  return next
 }
 
 // Ordered path of base points a runner travels between two bases, following
@@ -192,6 +159,7 @@ export default function FieldView({
   result,
   swing,
   defenders = {},
+  fielderCode,
   bases,
   runnerAdvances = [],
   fielderColor = "#1d4ed8",
@@ -208,13 +176,19 @@ export default function FieldView({
     const ctx = canvas?.getContext("2d")
     if (!canvas || !ctx) return
 
-    const points: Point[] = traj.map(([x, y, z]) => ({ x, y, z }))
-    if (points.length < 2) return
+    const raw: Point[] = traj.map(([x, y, z]) => ({ x, y, z }))
+    if (raw.length < 2) return
 
-    const fielders: Fielder[] = fielderPositions().map(({ code, role, pos }) => ({
+    const plan = planPlay(raw, result ?? "", fielderCode)
+    const points = plan.air
+    const landPt = plan.land
+    const caught = plan.kind === "caught"
+    const grounder = isGrounder(result ?? "", launchAngle)
+
+    const fielders: Fielder[] = Object.entries(FIELDER_SPOTS).map(([code, pos]) => ({
       code,
-      role,
-      name: defenders[code] ?? role,
+      role: code,
+      name: defenders[code] ?? code,
       start: pos,
       target: pos,
       active: false,
@@ -223,15 +197,10 @@ export default function FieldView({
     const segLens = [0]
     for (let i = 1; i < points.length; i++) segLens.push(segLens[i - 1] + distance(points[i], points[i - 1]))
     const totalLen = segLens[segLens.length - 1]
-    const landPt = clampToFence(points[points.length - 1])
-    const grounder = isGroundBall(result, launchAngle)
     const firstBase = { x: 63.6, y: 63.6 }
-    const primary = fielders.reduce((best, f) => {
-      const d = distance(f.start, landPt)
-      return d < best.distance ? { fielder: f, distance: d } : best
-    }, { fielder: fielders[0], distance: Infinity }).fielder
+    const primary = fielders.find((f) => f.code === plan.fielder)!
     primary.active = true
-    primary.target = pointLerp(landPt, primary.start, grounder ? 0.02 : 0.08)
+    primary.target = plan.fielderTo
 
     for (const f of fielders) {
       if (f === primary) continue
@@ -253,9 +222,11 @@ export default function FieldView({
     for (let i = 1; i < hitRunPath.length; i++) hitRunLens.push(hitRunLens[i - 1] + distance(hitRunPath[i], hitRunPath[i - 1]))
     const totalHitRunLen = hitRunLens[hitRunLens.length - 1] || 0
     const hitRunMs = totalHitRunLen > 0 ? (totalHitRunLen / (hitR.includes("home run") ? 18 : 24)) * 1000 : 0
-    const flightMs = Math.min(grounder ? 900 : 1800, Math.max(520, totalLen * (grounder ? 4.2 : 3.5)))
-    const throwMs = grounder ? 760 : 0
-    const runnerMs = grounder ? flightMs + throwMs + 260 : 0
+    const airMs = Math.min(grounder ? 900 : 1800, Math.max(520, totalLen * (grounder ? 4.2 : 3.5)))
+    const rollFt = plan.pickup ? distance(landPt, plan.pickup) : 0
+    const rollMs = rollFt > 1 ? Math.min(1100, Math.max(300, rollFt * 7)) : 0
+    // when the fielder has the ball: everything after it (throws, tag-ups) waits for this
+    const flightMs = airMs + rollMs
 
     // Runners already on base run their own path (from → to, following the
     // diamond) instead of sitting still — the batter's path above is
@@ -272,16 +243,18 @@ export default function FieldView({
     // the first two throws rather than a third relay.
     const outTargets: BaseName[] = []
     for (const advance of runnerAdvances) {
+      // the batter's own out on a caught ball is listed as home to home: no throw for that
+      if (advance.from === "home" && advance.to === "home") continue
       if (advance.result === "out" && !outTargets.includes(advance.to)) outTargets.push(advance.to)
     }
     // Fall back to the routine 1st-base putout when the play carries no
     // explicit throw target — most plain groundouts don't bother recording
     // one, but they're still an out that needs a throw drawn.
-    if (outTargets.length === 0 && hitRunPath.length === 0) outTargets.push("first")
+    if (outTargets.length === 0 && plan.kind === "ground" && hitRunPath.length === 0) outTargets.push("first")
     // Whether the batter specifically is the one retired at first — used to
     // color their run to first red/green instead of always the neutral
     // offense color.
-    const batterOutAtFirst = outTargets.includes("first")
+    const batterOutAtFirst = !caught && outTargets.includes("first")
     const THROW_SPEED_FT_PER_S = 150
     const THROW_REACTION_MS = 140
     const LONG_THROW_FT = 180
@@ -318,10 +291,9 @@ export default function FieldView({
     const throwSegmentsFinishMs = throwSegments.length
       ? throwSegments[throwSegments.length - 1].startMs + throwSegments[throwSegments.length - 1].durMs
       : 0
-    // A fly ball or liner caught for an out (not a grounder, not a hit)
-    // means any tagging runner has to legally wait for the catch before
-    // leaving their base, instead of breaking as soon as contact is made.
-    const isCaughtFly = !grounder && hitRunPath.length === 0
+    // The batter reaches first just after the throw on an out, just before it otherwise
+    const firstArrivalMs = outTargets[0] === "first" ? throwSegmentsFinishMs : 0
+    const runnerMs = grounder ? flightMs + (batterOutAtFirst && firstArrivalMs ? firstArrivalMs + 220 : 900) : 0
     const extraRunners = runnerAdvances
       .filter((advance) => advance.from !== "home")
       .map((advance) => {
@@ -330,7 +302,7 @@ export default function FieldView({
         for (let i = 1; i < path.length; i++) lens.push(lens[i - 1] + distance(path[i], path[i - 1]))
         const totalDist = lens[lens.length - 1] || 0
         const durationMs = Math.max(260, (totalDist / RUNNER_SPEED_FT_PER_S) * 1000)
-        const startAtMs = grounder ? Math.max(0, flightMs - 150) : isCaughtFly ? flightMs + 150 : 280
+        const startAtMs = grounder ? Math.max(0, flightMs - 150) : caught ? flightMs + 150 : 280
         return { advance, path, lens, totalDist, durationMs, startAtMs, finishAtMs: startAtMs + durationMs }
       })
     const extraRunnersFinishMs = extraRunners.reduce((max, r) => Math.max(max, r.finishAtMs), 0)
@@ -360,7 +332,7 @@ export default function FieldView({
 
       const w = canvas.clientWidth || 854
       const h = canvas.clientHeight || 480
-      const scale = Math.min(w / 520, h / 430)
+      const scale = Math.min(w / 600, (h - 60) / 440)
       const cx = w / 2
       const homeY = h - 54
       const project = (p: Point) => ({ x: cx + p.x * scale, y: homeY - p.y * scale })
@@ -373,10 +345,15 @@ export default function FieldView({
       ctx.fillStyle = bg
       ctx.fillRect(0, 0, w, h)
 
-      const fieldCenter = project({ x: 0, y: 145 })
+      // Outfield grass and wall, 330 ft down the lines and 400 ft to center
+      const wall = Array.from({ length: 25 }, (_, i) => {
+        const angle = (i / 24 - 0.5) * (Math.PI / 2)
+        const feet = fenceDistance(angle)
+        return project({ x: Math.sin(angle) * feet, y: Math.cos(angle) * feet })
+      })
       ctx.beginPath()
-      ctx.ellipse(fieldCenter.x, fieldCenter.y, 385 * scale, 320 * scale, 0, Math.PI * 1.08, Math.PI * 1.92)
-      ctx.lineTo(cx, homeY)
+      ctx.moveTo(cx, homeY)
+      for (const p of wall) ctx.lineTo(p.x, p.y)
       ctx.closePath()
       ctx.fillStyle = "#166534"
       ctx.fill()
@@ -385,18 +362,16 @@ export default function FieldView({
       ctx.strokeStyle = "rgba(255,255,255,0.34)"
       ctx.lineWidth = 2
       ctx.beginPath()
-      ctx.moveTo(cx, homeY)
-      ctx.lineTo(cx - 340 * scale, homeY - 340 * scale)
-      ctx.moveTo(cx, homeY)
-      ctx.lineTo(cx + 340 * scale, homeY - 340 * scale)
+      ctx.moveTo(wall[0].x, wall[0].y)
+      ctx.lineTo(cx, homeY)
+      ctx.lineTo(wall[wall.length - 1].x, wall[wall.length - 1].y)
       ctx.stroke()
       ctx.restore()
 
-      const wallCenter = project({ x: 0, y: 25 })
       ctx.beginPath()
-      ctx.arc(wallCenter.x, wallCenter.y, 385 * scale, Math.PI * 1.16, Math.PI * 1.84)
-      ctx.strokeStyle = "rgba(96,165,250,0.58)"
-      ctx.lineWidth = 3
+      wall.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)))
+      ctx.strokeStyle = "rgba(96,165,250,0.8)"
+      ctx.lineWidth = 4
       ctx.stroke()
 
       const mound = project({ x: 0, y: 60.5 })
@@ -425,7 +400,7 @@ export default function FieldView({
       drawDiamond(ctx, base3.x, base3.y, 5 * scale, "#ffffff")
       drawDiamond(ctx, cx, homeY, 4.5 * scale, "#ffffff")
 
-      const flightT = Math.min(1, elapsed / flightMs)
+      const flightT = Math.min(1, elapsed / airMs)
       const targetLen = flightT * totalLen
       let seg = 0
       for (let i = 1; i < segLens.length; i++) {
@@ -433,8 +408,12 @@ export default function FieldView({
         seg = i - 1
       }
       const segT = segLens[seg + 1] > segLens[seg] ? (targetLen - segLens[seg]) / (segLens[seg + 1] - segLens[seg]) : 0
-      const ballPos = pointLerp(points[seg], points[Math.min(seg + 1, points.length - 1)], segT)
-      const activeFielderT = easeOutCubic(Math.min(1, Math.max(0, (flightT - 0.08) / 0.82)))
+      // after it comes down, a ball on the ground rolls on to the fielder
+      const rolling = plan.pickup && rollMs > 0 && elapsed > airMs
+      const ballPos = rolling
+        ? pointLerp(landPt, plan.pickup!, easeOutCubic((elapsed - airMs) / rollMs))
+        : pointLerp(points[seg], points[Math.min(seg + 1, points.length - 1)], segT)
+      const activeFielderT = easeInOutCubic((elapsed / flightMs - 0.08) / 0.9)
       const fielderNow = new Map<string, Point>()
       for (const f of fielders) {
         fielderNow.set(f.code, pointLerp(f.start, f.target, f.active ? activeFielderT : activeFielderT * 0.68))
@@ -535,6 +514,10 @@ export default function FieldView({
         if (i === 0) ctx.moveTo(p.x, p.y)
         else ctx.lineTo(p.x, p.y)
       }
+      if (rolling) {
+        const p = project(ballPos)
+        ctx.lineTo(p.x, p.y)
+      }
       ctx.strokeStyle = "rgba(254,240,138,0.72)"
       ctx.lineWidth = 3
       ctx.stroke()
@@ -554,9 +537,9 @@ export default function FieldView({
       ctx.fill()
       ctx.shadowBlur = 0
 
-      if (elapsed >= flightMs) {
+      if (elapsed >= airMs) {
         const land = project(landPt)
-        const ft = Math.min(1, (elapsed - flightMs) / 500)
+        const ft = Math.min(1, (elapsed - airMs) / 500)
         ctx.beginPath()
         ctx.arc(land.x, land.y, 10 * scale * (1 + ft * 0.9), 0, Math.PI * 2)
         ctx.strokeStyle = `rgba(254,240,138,${0.8 * (1 - ft * 0.35)})`
@@ -564,7 +547,8 @@ export default function FieldView({
         ctx.stroke()
       }
 
-      if (elapsed > flightMs) {
+      // the batter runs from contact, not from when the ball is fielded
+      if (grounder || elapsed > flightMs) {
         const playElapsed = elapsed - flightMs
 
         if (grounder) {
@@ -606,7 +590,7 @@ export default function FieldView({
         }
       }
 
-      if (!grounder && hitRunPath.length > 1 && elapsed > flightMs) {
+      if (!grounder && hitRunPath.length > 1) {
         const runElapsed = Math.max(0, elapsed - 280)
         if (runElapsed > 0) {
           const runT = Math.min(1, runElapsed / hitRunMs)
@@ -639,7 +623,7 @@ export default function FieldView({
       cancelAnimationFrame(animIdRef.current)
       resizeObserver?.disconnect()
     }
-  }, [bases, defenders, launchAngle, result, traj, runnerAdvances, fielderColor, fielderSecondaryColor, fielderAccentColor, runnerColor, runnerAccentColor])
+  }, [bases, defenders, fielderCode, launchAngle, result, traj, runnerAdvances, fielderColor, fielderSecondaryColor, fielderAccentColor, runnerColor, runnerAccentColor])
 
   const outsOnPlay = runnerAdvances.filter((a) => a.result === "out").length
   const rl = result ? resultLabel(result, outsOnPlay) : null
