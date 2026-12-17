@@ -103,8 +103,7 @@
 }
 
 /* Legal text inside <article> keeps the normal typeface. */
-/* Headings, buttons, button-like links and navigation share the scoreboard face.
-   List-style buttons (text-left: player rows, cards) keep the body face. */
+/* Headings, buttons, button-like links and navigation share the scoreboard face. */
 .display-type,
 .site-page-content main :is(h1, h2):not(article *),
 button:not([class*="text-left"]),
@@ -137,6 +136,14 @@ header a:not(.display-type) {
 .site-page-content main [class*="uppercase"] :is(input, select, textarea) {
   font-family: var(--font-sans);
   font-size-adjust: none;
+}
+
+/* Player lists, rosters and result rows: same face, but names keep their own capitals. */
+.site-page-content main :is(aside, button[class*="text-left"]),
+.site-page-content main :is(a, div)[class*="rounded-xl"][class*="bg-[#f7f8f3]"] {
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-weight: 800;
+  font-size-adjust: 0.56;
 }
 
 .scoreboard {
