@@ -249,15 +249,15 @@ export default function LandingPage() {
         </section>
 
         {/* ── Pain Point ── */}
-        <section className="border-b border-green-950/10 px-5 py-10 sm:py-16">
+        <section className="scoreboard border-b-4 border-[#ce392d] px-5 py-10 text-[#fff4db] sm:py-16">
           <div className="mx-auto max-w-3xl text-center">
             <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-[#fff4db] text-[#ce392d]">
               <Baseball />
             </div>
-            <h2 className="text-2xl font-extrabold tracking-tight text-green-950 sm:text-3xl">
+            <h2 className="text-2xl font-extrabold tracking-tight text-[#fff4db] sm:text-3xl">
               Still managing stats on paper?
             </h2>
-            <p className="mt-4 text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
+            <p className="mt-4 text-base leading-7 text-white/85 sm:text-lg sm:leading-8">
               Paper score sheets are useful, but calculating season stats and comparing player performance takes hours.
               With JojiStats, your game records automatically become team stats — no spreadsheets needed.
             </p>
@@ -265,7 +265,7 @@ export default function LandingPage() {
         </section>
 
         {/* ── Features ── */}
-        <section id="features" className="border-b border-slate-200 px-5 py-12 sm:py-20">
+        <section id="features" className="border-b border-green-950/10 bg-white px-5 py-12 sm:py-20">
           <div className="mx-auto max-w-6xl">
             <div className="text-center">
               <p className="text-xs font-bold uppercase tracking-widest text-green-700">Features</p>
@@ -292,7 +292,7 @@ export default function LandingPage() {
         </section>
 
         {/* ── How It Works ── */}
-        <section id="how" className="border-b border-green-950/10 px-5 py-12 sm:py-20">
+        <section id="how" className="border-b border-green-950/10 bg-emerald-50 px-5 py-12 sm:py-20">
           <div className="mx-auto max-w-5xl">
             <div className="text-center">
               <p className="text-xs font-bold uppercase tracking-widest text-green-700">How It Works</p>
@@ -324,14 +324,14 @@ export default function LandingPage() {
         </section>
 
         {/* ── Demo ── */}
-        <section id="demo" className="border-b border-slate-200 px-5 py-12 sm:py-20">
+        <section id="demo" className="scoreboard border-y-4 border-[#ce392d] px-5 text-[#fff4db] py-12 sm:py-20">
           <div className="mx-auto max-w-6xl">
             <div className="text-center">
-              <p className="text-xs font-bold uppercase tracking-widest text-green-700">Demo</p>
-              <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-green-950 sm:text-4xl">
+              <p className="text-xs font-bold uppercase tracking-widest text-white/85">Demo</p>
+              <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#fff4db] sm:text-4xl">
                 See it in action
               </h2>
-              <p className="mt-3 text-sm text-slate-600 sm:text-base">Sample team season</p>
+              <p className="mt-3 text-sm text-white/85 sm:text-base">Sample team season</p>
             </div>
 
             <div className="mt-8 grid grid-cols-2 gap-3 sm:mt-10 sm:gap-4 md:grid-cols-4">
@@ -343,7 +343,7 @@ export default function LandingPage() {
               ].map(({ label, value, icon }) => (
                 <div
                   key={label}
-                  className="rounded-2xl bg-emerald-50 p-3 shadow-sm ring-1 ring-black/5 sm:p-5"
+                  className="rounded-2xl bg-[#fff4db] p-3 shadow-sm sm:p-5"
                 >
                   <div aria-hidden="true" className="inline-flex size-11 items-center justify-center rounded-xl bg-white text-emerald-900">
                     {icon}
@@ -357,7 +357,7 @@ export default function LandingPage() {
             <div className="mt-8 text-center">
               <Link
                 to="/stats"
-                className="inline-block rounded-xl bg-green-900 px-8 py-3.5 text-sm font-bold text-white shadow transition-colors hover:bg-green-800"
+                className="display-type inline-block rounded-xl bg-[#fff4db] px-8 py-3.5 text-sm font-bold text-[#0c462e] shadow transition-colors hover:bg-white"
               >
                 Try the Demo
               </Link>
@@ -366,7 +366,7 @@ export default function LandingPage() {
         </section>
 
         {/* ── Contact ── */}
-        <section id="contact" className="border-b border-green-950/10 px-5 py-12 sm:py-20">
+        <section id="contact" className="border-b border-green-950/10 bg-white px-5 py-12 sm:py-20">
           <div className="mx-auto max-w-2xl">
             <div className="text-center">
               <p className="text-xs font-bold uppercase tracking-widest text-green-700">Contact</p>
