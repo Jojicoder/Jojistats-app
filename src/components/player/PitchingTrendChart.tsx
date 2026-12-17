@@ -1,9 +1,9 @@
 import { PlayerStatCard } from "./PlayerStatsPanel"
+import { useElementWidth } from "../../hooks/useElementWidth"
 import { useMemo, useState } from "react"
 import type { LeagueKey, SavedPitchingGameEntry } from "../../types"
 import { getStatColor } from "../mlb/playerStats"
 
-const chartWidth = 640
 const chartHeight = 240
 const chartPad = { top: 20, right: 24, bottom: 40, left: 48 }
 
@@ -91,6 +91,8 @@ export default function PitchingTrendChart({
   league?: LeagueKey | null
   pitchingRole?: "starter" | "reliever" | "closer" | null
 }) {
+  // The viewBox follows the rendered width, so the plot fills the card
+  const [chartRef, chartWidth] = useElementWidth(240)
   const [activeTab, setActiveTab] = useState<TrendTab>("last3")
   const [activeMetric, setActiveMetric] = useState<TrendMetric>("era")
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
@@ -237,7 +239,8 @@ export default function PitchingTrendChart({
             </div>
             <div className="mt-4 overflow-x-auto">
             <svg
-              className="h-60 min-w-105 w-full"
+              ref={chartRef}
+              className="h-60 w-full"
               viewBox={`0 0 ${chartWidth} ${chartHeight}`}
               role="img"
               aria-label="Pitching performance trend"

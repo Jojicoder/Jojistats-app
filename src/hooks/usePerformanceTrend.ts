@@ -29,7 +29,6 @@ export type SummaryStats = {
 
 export type StatCardStyle = { bg: string; label: string; value: string }
 
-export const chartWidth = 640
 export const chartHeight = 260
 export const chartPadding = {
   top: 20,
@@ -209,7 +208,8 @@ export function getPointPosition(
   index: number,
   total: number,
   metric: ChartMetric,
-  chartMax: number
+  chartMax: number,
+  chartWidth: number
 ) {
   const plotWidth = chartWidth - chartPadding.left - chartPadding.right
   const plotHeight = chartHeight - chartPadding.top - chartPadding.bottom
@@ -228,11 +228,12 @@ export function buildPolyline(
   data: ChartPoint[],
   valueKey: "playerY" | "teamY",
   metric: ChartMetric,
-  chartMax: number
+  chartMax: number,
+  chartWidth: number
 ) {
   return data
     .map((point, index) => {
-      const pos = getPointPosition(point, index, data.length, metric, chartMax)
+      const pos = getPointPosition(point, index, data.length, metric, chartMax, chartWidth)
       return `${pos.x},${pos[valueKey]}`
     })
     .join(" ")
@@ -265,7 +266,8 @@ function getChartMax(data: ChartPoint[], metric: ChartMetric) {
 export function usePerformanceTrend(
   playerEntries: SavedBattingGameEntry[],
   teamEntries: SavedBattingGameEntry[],
-  seasonYear: number
+  seasonYear: number,
+  chartWidth: number
 ) {
   const [activeTab, setActiveTab] = useState<TrendTab>("last3")
   const [activeMetric, setActiveMetric] = useState<ChartMetric>("avg")
@@ -303,8 +305,8 @@ export function usePerformanceTrend(
   const areaLastX = chartData.length <= 1 ? chartPadding.left + plotWidth : chartPadding.left + plotWidth
 
   const yTicks = [chartMax, chartMax * 0.75, chartMax * 0.5, chartMax * 0.25, 0]
-  const playerLinePoints = buildPolyline(chartData, "playerY", activeMetric, chartMax)
-  const teamLinePoints = buildPolyline(chartData, "teamY", activeMetric, chartMax)
+  const playerLinePoints = buildPolyline(chartData, "playerY", activeMetric, chartMax, chartWidth)
+  const teamLinePoints = buildPolyline(chartData, "teamY", activeMetric, chartMax, chartWidth)
 
   return {
     activeTab, setActiveTab,

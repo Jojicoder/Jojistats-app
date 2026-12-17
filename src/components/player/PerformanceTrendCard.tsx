@@ -1,12 +1,13 @@
 import { PlayerStatCard } from "./PlayerStatsPanel"
 import { useState } from "react"
+import { useElementWidth } from "../../hooks/useElementWidth"
 import type { SavedBattingGameEntry } from "../../types"
 import { fmtRate } from "../../utils/metrics"
 import {
   usePerformanceTrend,
   getStatCardStyle, getChartValues, getPointPosition,
   clampTooltipY, getChartTitle,
-  chartWidth, chartHeight, chartPadding,
+  chartHeight, chartPadding,
 } from "../../hooks/usePerformanceTrend"
 
 type PerformanceTrendCardProps = {
@@ -27,6 +28,8 @@ export default function PerformanceTrendCard({
   teamEntries,
   seasonYear,
 }: PerformanceTrendCardProps) {
+  // The viewBox follows the rendered width, so the plot fills the card
+  const [chartRef, chartWidth] = useElementWidth(240)
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
 
   const {
@@ -38,7 +41,7 @@ export default function PerformanceTrendCard({
     chartData, chartMax, yTicks,
     playerLinePoints, teamLinePoints,
     areaBottomY, areaFirstX, areaLastX,
-  } = usePerformanceTrend(playerEntries, teamEntries, seasonYear)
+  } = usePerformanceTrend(playerEntries, teamEntries, seasonYear, chartWidth)
 
   return (
     <section className="rounded-2xl bg-white p-3 shadow-sm sm:p-4">
@@ -122,7 +125,8 @@ export default function PerformanceTrendCard({
 
             <div className="mt-4 overflow-x-auto sm:mt-6">
               <svg
-                className="h-64 min-w-[420px] w-full sm:h-72 sm:min-w-130"
+              ref={chartRef}
+                className="h-65 w-full sm:h-72"
                 viewBox={`0 0 ${chartWidth} ${chartHeight}`}
                 role="img"
                 aria-label="Player and team performance trend"
@@ -166,7 +170,7 @@ export default function PerformanceTrendCard({
                 <polyline points={playerLinePoints} fill="none" stroke="#166534" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
 
                 {chartData.map((point, index) => {
-                  const position = getPointPosition(point, index, chartData.length, activeMetric, chartMax)
+                  const position = getPointPosition(point, index, chartData.length, activeMetric, chartMax, chartWidth)
                   const values = getChartValues(point, activeMetric)
                   const isHovered = hoveredIndex === index
 
