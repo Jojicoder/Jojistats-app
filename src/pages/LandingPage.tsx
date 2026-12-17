@@ -84,8 +84,8 @@ export default function LandingPage() {
   return (
     <div className="ballpark pb-0! flex flex-1 flex-col bg-[#faf9f2] text-slate-950 [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-4 [&_h2]:text-balance">
       {/* ── Header ── */}
-      <header className="bg-white px-3 py-3 sm:px-6 sm:py-4">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 sm:gap-4">
+      <header className="border-b-4 border-[#ce392d] bg-white px-3 py-2 sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-2 sm:gap-x-4">
           <Link to="/" className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
             <img
               src="/logo.png"
@@ -97,6 +97,12 @@ export default function LandingPage() {
             </span>
           </Link>
 
+          <nav className="display-type order-last flex w-full justify-between overflow-x-auto sm:justify-start sm:gap-1 whitespace-nowrap pt-1 text-sm uppercase text-[#0c462e] lg:order-none lg:mr-auto lg:ml-6 lg:w-auto lg:pt-0">
+            <a href="#features" className="rounded-md px-0 py-2 sm:px-3 transition-colors hover:bg-emerald-50">Features</a>
+            <a href="#how" className="rounded-md px-0 py-2 sm:px-3 transition-colors hover:bg-emerald-50">How It Works</a>
+            <Link to="/stats" className="rounded-md px-0 py-2 sm:px-3 text-[#ce392d] transition-colors hover:bg-emerald-50">Try the Demo</Link>
+            <a href="#contact" className="rounded-md px-0 py-2 sm:px-3 transition-colors hover:bg-emerald-50">Contact</a>
+          </nav>
 
           <div className="flex shrink-0 items-center gap-2 text-xs font-bold lg:gap-5 sm:text-sm">
             <Link to="/login" className="px-1 py-3 text-green-900 hover:underline">
@@ -104,21 +110,13 @@ export default function LandingPage() {
             </Link>
             <Link
               to="/signup"
-              className="rounded-lg bg-green-900 px-3 py-3 text-white shadow-sm transition-colors hover:bg-green-800 sm:px-5"
+              className="rounded-lg bg-green-900 px-3 py-2.5 text-white shadow-sm transition-colors hover:bg-green-800 sm:px-5"
             >
               Sign Up Free
             </Link>
           </div>
         </div>
       </header>
-      <nav className="scoreboard border-b-4 border-[#ce392d] px-3 py-2 text-[#fff4db] sm:px-6">
-        <div className="display-type mx-auto flex max-w-6xl gap-1 overflow-x-auto whitespace-nowrap uppercase">
-          <a href="#features" className="rounded-md px-3 py-2 text-sm transition-colors hover:bg-white/10">Features</a>
-          <a href="#how" className="rounded-md px-3 py-2 text-sm transition-colors hover:bg-white/10">How It Works</a>
-          <Link to="/stats" className="rounded-md bg-[#fff4db] px-3 py-2 text-sm text-[#0c462e]">Try the Demo</Link>
-          <a href="#contact" className="rounded-md px-3 py-2 text-sm transition-colors hover:bg-white/10">Contact</a>
-        </div>
-      </nav>
 
       <main>
         {/* ── Hero ── */}
