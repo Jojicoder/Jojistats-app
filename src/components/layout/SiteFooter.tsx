@@ -33,7 +33,7 @@ export default function SiteFooter() {
       style={{ backgroundColor: "color-mix(in srgb, var(--mlb-primary) 85%, black)" }}
     >
       <div className="mx-auto max-w-[1920px] px-5 py-8 sm:px-8 sm:py-10">
-        <div className="grid gap-8 md:grid-cols-[1.4fr_1fr_1fr]">
+        <div className="grid gap-8 md:grid-cols-[1fr_auto_auto] md:gap-x-20">
 
           {/* Brand */}
           <div>
@@ -60,7 +60,7 @@ export default function SiteFooter() {
           </div>
 
           {/* Explore */}
-          <nav aria-label="Explore">
+          <nav aria-label="Explore" className="md:text-right">
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#fff4db]/65">Explore</p>
             <ul className="mt-4 space-y-2.5">
               {exploreLinks.map(({ label, to }) => (
@@ -74,7 +74,7 @@ export default function SiteFooter() {
           </nav>
 
           {/* Account */}
-          <nav aria-label="Account">
+          <nav aria-label="Account" className="md:text-right">
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#fff4db]/65">Account</p>
             <ul className="mt-4 space-y-2.5">
               {loggedIn ? (
