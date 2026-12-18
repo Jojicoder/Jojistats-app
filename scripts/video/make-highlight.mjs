@@ -190,7 +190,9 @@ try {
   await send("Page.enable")
   await send("Emulation.setDeviceMetricsOverride", { width: WIDTH, height: HEIGHT, deviceScaleFactor: PIXEL_RATIO, mobile: false })
   await send("Page.addScriptToEvaluateOnNewDocument", { source: VIRTUAL_CLOCK })
-  await send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__catches = []; addEventListener("jbl-catch", (e) => window.__catches.push(e.detail.velo ?? 90))` })
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__catches = []; window.__videoCapture = true
+    addEventListener("jbl-catch", (e) => window.__catches.push({ velo: e.detail.velo ?? 90 }))
+    addEventListener("jbl-hit", (e) => window.__catches.push({ ev: e.detail.ev, foul: e.detail.foul }))` })
   const takeCatches = () => evaluate(`window.__catches.splice(0)`)
   const catches = []
   const silent = path.join(work, "silent.mp4")
@@ -245,7 +247,7 @@ try {
     for (let frame = 0; frame < FPS * 20; frame++) {
       await step()
       if (Number(await evaluate(`localStorage.getItem(${JSON.stringify(key)})`)) >= clip.to + 2) break
-      for (const velo of await takeCatches()) catches.push({ at: frameCount / FPS, velo })
+      for (const sound of await takeCatches()) catches.push({ at: frameCount / FPS, ...sound })
       await capture()
     }
     console.log(`clip ${n + 1}/${clips.length}: ${game.events[clip.to].batter} ${game.events[clip.to].result}`)
@@ -258,14 +260,25 @@ try {
   ffmpeg.stdin.end()
   await encoded
 
-  const heard = catches.filter(({ velo }) => fs.existsSync(mittSound(velo)))
+  // Mitt pops come from the recordings when they are on hand; contact is the
+  // page's own synthesized sound, rendered to a file
+  const heard = []
+  for (const sound of catches) {
+    if (sound.velo !== undefined) {
+      if (fs.existsSync(mittSound(sound.velo))) heard.push({ at: sound.at, file: mittSound(sound.velo), trim: 0.075, volume: mittVolume(sound.velo) })
+    } else {
+      const file = path.join(work, `hit-${heard.length}.wav`)
+      fs.writeFileSync(file, Buffer.from(await evaluate(`window.__renderHit(${sound.ev ?? 80}, ${Boolean(sound.foul)})`), "base64"))
+      heard.push({ at: sound.at, file, trim: 0, volume: 1 })
+    }
+  }
   if (heard.length) {
     // Each recording starts with about 0.08s of silence, cut so the pop lands on the catch
-    const filters = heard.map(({ at, velo }, i) =>
-      `[${i + 1}:a]atrim=start=0.075,asetpts=PTS-STARTPTS,aresample=48000,volume=${mittVolume(velo).toFixed(2)},adelay=${Math.round(at * 1000)}:all=1[a${i}]`)
+    const filters = heard.map(({ at, trim, volume }, i) =>
+      `[${i + 1}:a]atrim=start=${trim},asetpts=PTS-STARTPTS,aresample=48000,volume=${volume.toFixed(2)},adelay=${Math.round(at * 1000)}:all=1[a${i}]`)
     const mix = `anullsrc=r=48000:cl=stereo,atrim=duration=${frameCount / FPS}[bed];[bed]${heard.map((_, i) => `[a${i}]`).join("")}amix=inputs=${heard.length + 1}:duration=first:normalize=0,alimiter=limit=0.95[out]`
     await new Promise((resolve, reject) => spawn(process.env.FFMPEG ?? "ffmpeg", ["-y", "-loglevel", "error", "-i", silent,
-      ...heard.flatMap(({ velo }) => ["-i", mittSound(velo)]),
+      ...heard.flatMap(({ file }) => ["-i", file]),
       "-filter_complex", [...filters, mix].join(";"), "-map", "0:v", "-map", "[out]",
       "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", videoPath], { stdio: "inherit" })
       .on("error", reject)
@@ -274,7 +287,7 @@ try {
     fs.copyFileSync(silent, videoPath)
     console.log(`No catch sounds added (${catches.length} catches, sounds read from ${soundDir}).`)
   }
-  console.log(`${heard.length} catch sounds: ${heard.map(({ at, velo }) => `${at.toFixed(1)}s/${Math.round(velo)}mph`).join(" ")}`)
+  console.log(`${heard.length} sounds: ${heard.map(({ at }) => `${at.toFixed(1)}s`).join(" ")}`)
 
   fs.writeFileSync(path.join(outDir, `${gameId}.json`), JSON.stringify({
     title: `JBL Highlights: ${score} (${game.date})`.slice(0, 100),

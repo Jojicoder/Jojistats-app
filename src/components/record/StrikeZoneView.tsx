@@ -41,6 +41,8 @@ export type SwingInfo = {
   tone: string
   color: string
   metric?: string
+  /** Exit velocity of a ball in play, for the sound of contact. */
+  ev?: number
   breaksFromSecond?: boolean
 }
 
@@ -687,9 +689,13 @@ export default function StrikeZoneView({
             historyRef.current = [...historyRef.current, anim.pendingDot]
             setOutcomeLabel(pitchOutcomeLabel(anim.pendingDot, anim.pendingPlayResult))
             setSwingDisplay(anim.pendingSwing)
-            // Lets the video script put the mitt's pop where the catch happens
+            // Sound and the video script listen for the catch and for contact
             if (!anim.pendingSwing || anim.pendingSwing.detail === "MISS") {
               window.dispatchEvent(new CustomEvent("jbl-catch", { detail: { velo: anim.pendingDot.velo } }))
+            } else {
+              window.dispatchEvent(new CustomEvent("jbl-hit", {
+                detail: { ev: anim.pendingSwing.ev, foul: anim.pendingSwing.detail === "FOUL" },
+              }))
             }
             anim.pendingDot = null
           }

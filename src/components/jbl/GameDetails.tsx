@@ -7,6 +7,7 @@ import JBLScoreboard from "./JBLScoreboard"
 import FormReport from "./FormReport"
 import { formLevel } from "./formLevel"
 import { onDark } from "./onDark"
+import { useBallSound } from "../record/ballSound"
 import { gameStorageKey, isGameRevealed, markGameWatched } from "./gameReveal"
 import type {
   GameData,
@@ -282,7 +283,7 @@ function swingStatus(pitch?: PitchEvent, nextPlay?: PlayEvent): SwingInfo | null
     const breaksFromSecond = nextPlay?.runnerAdvances.some(a =>
       a.from === "second" && a.to !== "second" && a.result !== "held"
     )
-    return { label: "MEET", ...contact, breaksFromSecond }
+    return { label: "MEET", ...contact, breaksFromSecond, ev: nextPlay?.hit?.ev }
   }
   if (pitch.outcome === "foul") {
     return { label: "SWING", detail: "FOUL", tone: "bg-amber-500 text-white", color: "#f59e0b" }
@@ -459,6 +460,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
   const [speed, setSpeed] = useState(GAME_SPEED)
   const [paused, setPaused] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
+  const [soundOn, toggleSound] = useBallSound()
   const [announcement, setAnnouncement] = useState<{ label: string; sub: string; color: string } | null>(null)
   const logRef = useRef<HTMLDivElement>(null)
   const liveViewRef = useRef<HTMLDivElement>(null)
@@ -899,6 +901,15 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
               className="inline-flex h-7 items-center justify-center rounded-lg border border-gray-200 bg-white px-2 text-gray-500 transition hover:bg-gray-50 hover:text-gray-700"
             >
               <ResetIcon />
+            </button>
+            <button
+              type="button"
+              onClick={toggleSound}
+              aria-pressed={soundOn}
+              title={soundOn ? "Mute the ball" : "Hear the ball"}
+              className="inline-flex h-7 items-center rounded-lg border border-gray-200 bg-white px-2 text-xs font-bold text-gray-600 transition hover:bg-gray-50"
+            >
+              {soundOn ? "Sound on" : "Sound off"}
             </button>
             <button
               type="button"
