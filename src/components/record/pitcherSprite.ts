@@ -1,3 +1,5 @@
+import { splinePose } from "./spline.ts"
+
 // The pitcher as seen from behind the plate: a small jointed figure posed by
 // keyframes. Joints are in three dimensions, so the body can turn side-on in
 // the windup and rotate toward the plate as it throws. Poses are written for a
@@ -116,13 +118,7 @@ function mix(a: Pose, b: Pose, t: number): Pose {
   return out
 }
 
-function poseAt(t: number): Pose {
-  const next = POSES.findIndex((p) => p.at >= t)
-  if (next <= 0) return next === 0 ? POSES[0] : POSES[POSES.length - 1]
-  const a = POSES[next - 1]
-  const b = POSES[next]
-  return mix(a, b, smooth((t - a.at) / (b.at - a.at)))
-}
+const poseAt = (t: number) => splinePose(POSES, t)
 
 /** Throwing hand at a point in the delivery, in canvas coordinates. */
 export function throwingHand(x: number, y: number, scale: number, pitchHand: "L" | "R", t: number) {

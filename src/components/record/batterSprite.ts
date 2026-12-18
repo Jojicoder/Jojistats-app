@@ -1,3 +1,5 @@
+import { splinePose } from "./spline.ts"
+
 // The batter as seen from behind the plate: a jointed figure with depth, like
 // pitcherSprite. Poses are written for a right-handed batter standing on the
 // viewer's left and mirrored for a left-hander.
@@ -78,23 +80,7 @@ const POSES: Pose[] = [
 // only a touch toward the plate (perspective, from standing beside it)
 const project = ([x, y, z]: Joint): Point => [x + z * 0.08, y - z * 0.22]
 
-const smooth = (t: number) => t * t * (3 - 2 * t)
-
-function poseAt(t: number): Pose {
-  const next = POSES.findIndex((p) => p.at >= t)
-  if (next <= 0) return next === 0 ? POSES[0] : POSES[POSES.length - 1]
-  const a = POSES[next - 1]
-  const b = POSES[next]
-  const k = smooth((t - a.at) / (b.at - a.at))
-  const out = {} as Pose
-  for (const key of Object.keys(a) as (keyof Pose)[]) {
-    const from = a[key]
-    const to = b[key]
-    if (typeof from === "number") (out[key] as number) = from + ((to as number) - from) * k
-    else (out[key] as Joint) = from.map((v, i) => v + ((to as Joint)[i] - v) * k) as Joint
-  }
-  return out
-}
+const poseAt = (t: number) => splinePose(POSES, t)
 
 /**
  * Draws the batter with their feet around (x, y), `t` of the way through the

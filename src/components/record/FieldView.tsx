@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react"
 import type { SwingInfo } from "./StrikeZoneView"
 import { FIELDER_SPOTS, fenceDistance, isGrounder, planPlay, type Point } from "./fieldPlay"
+import { drawRunner, runProgress } from "./runnerSprite"
 
 export type BallTraj = [number, number, number][]  // [x, y, z] engine feet
 
@@ -326,7 +327,7 @@ export default function FieldView({
     const render = (now: number) => {
       animIdRef.current = requestAnimationFrame(render)
       const elapsed = now - start
-      const minInterval = elapsed > totalAnimMs ? 1000 : 34
+      const minInterval = elapsed > totalAnimMs ? 1000 : 15
       if (now - lastRender < minInterval) return
       lastRender = now
 
@@ -436,41 +437,6 @@ export default function FieldView({
       ctx.lineWidth = 2
       ctx.stroke()
 
-      for (const { base, occupied, pos } of [
-        { base: "first" as const, occupied: !!bases?.first, pos: firstBase },
-        { base: "second" as const, occupied: !!bases?.second, pos: secondBase },
-        { base: "third" as const, occupied: !!bases?.third, pos: thirdBase },
-      ]) {
-        if (!occupied) continue
-        // A runner who's advancing this play runs their own path once their
-        // start time comes up; otherwise (or before that) they sit at base.
-        const runner = extraRunners.find((r) => r.advance.from === base)
-        const runnerT = runner ? (elapsed - runner.startAtMs) / runner.durationMs : 0
-        const runnerPos = runner && runnerT > 0
-          ? pointAlongPath(runner.path, runner.lens, runner.totalDist, easeInOutCubic(runnerT))
-          : pos
-        const p = project(runnerPos)
-        // Stay the neutral team color while still in motion — only flip to
-        // red/out or green/safe once the runner has actually reached the
-        // base and the call is made, not for the whole run there. "held"
-        // means nothing happened (they just stayed put) — that's not a
-        // safe/out verdict, so it stays neutral too, not green.
-        const dotColor = runner && runnerT >= 1 && runner.advance.result !== "held"
-          ? (runner.advance.result === "out" ? OUT_COLOR : SAFE_COLOR)
-          : runnerColor
-        ctx.beginPath()
-        ctx.arc(p.x, p.y, 6.5 * scale, 0, Math.PI * 2)
-        ctx.fillStyle = dotColor
-        ctx.fill()
-        ctx.strokeStyle = runnerAccentColor
-        ctx.lineWidth = Math.max(1, 1.5 * scale)
-        ctx.stroke()
-        ctx.beginPath()
-        ctx.arc(p.x, p.y, 2.8 * scale, 0, Math.PI * 2)
-        ctx.fillStyle = runnerAccentColor
-        ctx.fill()
-      }
-
       for (const f of fielders) {
         const p = project(fielderNow.get(f.code) ?? f.start)
         const radius = (f.active ? 8.5 : 6.5) * scale
@@ -492,7 +458,44 @@ export default function FieldView({
         ctx.arc(p.x, p.y, radius * 0.42, 0, Math.PI * 2)
         ctx.fillStyle = fielderAccentColor
         ctx.fill()
+      }
 
+      for (const { base, occupied, pos } of [
+        { base: "first" as const, occupied: !!bases?.first, pos: firstBase },
+        { base: "second" as const, occupied: !!bases?.second, pos: secondBase },
+        { base: "third" as const, occupied: !!bases?.third, pos: thirdBase },
+      ]) {
+        if (!occupied) continue
+        // A runner who's advancing this play runs their own path once their
+        // start time comes up; otherwise (or before that) they sit at base.
+        const runner = extraRunners.find((r) => r.advance.from === base)
+        const runnerT = runner ? (elapsed - runner.startAtMs) / runner.durationMs : 0
+        const progress = runProgress(runnerT)
+        const at = (q: number) => runner ? pointAlongPath(runner.path, runner.lens, runner.totalDist, q) : pos
+        const moving = !!runner && runnerT > 0 && runnerT < 1 && runner.totalDist > 0
+        const p = project(moving || runnerT >= 1 ? at(progress) : pos)
+        // Stay in team colors while still in motion — the red/out or
+        // green/safe ring only appears once the runner has reached the base
+        // and the call is made. "held" means nothing happened, so no call.
+        const called = runner && runnerT >= 1 && runner.advance.result !== "held"
+        // Every base but first is slid into when the play there is close
+        const slides = !!runner && runner.totalDist > 0 && runner.advance.to !== "first" && runner.advance.result !== "held"
+        const arriving = runner ? progress > 1 - 16 / Math.max(16, runner.totalDist) : false
+        const ahead = project(at(Math.min(1, progress + 0.02)))
+        const behind = project(at(Math.max(0, progress - 0.02)))
+        drawRunner(
+          ctx, p.x, p.y, 1.4 * scale,
+          { x: ahead.x - behind.x, y: ahead.y - behind.y },
+          runner ? progress * runner.totalDist : 0,
+          slides && arriving ? "slide" : moving ? "run" : "stand",
+          runnerColor, runnerAccentColor,
+          called ? (runner.advance.result === "out" ? OUT_COLOR : SAFE_COLOR) : undefined,
+        )
+      }
+
+      for (const f of fielders) {
+        const p = project(fielderNow.get(f.code) ?? f.start)
+        const radius = (f.active ? 8.5 : 6.5) * scale
         ctx.font = `700 ${Math.max(9, 10 * scale)}px sans-serif`
         ctx.textAlign = "center"
         ctx.textBaseline = "middle"
@@ -552,19 +555,19 @@ export default function FieldView({
         const playElapsed = elapsed - flightMs
 
         if (grounder) {
-          const runnerT = easeInOutCubic(Math.min(1, elapsed / runnerMs))
-          const runner = project(pointLerp(home, firstBase, runnerT))
-          ctx.beginPath()
-          ctx.arc(runner.x, runner.y, 7 * scale * (1 + Math.sin(elapsed * 0.018) * 0.08), 0, Math.PI * 2)
-          ctx.fillStyle = runnerT >= 1 ? (batterOutAtFirst ? OUT_COLOR : SAFE_COLOR) : runnerColor
-          ctx.fill()
-          ctx.strokeStyle = runnerAccentColor
-          ctx.lineWidth = Math.max(1, 1.5 * scale)
-          ctx.stroke()
-          ctx.beginPath()
-          ctx.arc(runner.x, runner.y, 3 * scale, 0, Math.PI * 2)
-          ctx.fillStyle = runnerAccentColor
-          ctx.fill()
+          const runnerT = Math.min(1, elapsed / runnerMs)
+          const progress = runProgress(runnerT)
+          const runner = project(pointLerp(home, firstBase, progress))
+          const goal = project(firstBase)
+          const from = project(home)
+          drawRunner(
+            ctx, runner.x, runner.y, 1.4 * scale,
+            { x: goal.x - from.x, y: goal.y - from.y },
+            progress * distance(home, firstBase),
+            runnerT >= 1 ? "stand" : "run",
+            runnerColor, runnerAccentColor,
+            runnerT >= 1 ? (batterOutAtFirst ? OUT_COLOR : SAFE_COLOR) : undefined,
+          )
         }
 
         // Throws that record an out — a routine single throw, a long
@@ -594,25 +597,23 @@ export default function FieldView({
         const runElapsed = Math.max(0, elapsed - 280)
         if (runElapsed > 0) {
           const runT = Math.min(1, runElapsed / hitRunMs)
-          const runDist = runT * totalHitRunLen
-          let rseg = hitRunPath.length - 2
-          for (let i = 1; i < hitRunLens.length; i++) {
-            if (hitRunLens[i] >= runDist) { rseg = i - 1; break }
-          }
-          const rfrac = hitRunLens[rseg + 1] > hitRunLens[rseg] ? (runDist - hitRunLens[rseg]) / (hitRunLens[rseg + 1] - hitRunLens[rseg]) : 0
-          const runner = project(pointLerp(hitRunPath[rseg], hitRunPath[Math.min(rseg + 1, hitRunPath.length - 1)], rfrac))
-          ctx.beginPath()
-          ctx.arc(runner.x, runner.y - Math.abs(Math.sin(runElapsed * 0.06)) * 1.5, 7 * scale, 0, Math.PI * 2)
-          // A categorized hit (single/double/triple/HR) is always safe.
-          ctx.fillStyle = SAFE_COLOR
-          ctx.fill()
-          ctx.strokeStyle = runnerAccentColor
-          ctx.lineWidth = Math.max(1, 1.5 * scale)
-          ctx.stroke()
-          ctx.beginPath()
-          ctx.arc(runner.x, runner.y, 3 * scale, 0, Math.PI * 2)
-          ctx.fillStyle = runnerAccentColor
-          ctx.fill()
+          const progress = runProgress(runT)
+          const at = (q: number) => pointAlongPath(hitRunPath, hitRunLens, totalHitRunLen, q)
+          const runner = project(at(progress))
+          const ahead = project(at(Math.min(1, progress + 0.01)))
+          const behind = project(at(Math.max(0, progress - 0.01)))
+          // Doubles and triples end in a slide; a single or a homer does not
+          const slides = hitRunPath.length === 3 || hitRunPath.length === 4
+          const arriving = progress > 1 - 16 / Math.max(16, totalHitRunLen)
+          drawRunner(
+            ctx, runner.x, runner.y, 1.4 * scale,
+            { x: ahead.x - behind.x, y: ahead.y - behind.y },
+            progress * totalHitRunLen,
+            slides && arriving ? "slide" : runT >= 1 ? "stand" : "run",
+            runnerColor, runnerAccentColor,
+            // A categorized hit (single/double/triple/HR) is always safe.
+            runT >= 1 ? SAFE_COLOR : undefined,
+          )
         }
       }
     }

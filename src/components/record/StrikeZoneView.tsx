@@ -100,14 +100,27 @@ function mapPitchToCamera(dot: Pick<PitchDot, "px" | "pz">, zone: { x: number; y
 // How far (in plate-plane feet) the pitch is off the straight line from the
 // hand to where it crosses the plate, `t` of the way there.
 function pitchBreak(dot: PitchDot, t: number) {
+  // Gravity: every pitch arcs, the slow ones more
+  const arc = t * (1 - t) * (0.35 + Math.max(0, 94 - (dot.velo ?? 90)) * 0.05)
   // Fastballs are the straight pitch
-  if (isStraightPitchType(dot.pitchType)) return { px: 0, pz: 0 }
+  if (isStraightPitchType(dot.pitchType)) return { px: 0, pz: arc }
   // mz follows the pfx_z convention: negative pitches dive, so they ride above
   // the line and drop onto it late; positive ones stay slightly under it.
   return {
     px: (t * t * t - t) * (dot.mx ?? 0) * 0.05,
-    pz: (t * t - t) * (dot.mz ?? 0) * 0.07,
+    pz: arc + (t * t * t - t) * (dot.mz ?? 0) * 0.09,
   }
+}
+
+// Distances from the camera at release and at the plate, in feet. Flattened a
+// little from true perspective so the ball can still be followed early on.
+const RELEASE_DEPTH = 60, PLATE_DEPTH = 24
+
+/** How far across the screen, and how large, the ball is `s` of the way in. */
+function flightView(s: number) {
+  const depth = lerp(RELEASE_DEPTH, PLATE_DEPTH, clamp01(s))
+  const across = (1 / depth - 1 / RELEASE_DEPTH) / (1 / PLATE_DEPTH - 1 / RELEASE_DEPTH)
+  return { across, near: PLATE_DEPTH / depth }
 }
 
 function pitchOutcomeLabel(dot: PitchDot, playResult: string) {
@@ -666,22 +679,19 @@ export default function StrikeZoneView({
           for (let i = 0; i < nSamples; i++) {
             const back = (nSamples - 1 - i) * 0.018 * speedFactor
             const st = Math.max(0, flightT - back)
-            const depth = 1 - st
+            const view = flightView(st)
+            const depth = 1 - view.across
             const position = {
-              x: lerp(releasePoint.x, targetPoint.x, st),
-              y: lerp(releasePoint.y, targetPoint.y, st),
+              x: lerp(releasePoint.x, targetPoint.x, view.across),
+              y: lerp(releasePoint.y, targetPoint.y, view.across),
             }
             if (anim.pendingDot) {
               const bend = pitchBreak(anim.pendingDot, st)
               const bent = mapPitchToCamera({ px: anim.pendingDot.px + bend.px, pz: anim.pendingDot.pz + bend.pz }, zone, flip)
-              position.x += bent.x - targetPoint.x
-              position.y += bent.y - targetPoint.y
+              position.x += (bent.x - targetPoint.x) * view.near
+              position.y += (bent.y - targetPoint.y) * view.near
             }
-            const size = lerp(
-              straightFastball ? 1.6 : 1.1,
-              straightFastball ? 8.8 : 9.5,
-              easeOutCubic(1 - depth),
-            )
+            const size = (straightFastball ? 9 : 9.5) * view.near * Math.max(0.75, Math.min(1.25, boxScale / 2.2))
             trail.push({
               ...position,
               r: size,
