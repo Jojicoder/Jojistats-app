@@ -1,8 +1,8 @@
 // The home-plate umpire, seen from behind like the catcher. He only shows his
 // upper body at the edge of the frame and signals a call: a raised fist for
-// a strike, both arms up for a foul ball.
+// a strike or an out, both arms up for a foul ball, arms swept wide for safe.
 
-export type UmpireCall = "strike" | "foul"
+export type UmpireCall = "strike" | "foul" | "out" | "safe"
 
 const SHIRT = "#3b4659"
 const SHIRT_DARK = "#252d3b"
@@ -43,19 +43,40 @@ function fist(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
  * x/baseY is where his belt line sits; s scales the figure. `t` is the time in
  * ms since the call. Nothing is drawn once the call is over.
  */
-export function drawUmpire(ctx: CanvasRenderingContext2D, x: number, baseY: number, s: number, call: UmpireCall, t: number) {
+export function drawUmpire(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  baseY: number,
+  s: number,
+  call: UmpireCall,
+  t: number,
+  /** On the field he stands on his own legs and fades in and out instead of rising from the bottom edge. */
+  standing = false,
+) {
   if (t < 0 || t > UMPIRE_CALL_MS) return
   const inT = Math.min(1, t / 160)
   const outT = Math.min(1, Math.max(0, (t - (UMPIRE_CALL_MS - 220)) / 220))
-  const slide = (1 - inT) * (1 - inT) * 70 * s + outT * outT * 70 * s
+  const slide = standing ? 0 : (1 - inT) * (1 - inT) * 70 * s + outT * outT * 70 * s
   const y = baseY + slide
   // arm raise: quick up, then a pump (strike) or a wave (foul)
   const up = Math.min(1, Math.max(0, (t - 60) / 180)) * (1 - outT)
   const wave = Math.sin(Math.max(0, t - 240) / 95)
 
   ctx.save()
+  if (standing) ctx.globalAlpha = Math.min(inT, 1 - outT)
   const shoulderY = y - 58 * s
   const sx = 21 * s
+
+  if (standing) {
+    // legs in slate trousers and black shoes
+    for (const side of [-1, 1]) {
+      limb(ctx, x + side * 9 * s, shoulderY + 84 * s, x + side * 10 * s, shoulderY + 138 * s, 13 * s, "#475569")
+      ctx.fillStyle = CAP
+      ctx.beginPath()
+      ctx.ellipse(x + side * 10 * s, shoulderY + 141 * s, 8 * s, 4 * s, 0, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
 
   // torso
   ctx.fillStyle = SHIRT
@@ -83,7 +104,17 @@ export function drawUmpire(ctx: CanvasRenderingContext2D, x: number, baseY: numb
 
   const lerp = (a: number, b: number, k: number) => a + (b - a) * k
   const armW = 11 * s
-  if (call === "strike") {
+  if (call === "safe") {
+    // both arms swept out flat, level with the shoulders
+    const sweep = Math.min(1, Math.max(0, (t - 60) / 200)) * (1 - outT)
+    for (const side of [-1, 1]) {
+      const hand = { x: x + side * lerp(sx, sx + 46 * s, sweep), y: lerp(shoulderY + 48 * s, shoulderY + 8 * s, sweep) }
+      const elbow = { x: x + side * lerp(sx, sx + 24 * s, sweep), y: lerp(shoulderY + 26 * s, shoulderY + 7 * s, sweep) }
+      limb(ctx, x + side * sx, shoulderY + 6 * s, elbow.x, elbow.y, armW, SHIRT)
+      limb(ctx, elbow.x, elbow.y, hand.x, hand.y, armW * 0.9, SHIRT)
+      fist(ctx, hand.x, hand.y, 6.5 * s)
+    }
+  } else if (call === "strike" || call === "out") {
     // left arm rests, right arm bends up into a fist
     limb(ctx, x - sx, shoulderY + 6 * s, x - sx - 4 * s, shoulderY + 40 * s, armW, SHIRT)
     const elbow = { x: lerp(x + sx, x + sx + 16 * s, up), y: lerp(shoulderY + 6 * s, shoulderY + 2 * s, up) }

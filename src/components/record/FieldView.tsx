@@ -2,6 +2,7 @@ import PlayResult from "./PlayResult"
 import { drawFielder } from "./fielderSprite"
 import { useEffect, useRef } from "react"
 import type { SwingInfo } from "./StrikeZoneView"
+import { drawUmpire } from "./umpireSprite"
 import { FIELDER_SPOTS, fenceDistance, isGrounder, planPlay, type Point } from "./fieldPlay"
 import { drawRunner, runProgress } from "./runnerSprite"
 import { CALLS, sfx } from "./ballSound"
@@ -275,6 +276,7 @@ export default function FieldView({
     // color their run to first red/green instead of always the neutral
     // offense color.
     const batterOutAtFirst = !caught && outTargets.includes("first")
+    const batterSafeAtFirst = grounder && !batterOutAtFirst && /single|beats out|error|fielder's choice/.test((result ?? "").toLowerCase())
     const THROW_SPEED_FT_PER_S = 150
     const THROW_REACTION_MS = 140
     const LONG_THROW_FT = 180
@@ -652,6 +654,25 @@ export default function FieldView({
         }
       }
 
+      // The umpire stands just outside the bag he is judging
+      const umpireScale = Math.max(0.22, 0.27 * scale)
+      const umpireSpot = (base: BaseName, at: { x: number; y: number }) => {
+        const gap = 30 * scale
+        if (base === "first") return { x: at.x + gap, y: at.y - 2 * scale }
+        if (base === "third") return { x: at.x - gap, y: at.y - 2 * scale }
+        if (base === "second") return { x: at.x, y: at.y - gap * 0.9 }
+        return { x: at.x, y: at.y + gap * 0.5 }
+      }
+      // A batter beating the throw (infield hit, error, fielder's choice) is called safe at first
+      if (batterSafeAtFirst) {
+        const since = elapsed - runnerMs
+        if (since >= 0 && since <= 1300) {
+          const at = project(firstBase)
+          const spot = umpireSpot("first", at)
+          drawUmpire(ctx, spot.x, spot.y, umpireScale, "safe", since, true)
+        }
+      }
+
       // Each completed leg of the relay stamps an OUT on its base, and the chain of
       // fielders (6-4-3) builds up along the top as the ball moves.
       if (!tagUpThrow && (grounder || elapsed > flightMs)) {
@@ -687,6 +708,8 @@ export default function FieldView({
           ctx.textBaseline = "middle"
           ctx.fillText(label, at.x, ty + 1)
           ctx.restore()
+          const spot = umpireSpot(seg.base, at)
+          drawUmpire(ctx, spot.x, spot.y, umpireScale, "out", since, true)
         }
         if (relayChain.length) {
           const done = throwSegments.filter((seg) => playElapsed >= seg.startMs + seg.durMs).length

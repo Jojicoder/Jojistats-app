@@ -193,10 +193,12 @@ function drawBatterName(
 function drawPitchLabel(ctx: CanvasRenderingContext2D, dot: PitchDot, x: number, y: number) {
   if (!dot.velo) return
   const name = PITCH_FULL[dot.pitchType.toLowerCase()] ?? dot.pitchType
+  const mph = Math.round(dot.velo)
   const kmh = Math.round(dot.velo * 1.60934)
   ctx.save()
   ctx.font = "700 11px sans-serif"
-  const w = Math.max(78, ctx.measureText(name).width + 22)
+  const speed = `${mph} mph · ${kmh} km/h`
+  const w = Math.max(104, ctx.measureText(speed).width + 22, ctx.measureText(name).width + 22)
   ctx.fillStyle = "rgba(0,0,0,0.72)"
   ctx.beginPath()
   ctx.roundRect(x - w / 2, y - 34, w, 28, 7)
@@ -204,7 +206,7 @@ function drawPitchLabel(ctx: CanvasRenderingContext2D, dot: PitchDot, x: number,
   ctx.textAlign = "center"
   ctx.textBaseline = "middle"
   ctx.fillStyle = "#ffffff"
-  ctx.fillText(`${kmh} km/h`, x, y - 24)
+  ctx.fillText(speed, x, y - 24)
   ctx.fillStyle = pitchColor(dot.pitchType)
   ctx.fillText(name, x, y - 12)
   ctx.restore()
