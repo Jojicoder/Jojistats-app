@@ -5,8 +5,9 @@
 // Writes <gameId>.mp4 and <gameId>.json (title and description for posting).
 // The page runs on a virtual clock that this script steps one frame at a time,
 // so the video is smooth however slowly the machine renders.
-// The mitt and the bat are the same synthesized sounds the site plays, rendered
-// to files in the page and mixed in.
+// The mitt, bat, swing, slide and crowd are the same synthesized sounds the site
+// plays, rendered to files in the page; the umpire's calls are the recordings in
+// public/sounds/calls. Each is mixed in at the moment the page played it.
 // Needs Node 22+, Chrome and ffmpeg (CHROME / FFMPEG override their paths).
 import { spawn } from "node:child_process"
 import fs from "node:fs"
@@ -22,6 +23,7 @@ const option = (name, fallback) => {
   return i >= 0 ? args[i + 1] : fallback
 }
 
+const SITE = "https://jojistats-app-git-main-jojicoders-projects.vercel.app"
 const FPS = 30
 const WIDTH = 1280, HEIGHT = 720, PIXEL_RATIO = 1.5 // 1920x1080 output
 const MAX_PLAYS = 12
@@ -138,6 +140,13 @@ const VIRTUAL_CLOCK = `(() => {
 const STAGE = `(() => {
   const stage = document.querySelector("canvas").closest(".aspect-video").parentElement
   stage.style.cssText = "position:fixed;inset:0;margin:0;z-index:9999;background:#020617"
+  // The scoreboard stays; the pitch mix and pitching staff would cover the right of the field
+  const panel = stage.querySelector("div.absolute.right-4.top-4")
+  if (panel) {
+    ;[...panel.children].slice(1).forEach((child) => (child.style.display = "none"))
+    panel.style.transform = "scale(0.82)"
+    panel.style.transformOrigin = "top right"
+  }
   stage.scrollIntoView()
 })()`
 
@@ -187,7 +196,8 @@ try {
   await send("Page.addScriptToEvaluateOnNewDocument", { source: VIRTUAL_CLOCK })
   await send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__catches = []; window.__videoCapture = true
     addEventListener("jbl-catch", (e) => window.__catches.push({ velo: e.detail.velo ?? 90 }))
-    addEventListener("jbl-hit", (e) => window.__catches.push({ ev: e.detail.ev, foul: e.detail.foul }))` })
+    addEventListener("jbl-hit", (e) => window.__catches.push({ ev: e.detail.ev, foul: e.detail.foul }))
+    addEventListener("jbl-sfx", (e) => window.__catches.push({ sfx: e.detail.kind, level: e.detail.level, name: e.detail.name }))` })
   const takeCatches = () => evaluate(`window.__catches.splice(0)`)
   const catches = []
   const silent = path.join(work, "silent.mp4")
@@ -255,20 +265,52 @@ try {
   ffmpeg.stdin.end()
   await encoded
 
-  const heard = []
-  for (const sound of catches) {
-    const render = sound.velo !== undefined
-      ? `window.__renderMitt(${sound.velo})`
-      : `window.__renderHit(${sound.ev ?? 80}, ${Boolean(sound.foul)})`
-    const file = path.join(work, `sound-${heard.length}.wav`)
-    fs.writeFileSync(file, Buffer.from(await evaluate(render), "base64"))
-    heard.push({ at: sound.at, file })
+  // Every sound becomes a file once (rendered in the page, or a recording of a call) and is
+  // then placed at each moment it was heard
+  const files = new Map()
+  const fileFor = async (sound) => {
+    let key, volume = 1, delay = 0, make
+    if (sound.sfx === "call") {
+      if (!sound.name) return null
+      key = `call-${sound.name}`; volume = 0.45; delay = 0.12 // as the site plays them: a beat after the pop
+      make = () => path.join(root, "public/sounds/calls", `${sound.name}.mp3`)
+    } else {
+      const render = sound.sfx === "glove" ? `window.__renderMitt(${sound.level ?? 80})`
+        : sound.sfx === "swing" || sound.sfx === "slide" || sound.sfx === "cheer" ? `window.__renderSfx(${JSON.stringify(sound.sfx)}, ${sound.level ?? 1})`
+        : sound.velo !== undefined ? `window.__renderMitt(${Math.round(sound.velo)})`
+        : `window.__renderHit(${Math.round(sound.ev ?? 80)}, ${Boolean(sound.foul)})`
+      key = render
+      make = async () => {
+        const file = path.join(work, `sound-${files.size}.wav`)
+        fs.writeFileSync(file, Buffer.from(await evaluate(render), "base64"))
+        return file
+      }
+    }
+    if (!files.has(key)) files.set(key, { file: await make(), index: files.size + 1, volume, uses: [] })
+    return { entry: files.get(key), delay }
   }
-  if (heard.length) {
-    const filters = heard.map(({ at }, i) => `[${i + 1}:a]aresample=48000,adelay=${Math.round(at * 1000)}:all=1[a${i}]`)
-    const mix = `anullsrc=r=48000:cl=stereo,atrim=duration=${frameCount / FPS}[bed];[bed]${heard.map((_, i) => `[a${i}]`).join("")}amix=inputs=${heard.length + 1}:duration=first:normalize=0,alimiter=limit=0.95[out]`
+  let heard = 0
+  for (const sound of catches) {
+    const found = await fileFor(sound)
+    if (!found) continue
+    found.entry.uses.push(Math.round((sound.at + found.delay) * 1000))
+    heard++
+  }
+  if (heard) {
+    const entries = [...files.values()]
+    const filters = []
+    const labels = []
+    for (const { index, volume, uses } of entries) {
+      const names = uses.map((_, k) => `s${index}_${k}`)
+      filters.push(`[${index}:a]aresample=48000,volume=${volume},${uses.length > 1 ? `asplit=${uses.length}` : "anull"}${names.map((n) => `[${n}x]`).join("")}`.replace(/\[(s\d+_\d+)x\]/g, (_, n) => `[${n}x]`))
+      uses.forEach((at, k) => {
+        filters.push(`[${names[k]}x]adelay=${at}:all=1[${names[k]}]`)
+        labels.push(`[${names[k]}]`)
+      })
+    }
+    const mix = `anullsrc=r=48000:cl=stereo,atrim=duration=${frameCount / FPS}[bed];[bed]${labels.join("")}amix=inputs=${labels.length + 1}:duration=first:normalize=0,alimiter=limit=0.95[out]`
     await new Promise((resolve, reject) => spawn(process.env.FFMPEG ?? "ffmpeg", ["-y", "-loglevel", "error", "-i", silent,
-      ...heard.flatMap(({ file }) => ["-i", file]),
+      ...entries.flatMap(({ file }) => ["-i", file]),
       "-filter_complex", [...filters, mix].join(";"), "-map", "0:v", "-map", "[out]",
       "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", videoPath], { stdio: "inherit" })
       .on("error", reject)
@@ -277,7 +319,7 @@ try {
     fs.copyFileSync(silent, videoPath)
     console.log("No sounds in this video.")
   }
-  console.log(`${heard.length} sounds: ${heard.map(({ at }) => `${at.toFixed(1)}s`).join(" ")}`)
+  console.log(`${heard} sounds (${files.size} different)`)
 
   fs.writeFileSync(path.join(outDir, `${gameId}.json`), JSON.stringify({
     title: `JBL Highlights: ${score} (${game.date})`.slice(0, 100),
@@ -285,8 +327,11 @@ try {
       `${score}`,
       homers.length ? `Home runs: ${homers.join(", ")}` : "",
       "",
+      "Final score and full box score of this game:",
+      `${SITE}/jbl/games/${gameId}?result=1`,
+      "",
       "JBL is a fictional baseball league. Every game is simulated.",
-      "https://jojistats-app-git-main-jojicoders-projects.vercel.app/jbl",
+      `${SITE}/jbl`,
     ].join("\n"),
   }, null, 2))
   console.log(`${videoPath} (${(frameCount / FPS).toFixed(0)}s)`)

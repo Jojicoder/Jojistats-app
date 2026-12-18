@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
+import { useSearchParams } from "react-router-dom"
 import StrikeZoneView, { type PitchDot, type SwingInfo } from "../record/StrikeZoneView"
 import FieldView, { type BallTraj } from "../record/FieldView"
 import { isGrounder, playKind } from "../record/fieldPlay"
@@ -542,8 +543,15 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
   // the *final* result however far the replay has got. A game whose result is
   // already public can still be shown in full on request.
   const resultIsPublic = isGameRevealed(game.date, gameKey)
-  const [showResult, setShowResult] = useState(false)
+  // A link ending in ?result=1 opens the finished game's result and box score directly
+  const [searchParams] = useSearchParams()
+  const resultLink = searchParams.get("result") === "1"
+  const [showResult, setShowResult] = useState(resultLink)
   const revealed = isDone || (resultIsPublic && showResult)
+  const resultRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (resultLink && revealed) resultRef.current?.scrollIntoView({ block: "start" })
+  }, [resultLink, revealed])
   const halfOrder = (inning: number, isTop: boolean) => inning * 2 + (isTop ? 0 : 1)
   const scoreboardLineScore = useMemo(() => {
     if (revealed) return game.lineScore
@@ -1004,8 +1012,13 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
         </div>
       </div>
 
-      {isDone && <Decisions game={game} />}
-      {isDone && <BoxScore game={game} />}
+      {/* The result and box score are there once the replay is over, or when the viewer asks for them */}
+      {revealed && (
+        <div ref={resultRef} className="scroll-mt-24 space-y-4">
+          <Decisions game={game} />
+          <BoxScore game={game} />
+        </div>
+      )}
 
       {/* Live at-bat status + visualization */}
       {!isDone && (

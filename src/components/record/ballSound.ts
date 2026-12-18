@@ -201,8 +201,8 @@ export function playSfx(context: BaseAudioContext, { kind, level }: Sfx) {
 
 // The highlight video renders the same sounds offline and mixes them in
 if ((window as { __videoCapture?: boolean }).__videoCapture) {
-  const render = async (play: (context: BaseAudioContext) => void) => {
-    const context = new OfflineAudioContext(1, 48000 * 0.6, 48000)
+  const render = async (play: (context: BaseAudioContext) => void, seconds = 0.6) => {
+    const context = new OfflineAudioContext(1, Math.ceil(48000 * seconds), 48000)
     play(context)
     const samples = (await context.startRendering()).getChannelData(0)
     const bytes = new Uint8Array(44 + samples.length * 2)
@@ -213,11 +213,16 @@ if ((window as { __videoCapture?: boolean }).__videoCapture) {
     view.setUint32(24, 48000, true); view.setUint32(28, 96000, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true)
     text(36, "data"); view.setUint32(40, samples.length * 2, true)
     samples.forEach((x, k) => view.setInt16(44 + k * 2, Math.max(-1, Math.min(1, x)) * 32767, true))
-    return btoa(String.fromCharCode(...bytes))
+    // In chunks: one spread of a few seconds of audio overflows the call stack
+    let binary = ""
+    for (let k = 0; k < bytes.length; k += 8192) binary += String.fromCharCode(...bytes.subarray(k, k + 8192))
+    return btoa(binary)
   }
-  const capture = window as unknown as { __renderHit: unknown; __renderMitt: unknown }
+  const capture = window as unknown as { __renderHit: unknown; __renderMitt: unknown; __renderSfx: unknown }
   capture.__renderHit = (ev: number, foul: boolean) => render((c) => playHit(c, ev, foul))
   capture.__renderMitt = (velo: number) => render((c) => playMitt(c, velo))
+  capture.__renderSfx = (kind: "swing" | "slide" | "cheer", level: number) =>
+    render((c) => playSfx(c, { kind, level }), kind === "cheer" ? 3.4 + 1.6 * (level ?? 1) : 0.6)
 }
 
 /**
