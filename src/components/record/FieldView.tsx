@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react"
 import type { SwingInfo } from "./StrikeZoneView"
 import { FIELDER_SPOTS, fenceDistance, isGrounder, planPlay, type Point } from "./fieldPlay"
 import { drawRunner, runProgress } from "./runnerSprite"
+import { sfx } from "./ballSound"
 
 export type BallTraj = [number, number, number][]  // [x, y, z] engine feet
 
@@ -330,6 +331,20 @@ export default function FieldView({
     const start = performance.now()
     let lastRender = 0
 
+    // Sounds on the play's own clock: gloves taking the ball, slides, the crowd
+    const sounds: number[] = []
+    const at = (ms: number, play: () => void) => void sounds.push(window.setTimeout(play, Math.max(0, ms)))
+    if (plan.kind !== "homer") at(flightMs, () => sfx("glove", grounder ? 76 : 80))
+    for (const { receiver } of throwSegments) at(receiver.catchAt!, () => sfx("glove", 92))
+    if (hitR.includes("home run")) at(airMs * 0.55, () => sfx("cheer", 1))
+    else if (hitRunPath.length === 3 || hitRunPath.length === 4) at(hitRunMs + 200, () => sfx("slide"))
+    for (const runner of extraRunners) {
+      const { advance } = runner
+      if (advance.result === "held" || runner.totalDist <= 0) continue
+      if (advance.to === "home" && advance.result !== "out") at(runner.finishAtMs, () => sfx("cheer", 0.45))
+      else if (advance.to !== "first") at(runner.finishAtMs - 120, () => sfx("slide"))
+    }
+
     const resize = () => {
       const rect = canvas.getBoundingClientRect()
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
@@ -646,6 +661,7 @@ export default function FieldView({
     return () => {
       cancelAnimationFrame(animIdRef.current)
       resizeObserver?.disconnect()
+      sounds.forEach(window.clearTimeout)
     }
   }, [bases, defenders, fielderCode, launchAngle, result, traj, runnerAdvances, fielderColor, fielderSecondaryColor, fielderAccentColor, runnerColor, runnerAccentColor])
 

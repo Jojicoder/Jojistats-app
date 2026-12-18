@@ -1,5 +1,6 @@
 import { drawLeadOff } from "./runnerSprite"
 import { drawCatcher } from "./catcherSprite"
+import { CALLS, sfx } from "./ballSound"
 import PlayResult from "./PlayResult"
 import { useEffect, useRef, useState } from "react"
 import { useResetOnChange } from "../../hooks/useResetOnChange"
@@ -687,11 +688,14 @@ export default function StrikeZoneView({
             impactStart = now
             impactDot = anim.pendingDot
             historyRef.current = [...historyRef.current, anim.pendingDot]
-            setOutcomeLabel(pitchOutcomeLabel(anim.pendingDot, anim.pendingPlayResult))
+            const label = pitchOutcomeLabel(anim.pendingDot, anim.pendingPlayResult)
+            setOutcomeLabel(label)
+            if (label && label in CALLS) sfx("call", undefined, CALLS[label as keyof typeof CALLS])
             setSwingDisplay(anim.pendingSwing)
             // Sound and the video script listen for the catch and for contact
             if (!anim.pendingSwing || anim.pendingSwing.detail === "MISS") {
               window.dispatchEvent(new CustomEvent("jbl-catch", { detail: { velo: anim.pendingDot.velo } }))
+              if (anim.pendingSwing) sfx("swing")
             } else {
               window.dispatchEvent(new CustomEvent("jbl-hit", {
                 detail: { ev: anim.pendingSwing.ev, foul: anim.pendingSwing.detail === "FOUL" },

@@ -79,6 +79,104 @@ export function playHit(context: BaseAudioContext, ev = 80, foul = false) {
   }
 }
 
+/** The bat cutting the air: noise that sweeps up in pitch and fades. */
+export function playSwing(context: BaseAudioContext) {
+  const now = context.currentTime
+  const source = context.createBufferSource()
+  source.buffer = noiseBuffer(context)
+  const filter = context.createBiquadFilter()
+  filter.type = "bandpass"
+  filter.Q.value = 1.6
+  filter.frequency.setValueAtTime(500, now)
+  filter.frequency.exponentialRampToValueAtTime(2600, now + 0.13)
+  const gain = context.createGain()
+  gain.gain.setValueAtTime(0.001, now)
+  gain.gain.exponentialRampToValueAtTime(0.7, now + 0.06)
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16)
+  source.connect(filter).connect(gain).connect(context.destination)
+  source.start(now)
+  source.stop(now + 0.17)
+}
+
+/** A runner sliding: a rough scrape that builds and dies away. */
+export function playSlide(context: BaseAudioContext) {
+  const now = context.currentTime
+  const source = context.createBufferSource()
+  source.buffer = noiseBuffer(context)
+  const filter = context.createBiquadFilter()
+  filter.type = "bandpass"
+  filter.frequency.value = 1300
+  filter.Q.value = 0.6
+  const gain = context.createGain()
+  gain.gain.setValueAtTime(0.001, now)
+  gain.gain.exponentialRampToValueAtTime(0.55, now + 0.05)
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3)
+  source.connect(filter).connect(gain).connect(context.destination)
+  source.start(now)
+  source.stop(now + 0.3)
+  tone(context, context.destination, 110, 60, 0.35, 0.12) // the thump of landing
+}
+
+/** The crowd: rising noise with a restless ripple. `size` 1 is a home run. */
+export function playCheer(context: BaseAudioContext, size = 1) {
+  const now = context.currentTime
+  const length = 1.6 + 1.6 * size
+  const level = 0.18 + 0.3 * size
+  const out = context.createGain()
+  out.gain.setValueAtTime(0.001, now)
+  out.gain.exponentialRampToValueAtTime(level, now + 0.35)
+  out.gain.setValueAtTime(level, now + length * 0.45)
+  out.gain.exponentialRampToValueAtTime(0.001, now + length)
+  out.connect(context.destination)
+  const noise = context.createBuffer(1, Math.ceil(context.sampleRate * length), context.sampleRate)
+  const samples = noise.getChannelData(0)
+  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
+  for (const [frequency, q, share, ripple] of [[650, 0.5, 1, 5.5], [1700, 0.7, 0.7, 7.3], [3200, 0.9, 0.25, 4.1]] as const) {
+    const source = context.createBufferSource()
+    source.buffer = noise
+    const filter = context.createBiquadFilter()
+    filter.type = "bandpass"
+    filter.frequency.value = frequency
+    filter.Q.value = q
+    const voice = context.createGain()
+    voice.gain.value = share
+    // Many voices rising and falling
+    const lfo = context.createOscillator()
+    lfo.frequency.value = ripple
+    const depth = context.createGain()
+    depth.gain.value = share * 0.35
+    lfo.connect(depth).connect(voice.gain)
+    lfo.start(now)
+    lfo.stop(now + length)
+    source.connect(filter).connect(voice).connect(out)
+    source.start(now)
+    source.stop(now + length)
+  }
+}
+
+/** The umpire's calls, spoken recordings served from public/sounds/calls. */
+export const CALLS = {
+  STRIKE: "strike",
+  BALL: "ball",
+  STRIKEOUT: "batterout",
+  "FOUR BALL": "fourball",
+} as const
+
+export type Sfx = { kind: "glove" | "swing" | "slide" | "cheer" | "call"; level?: number; name?: string }
+
+/** Announces a sound for the viewer's speakers (and the video capture). */
+export function sfx(kind: Sfx["kind"], level?: number, name?: string) {
+  window.dispatchEvent(new CustomEvent<Sfx>("jbl-sfx", { detail: { kind, level, name } }))
+}
+
+export function playSfx(context: BaseAudioContext, { kind, level }: Sfx) {
+  if (kind === "glove") playMitt(context, level ?? 80)
+  else if (kind === "swing") playSwing(context)
+  else if (kind === "slide") playSlide(context)
+  else if (kind === "call") return
+  else playCheer(context, level ?? 1)
+}
+
 // The highlight video renders the same sounds offline and mixes them in
 if ((window as { __videoCapture?: boolean }).__videoCapture) {
   const render = async (play: (context: BaseAudioContext) => void) => {
@@ -108,8 +206,19 @@ export function useBallSound() {
   useEffect(() => {
     if (!on) return
     let context: AudioContext | null = null
+    const calls = new Map<string, AudioBuffer>()
     const wake = () => {
-      context ??= new AudioContext()
+      if (!context) {
+        const created = new AudioContext()
+        context = created
+        for (const name of Object.values(CALLS)) {
+          fetch(`/sounds/calls/${name}.mp3`)
+            .then((response) => response.arrayBuffer())
+            .then((data) => created.decodeAudioData(data))
+            .then((buffer) => calls.set(name, buffer))
+            .catch(() => undefined) // no voice, the other sounds still play
+        }
+      }
       if (context.state === "suspended") void context.resume()
     }
     const onCatch = (event: Event) => {
@@ -123,13 +232,29 @@ export function useBallSound() {
       const { ev, foul } = (event as CustomEvent<{ ev?: number; foul?: boolean }>).detail
       if (context?.state === "running") playHit(context, ev, foul)
     }
+    const onSfx = (event: Event) => {
+      if (context?.state !== "running") return
+      const sound = (event as CustomEvent<Sfx>).detail
+      const buffer = sound.kind === "call" && sound.name ? calls.get(sound.name) : undefined
+      if (buffer) {
+        // A beat after the pop of the mitt
+        const source = context.createBufferSource()
+        source.buffer = buffer
+        const gain = context.createGain()
+        gain.gain.value = 0.9
+        source.connect(gain).connect(context.destination)
+        source.start(context.currentTime + 0.18)
+      } else playSfx(context, sound)
+    }
     window.addEventListener("jbl-catch", onCatch)
     window.addEventListener("jbl-hit", onHit)
+    window.addEventListener("jbl-sfx", onSfx)
     return () => {
       window.removeEventListener("pointerdown", wake)
       window.removeEventListener("keydown", wake)
       window.removeEventListener("jbl-catch", onCatch)
       window.removeEventListener("jbl-hit", onHit)
+      window.removeEventListener("jbl-sfx", onSfx)
       void context?.close()
     }
   }, [on])
