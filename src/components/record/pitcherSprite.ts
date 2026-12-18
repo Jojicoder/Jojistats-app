@@ -37,28 +37,44 @@ const SET: Omit<Pose, "at"> = {
 
 const POSES: Pose[] = [
   { at: 0, ...SET },
-  // Already side-on as the front leg starts up
+  // Keep the pivot foot planted as the weight shifts onto it.
   {
     at: 0.15,
     chestTurn: 90, hipTurn: 90,
-    hip: [0, 8, -2], neck: [0, -25, -2], head: [0, -42, 0],
-    kneeT: [3, 24, -5], footT: [0, 40, -5], kneeG: [13, 13, 9], footG: [7, 31, 9],
-    elbowT: [17, -9, -13], handT: [13, -17, 2], elbowG: [2, -8, 16], handG: [11, -17, 8],
+    hip: [5, 7, -3], neck: [5, -26, -3], head: [4, -43, -1],
+    kneeT: [7, 23, -6], footT: [6, 40, -6], kneeG: [19, 7, 12], footG: [10, 23, 10],
+    elbowT: [5, -9, -13], handT: [5, -17, 2], elbowG: [5, -9, 16], handG: [14, -19, 8],
   },
-  // Leg lift, fully side-on
+  // The knee settles near the chest while the hands rise together.
   {
-    at: 0.28,
+    at: 0.25,
     chestTurn: 90, hipTurn: 90,
-    hip: [0, 8, -2], neck: [0, -25, -2], head: [0, -42, 0],
-    kneeT: [3, 24, -5], footT: [0, 40, -5], kneeG: [15, -1, 9], footG: [10, 19, 8],
-    elbowT: [17, -9, -13], handT: [13, -17, 2], elbowG: [2, -8, 16], handG: [11, -17, 8],
+    hip: [6, 5, -4], neck: [8, -28, -4], head: [7, -45, -2],
+    kneeT: [7, 22, -6], footT: [6, 40, -6], kneeG: [19, -12, 6], footG: [23, 6, 5],
+    elbowT: [7, -12, -13], handT: [7, -21, 0], elbowG: [9, -13, 16], handG: [16, -25, 8],
   },
-  // Stride toward the plate, hands breaking
+  // Begin the drift toward home before letting the knee fall.
+  {
+    at: 0.32,
+    chestTurn: 90, hipTurn: 90,
+    hip: [4, 6, -1], neck: [8, -27, -4], head: [7, -44, -2],
+    kneeT: [8, 22, -5], footT: [6, 40, -6], kneeG: [19, -11, 10], footG: [22, 7, 8],
+    elbowT: [6, -10, -19], handT: [7, -18, -8], elbowG: [7, -13, 17], handG: [14, -24, 12],
+  },
+  // Hips lead the descent, with the shoulders trailing the pelvis.
+  {
+    at: 0.40,
+    chestTurn: 90, hipTurn: 83,
+    hip: [-1, 12, 5], neck: [6, -23, -1], head: [6, -40, 1],
+    kneeT: [10, 26, -3], footT: [6, 40, -6], kneeG: [10, 3, 21], footG: [15, 20, 14],
+    elbowT: [3, -8, -25], handT: [5, -14, -32], elbowG: [-6, -13, 21], handG: [-10, -18, 27],
+  },
+  // Let the front foot reach out as the upper body catches up.
   {
     at: 0.48,
     chestTurn: 82, hipTurn: 70,
-    hip: [0, 13, 8], neck: [0, -19, 5], head: [0, -36, 7],
-    kneeT: [8, 28, -1], footT: [2, 40, -7], kneeG: [-1, 28, 22], footG: [-5, 40, 32],
+    hip: [-3, 15, 8], neck: [0, -19, 5], head: [0, -36, 7],
+    kneeT: [10, 28, -1], footT: [6, 40, -7], kneeG: [-4, 21, 28], footG: [-3, 33, 31],
     elbowT: [2, -14, -34], handT: [1, -28, -42], elbowG: [-17, -19, 22], handG: [-28, -24, 34],
   },
   // Front foot down, arm cocked, hips opening first

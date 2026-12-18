@@ -1,3 +1,5 @@
+import PlayResult from "./PlayResult"
+import { drawFielder } from "./fielderSprite"
 import { useEffect, useRef } from "react"
 import type { SwingInfo } from "./StrikeZoneView"
 import { FIELDER_SPOTS, fenceDistance, isGrounder, planPlay, type Point } from "./fieldPlay"
@@ -40,6 +42,9 @@ type Fielder = {
   start: Point
   target: Point
   active: boolean
+  catchAt?: number
+  throwAt?: number
+  face?: number
 }
 
 function resultLabel(result: string, outsOnPlay = 0): { main: LabelMeta; isHit: boolean } | null {
@@ -228,6 +233,7 @@ export default function FieldView({
     const rollMs = rollFt > 1 ? Math.min(1100, Math.max(300, rollFt * 7)) : 0
     // when the fielder has the ball: everything after it (throws, tag-ups) waits for this
     const flightMs = airMs + rollMs
+    if (plan.kind !== "homer") primary.catchAt = flightMs
 
     // Runners already on base run their own path (from → to, following the
     // diamond) instead of sitting still — the batter's path above is
@@ -272,9 +278,10 @@ export default function FieldView({
     // flying the entire distance — same as a real outfield assist.
     const splitLongThrow = (from: Point, to: Point): Point[] =>
       distance(from, to) > LONG_THROW_FT ? [from, pointLerp(from, to, 0.6), to] : [from, to]
-    const throwSegments: { from: Point; to: Point; startMs: number; durMs: number }[] = []
+    const throwSegments: { thrower: Fielder; receiver: Fielder; startMs: number; durMs: number }[] = []
     {
       let cursor = isHitWithExtraOut ? HIT_WITH_OUT_REACTION_MS : THROW_REACTION_MS
+      let thrower = primary
       let legOrigin = primary.target
       for (const base of outTargets.slice(0, 2)) {
         const legTarget = basePoints[base]
@@ -283,7 +290,18 @@ export default function FieldView({
           const from = hops[i]
           const to = hops[i + 1]
           const durMs = Math.max(260, (distance(from, to) / THROW_SPEED_FT_PER_S) * 1000)
-          throwSegments.push({ from, to, startMs: cursor, durMs })
+          // Assign coverage once per play, preserving the recorded throw timeline.
+          const preferred = to === firstBase ? "1B" : to === thirdBase ? "3B" : to === home ? "C" : ""
+          const available = fielders.filter(f => f.catchAt == null && f !== thrower)
+          const receiver = available.find(f => f.code === preferred)
+            ?? available.reduce((a, b) => distance(a.start, to) < distance(b.start, to) ? a : b)
+          thrower.throwAt = flightMs + cursor
+          thrower.face = Math.sign(to.x - from.x) || 1
+          receiver.catchAt = thrower.throwAt + durMs
+          receiver.face = -thrower.face
+          receiver.target = { x: to.x + Math.sign(to.x || -thrower.face) * 19, y: to.y + 10 }
+          throwSegments.push({ thrower, receiver, startMs: cursor, durMs })
+          thrower = receiver
           cursor += durMs + THROW_REACTION_MS
         }
         legOrigin = legTarget
@@ -415,9 +433,13 @@ export default function FieldView({
         ? pointLerp(landPt, plan.pickup!, easeOutCubic((elapsed - airMs) / rollMs))
         : pointLerp(points[seg], points[Math.min(seg + 1, points.length - 1)], segT)
       const activeFielderT = easeInOutCubic((elapsed / flightMs - 0.08) / 0.9)
+      const sizeOf = (f: Fielder) => Math.max(0.52, scale * (f.active || f.catchAt != null ? 1.1 : 0.9))
+      const facing = (f: Fielder) => f.face ?? (Math.sign(f.target.x - f.start.x) || 1)
+      const progressOf = (f: Fielder) => f.active ? activeFielderT
+        : f.catchAt == null ? activeFielderT * 0.68 : easeInOutCubic(elapsed / (f.catchAt - 150))
       const fielderNow = new Map<string, Point>()
       for (const f of fielders) {
-        fielderNow.set(f.code, pointLerp(f.start, f.target, f.active ? activeFielderT : activeFielderT * 0.68))
+        fielderNow.set(f.code, pointLerp(f.start, f.target, progressOf(f)))
       }
 
       const primaryNow = fielderNow.get(primary.code) ?? primary.start
@@ -439,25 +461,13 @@ export default function FieldView({
 
       for (const f of fielders) {
         const p = project(fielderNow.get(f.code) ?? f.start)
-        const radius = (f.active ? 8.5 : 6.5) * scale
-        if (f.active) {
-          ctx.beginPath()
-          ctx.arc(p.x, p.y, 14 * scale * (1 + Math.sin(elapsed * 0.014) * 0.08), 0, Math.PI * 2)
-          ctx.strokeStyle = "rgba(250,204,21,0.9)"
-          ctx.lineWidth = 2
-          ctx.stroke()
-        }
-        ctx.beginPath()
-        ctx.arc(p.x, p.y, radius, 0, Math.PI * 2)
-        ctx.fillStyle = fielderColor
-        ctx.fill()
-        ctx.strokeStyle = fielderSecondaryColor
-        ctx.lineWidth = Math.max(1, 2 * scale)
-        ctx.stroke()
-        ctx.beginPath()
-        ctx.arc(p.x, p.y, radius * 0.42, 0, Math.PI * 2)
-        ctx.fillStyle = fielderAccentColor
-        ctx.fill()
+        const t = progressOf(f)
+        const moving = f.active || f.catchAt != null ? t : t / 0.68
+        const stride = Math.sin(distance(f.start, f.target) * t * 0.44) * Math.sin(moving * Math.PI)
+        drawFielder(ctx, p.x, p.y, sizeOf(f), facing(f), stride,
+          elapsed - (f.catchAt ?? Infinity), elapsed - (f.throwAt ?? Infinity),
+          f === primary ? (caught ? "fly" : "ground") : "throw",
+          fielderColor, fielderSecondaryColor, fielderAccentColor)
       }
 
       for (const { base, occupied, pos } of [
@@ -495,13 +505,13 @@ export default function FieldView({
 
       for (const f of fielders) {
         const p = project(fielderNow.get(f.code) ?? f.start)
-        const radius = (f.active ? 8.5 : 6.5) * scale
         ctx.font = `700 ${Math.max(9, 10 * scale)}px sans-serif`
         ctx.textAlign = "center"
         ctx.textBaseline = "middle"
         const label = shortName(f.name || f.role).slice(0, 10)
         const labelW = Math.min(70, Math.max(22, ctx.measureText(label).width + 10))
-        const labelY = p.y - radius - 12
+        const above = p.y - 32 * sizeOf(f) - 10
+        const labelY = above < 9 ? p.y + 14 : above
         ctx.fillStyle = "rgba(15,23,42,0.82)"
         ctx.beginPath()
         ctx.roundRect(p.x - labelW / 2, labelY - 8, labelW, 16, 7)
@@ -525,20 +535,26 @@ export default function FieldView({
       ctx.lineWidth = 3
       ctx.stroke()
 
-      const ballScreen = project(ballPos)
-      const ballHeight = ballPos.z ?? 0
-      const shadowScale = Math.max(0.45, 1 - ballHeight / 170)
-      ctx.beginPath()
-      ctx.ellipse(ballScreen.x, ballScreen.y + 5 * scale, 6 * scale * shadowScale, 3 * scale * shadowScale, 0, 0, Math.PI * 2)
-      ctx.fillStyle = "rgba(0,0,0,0.32)"
-      ctx.fill()
-      ctx.beginPath()
-      ctx.arc(ballScreen.x, ballScreen.y - Math.min(42, ballHeight * scale * 0.26), 5 * scale, 0, Math.PI * 2)
-      ctx.fillStyle = "#fef08a"
-      ctx.shadowColor = "rgba(250,204,21,0.85)"
-      ctx.shadowBlur = 14
-      ctx.fill()
-      ctx.shadowBlur = 0
+      if (primary.catchAt == null || elapsed < primary.catchAt) {
+        const ballScreen = project(ballPos)
+        const ballHeight = ballPos.z ?? 0
+        const shadowScale = Math.max(0.45, 1 - ballHeight / 170)
+        ctx.beginPath()
+        ctx.ellipse(ballScreen.x, ballScreen.y + 5 * scale, 6 * scale * shadowScale, 3 * scale * shadowScale, 0, 0, Math.PI * 2)
+        ctx.fillStyle = "rgba(0,0,0,0.32)"
+        ctx.fill()
+        ctx.beginPath()
+        const approach = primary.catchAt == null ? 0 : Math.max(0, 1 - (flightMs - elapsed) / 160)
+        const height = Math.min(42, ballHeight * scale * 0.26)
+        ctx.arc(ballScreen.x + approach * facing(primary) * sizeOf(primary) * (caught ? 9 : 12),
+          ballScreen.y - height * (1 - approach) - approach * sizeOf(primary) * (caught ? 29 : 2),
+          5 * scale, 0, Math.PI * 2)
+        ctx.fillStyle = "#fef08a"
+        ctx.shadowColor = "rgba(250,204,21,0.85)"
+        ctx.shadowBlur = 14
+        ctx.fill()
+        ctx.shadowBlur = 0
+      }
 
       if (elapsed >= airMs) {
         const land = project(landPt)
@@ -577,15 +593,20 @@ export default function FieldView({
         for (const seg of throwSegments) {
           if (playElapsed < seg.startMs) continue
           const t = easeInOutCubic(Math.min(1, Math.max(0, playElapsed - seg.startMs) / seg.durMs))
-          const release = project(seg.from)
-          const glove = project(seg.to)
+          const release = project(seg.thrower.target)
+          const glove = project(seg.receiver.target)
+          release.x += 13 * facing(seg.thrower) * sizeOf(seg.thrower)
+          release.y -= 29 * sizeOf(seg.thrower)
+          glove.x += 9 * facing(seg.receiver) * sizeOf(seg.receiver)
+          glove.y -= 13 * sizeOf(seg.receiver)
           ctx.beginPath()
           ctx.moveTo(release.x, release.y)
           ctx.lineTo(glove.x, glove.y)
           ctx.strokeStyle = `rgba(255,255,255,${t > 0 && t < 1 ? 0.65 : 0.25})`
           ctx.lineWidth = 2
           ctx.stroke()
-          const throwScreen = project(pointLerp(seg.from, seg.to, t))
+          if (t >= 1) continue
+          const throwScreen = pointLerp(release, glove, t)
           ctx.beginPath()
           ctx.arc(throwScreen.x, throwScreen.y - Math.sin(t * Math.PI) * 16 * scale, 4.5 * scale, 0, Math.PI * 2)
           ctx.fillStyle = "#fef08a"
@@ -638,58 +659,16 @@ export default function FieldView({
     <div className="relative w-full h-full">
       <canvas ref={canvasRef} className="block h-full w-full bg-slate-900" />
       {rl && (
-        <div
-          className="absolute top-[8%] left-1/2 -translate-x-1/2 flex flex-col items-center gap-3 pointer-events-none"
-          style={{ animation: "fadeInPop 0.18s ease-out forwards" }}
-        >
-          <span
-            className="font-black tracking-widest select-none whitespace-nowrap"
-            style={{
-              fontSize: rl.main.text === "HOME RUN" ? "3.2rem" : "2.6rem",
-              color: rl.main.color,
-              textShadow: `0 0 22px ${rl.main.shadow}, 0 2px 8px rgba(0,0,0,0.95)`,
-              opacity: 0.95,
-            }}
-          >
-            {rl.main.text}
-          </span>
-          {rl.isHit && outOnPlay && (
-            <span
-              className="font-black uppercase tracking-widest select-none"
-              style={{
-                fontSize: "1.3rem",
-                color: "#f87171",
-                textShadow: "0 0 16px #7f1d1d88, 0 2px 6px rgba(0,0,0,0.9)",
-              }}
-            >
-              {shortName(outOnPlay.runner)} out at {outOnPlay.to}
-            </span>
-          )}
-          {swing && swing.detail !== "FOUL" && swing.detail !== "MISS" && swing.detail !== "MEET" && (
-            <div className="flex items-center gap-3">
-              <span
-                className="font-black uppercase tracking-widest select-none"
-                style={{
-                  fontSize: "1.5rem",
-                  color: swing.color,
-                  textShadow: `0 0 16px ${swing.color}88, 0 2px 6px rgba(0,0,0,0.9)`,
-                }}
-              >
-                {swing.detail}
-              </span>
-              {swing.metric && (
-                <span
-                  className="font-bold uppercase tracking-wide select-none"
-                  style={{ fontSize: "1.3rem", color: "#e2e8f0", textShadow: "0 2px 6px rgba(0,0,0,0.9)" }}
-                >
-                  {swing.metric}
-                </span>
-              )}
-            </div>
-          )}
-        </div>
+        <PlayResult
+          field
+          label={rl.main.text}
+          color={rl.main.color}
+          shadow={rl.main.shadow}
+          out={rl.isHit && outOnPlay ? `${shortName(outOnPlay.runner)} out at ${outOnPlay.to}` : undefined}
+          swing={swing && !["FOUL", "MISS", "MEET"].includes(swing.detail) ? swing : null}
+        />
       )}
-      <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-4 text-[10px] font-mono text-gray-300 bg-black/50 px-3 py-1 rounded-full">
+      <div className="absolute bottom-2 md:bottom-0 left-1/2 -translate-x-1/2 flex gap-4 text-[10px] font-mono text-gray-300 bg-black/50 px-3 py-1 md:py-0.5 rounded-full">
         <span>EV <span className="text-yellow-300">{exitVelo.toFixed(0)} mph</span></span>
         <span>LA <span className="text-yellow-300">{launchAngle > 0 ? "+" : ""}{launchAngle.toFixed(0)}°</span></span>
         <span>{sprayAngle > 0 ? "Pull" : "Oppo"} <span className="text-yellow-300">{Math.abs(sprayAngle).toFixed(0)}°</span></span>

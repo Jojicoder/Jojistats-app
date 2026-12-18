@@ -31,6 +31,9 @@ type Pose = {
 export const CONTACT_AT = 0.6
 export const LOADED_AT = 0.2
 
+const ENTRY: Joint = [-0.52, -0.65, -0.55]
+const EXIT: Joint = [0.5, -0.6, 0.62]
+
 const POSES: Pose[] = [
   // Stance, bat up behind the back shoulder
   {
@@ -51,7 +54,7 @@ const POSES: Pose[] = [
     at: 0.44, chestTurn: 20, hipTurn: 45,
     hip: [0, 9, 3], neck: [0, -19, -1], head: [5, -35, 2],
     kneeF: [2, 24, 17], footF: [2, 40, 23], kneeB: [6, 26, -10], footB: [-1, 40, -17],
-    elbowF: [11, -8, 2], elbowB: [-1, -4, -13], hands: [8, -10, -11], bat: [-0.52, -0.65, -0.55], tuck: 0,
+    elbowF: [11, -8, 2], elbowB: [-1, -4, -13], hands: [8, -10, -11], bat: ENTRY, tuck: 0,
   },
   // Contact: the same body as above, arms reaching out with the bat level
   {
@@ -65,7 +68,7 @@ const POSES: Pose[] = [
     at: 0.76, chestTurn: 28, hipTurn: 55,
     hip: [1, 9, 5], neck: [0, -19, 0], head: [5, -35, 3],
     kneeF: [1, 24, 18], footF: [2, 40, 23], kneeB: [6, 26, -5], footB: [0, 39, -15],
-    elbowF: [12, -12, 10], elbowB: [10, -7, 2], hands: [16, -17, 12], bat: [0.5, -0.6, 0.62], tuck: 0,
+    elbowF: [12, -12, 10], elbowB: [10, -7, 2], hands: [16, -17, 12], bat: EXIT, tuck: 0,
   },
   // Finish: the bat wraps round behind the head
   {
@@ -145,19 +148,40 @@ export function drawBatter(
     line([project(elbow), project(pose.hands)], skin, 7)
   }
 
-  // Where the barrel points, on screen
+  // Push the grip out first, then extend both arms through contact.
+  // The windows taper to zero at the existing load and extension poses.
+  const windowAt = (center: number) => {
+    const u = (t - center) / (t < center ? center - 0.44 : 0.76 - center)
+    const weight = Math.max(0, 1 - u * u)
+    return weight * weight
+  }
+  const contact = windowAt(CONTACT_AT)
+  const reach = windowAt(0.64)
+  const targetX = aim ? (aim.x - x) / (mirror * scale) : 0
+  const targetY = aim ? (aim.y - originY) / scale : 0
+  if (contact > 0) {
+    const lift = aim ? Math.max(-11, Math.min(6, (targetY + 8) * 0.25)) : 0
+    pose.hands[0] += 5 * contact + 5 * reach
+    pose.hands[1] += lift * contact + 3 * reach
+    pose.elbowF[0] += 2 * reach
+    pose.elbowF[1] += lift * contact * 0.55
+    pose.elbowB[0] += 8 * reach
+    pose.elbowB[1] += lift * contact * 0.65 + 3 * contact
+  }
+
   const grip = project(pose.hands)
-  const tip = project(pose.hands.map((v, i) => v + pose.bat[i] * 44) as Joint)
-  let dx = tip[0] - grip[0]
-  let dy = tip[1] - grip[1]
-  const length = Math.hypot(dx, dy)
-  const pull = Math.max(0, 1 - Math.abs(t - CONTACT_AT) / 0.16)
-  if (aim && pull > 0) {
-    const toX = (aim.x - x) / (mirror * scale) - grip[0]
-    const toY = (aim.y - originY) / scale - grip[1]
-    const from = Math.atan2(dy, dx)
-    const turn = Math.atan2(Math.sin(Math.atan2(toY, toX) - from), Math.cos(Math.atan2(toY, toX) - from))
-    const angle = from + turn * pull
+  const direction = project(pose.bat)
+  let dx = direction[0] * 44
+  let dy = direction[1] * 44
+  if (contact > 0) {
+    // Rotate the barrel without collapsing its projection as it crosses the body.
+    const entering = t < CONTACT_AT
+    const edge = project(entering ? ENTRY : EXIT)
+    const edgeAngle = Math.atan2(edge[1], edge[0])
+    const angleAtBall = aim ? Math.atan2(targetY - grip[1], Math.max(1, targetX - grip[0])) : 0.09
+    const angle = edgeAngle + (angleAtBall - edgeAngle) * contact
+    const lag = entering ? 0.29 * windowAt(0.49) : 0
+    const length = 44 * ((Math.hypot(...edge) - lag) * (1 - contact) + contact)
     dx = Math.cos(angle) * length
     dy = Math.sin(angle) * length
   }

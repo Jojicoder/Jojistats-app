@@ -1,3 +1,4 @@
+import PlayResult from "./PlayResult"
 import { useEffect, useRef, useState } from "react"
 import { useResetOnChange } from "../../hooks/useResetOnChange"
 import { drawPitcher, RELEASE_AT, throwingHand } from "./pitcherSprite"
@@ -853,46 +854,13 @@ export default function StrikeZoneView({
       <canvas ref={canvasRef} className="block h-full w-full bg-slate-950" />
 
       {showPitchOverlay && (
-        <div
-          className="absolute top-[19%] left-1/2 -translate-x-1/2 flex flex-col items-center gap-3 pointer-events-none"
-          style={{ animation: "fadeInPop 0.18s ease-out forwards" }}
-        >
-          <span
-            className="font-black tracking-widest select-none whitespace-nowrap"
-            style={{
-              fontSize: outcomeLabel === "STRIKEOUT" ? "clamp(1.6rem, 10vw, 3.5rem)" : "clamp(1.5rem, 9vw, 2.8rem)",
-              color: om?.color ?? swingDisplay?.color ?? "#10b981",
-              textShadow: `0 0 22px ${om?.shadow ?? `${swingDisplay?.color ?? "#10b981"}88`}, 0 2px 8px rgba(0,0,0,0.95)`,
-              opacity: 0.95,
-            }}
-          >
-            {outcomeLabel ?? swingOnlyLabel}
-          </span>
-          {swingDisplay && outcomeLabel !== "STRIKEOUT" && outcomeLabel !== "FOUL" && (
-            <div className="flex items-center gap-3">
-              <span
-                className="font-black uppercase tracking-widest select-none"
-                style={{
-                  fontSize: "clamp(0.9rem, 5vw, 1.5rem)",
-                  color: swingDisplay.color,
-                  textShadow: `0 0 16px ${swingDisplay.color}88, 0 2px 6px rgba(0,0,0,0.9)`,
-                }}
-              >
-                {swingDisplay.detail}
-              </span>
-              {swingDisplay.metric && (
-                <span
-                  className="font-bold uppercase tracking-wide select-none"
-                  style={{ fontSize: "1.3rem", color: "#e2e8f0", textShadow: "0 2px 6px rgba(0,0,0,0.9)" }}
-                >
-                  {swingDisplay.metric}
-                </span>
-              )}
-            </div>
-          )}
-        </div>
+        <PlayResult
+          label={outcomeLabel ?? swingOnlyLabel ?? ""}
+          color={om?.color ?? swingDisplay?.color ?? "#10b981"}
+          shadow={om?.shadow}
+          swing={outcomeLabel === "STRIKEOUT" || outcomeLabel === "FOUL" ? null : swingDisplay}
+        />
       )}
-
     </div>
   )
 }
