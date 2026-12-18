@@ -560,6 +560,12 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
   const balls         = lastPitch?.balls   ?? 0
   const strikes       = lastPitch?.strikes ?? 0
   const pickoffEvent = currentEvent?.type === "pickoff" ? currentEvent : null
+  // Steals and pickoffs are called by the plate umpire: safe, or out
+  const umpireSignal = currentEvent?.type === "stolen_base"
+    ? { call: (currentEvent.success ? "safe" : "out") as "safe" | "out", id: idx }
+    : currentEvent?.type === "pickoff"
+      ? { call: (currentEvent.out ? "out" : "safe") as "safe" | "out", id: idx }
+      : null
   const scoringSide = currentEvent?.type === "play" && currentEvent.runsScored > 0
     ? currentEvent.isTop ? "away" : "home"
     : null
@@ -1045,6 +1051,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                 runnerOnSecond={!!currentBases.second}
                 runnerColor={offenseColors.primary}
                 pickoff={pickoffEvent}
+                umpireSignal={umpireSignal}
                 hideOverlay={!!announcement}
                 speed={speed}
               />

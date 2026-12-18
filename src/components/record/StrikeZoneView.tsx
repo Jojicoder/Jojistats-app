@@ -228,6 +228,7 @@ export default function StrikeZoneView({
   runnerOnSecond,
   runnerColor = "#dc2626",
   pickoff,
+  umpireSignal,
   hideOverlay,
   speed = 1,
 }: {
@@ -246,6 +247,8 @@ export default function StrikeZoneView({
   runnerOnSecond?: boolean
   runnerColor?: string
   pickoff?: PickoffInfo | null
+  /** A call the plate umpire signals for a steal or pickoff; `id` changes for each new one. */
+  umpireSignal?: { call: "safe" | "out"; id: number } | null
   // Lets the parent hide the STRIKE/BALL/FOUL overlay when it's showing its
   // own announcement (steal, pickoff, substitution) at the same position —
   // those don't arrive via a new `incoming` pitch, so this component has no
@@ -272,6 +275,7 @@ export default function StrikeZoneView({
   const runnerOnSecondRef = useRef(runnerOnSecond)
   const runnerColorRef = useRef(runnerColor)
   const pickoffRef = useRef<{ event: PickoffInfo; startTime: number } | null>(null)
+  const signalRef = useRef<{ call: "safe" | "out"; id: number } | null>(null)
   const [outcomeLabel, setOutcomeLabel] = useState<string | null>(null)
   const [swingDisplay, setSwingDisplay] = useState<SwingInfo | null>(null)
 
@@ -288,6 +292,7 @@ export default function StrikeZoneView({
     setOutcomeLabel(null)
     setSwingDisplay(null)
   })
+  useEffect(() => { signalRef.current = umpireSignal ?? null }, [umpireSignal])
   useEffect(() => {
     if (!pickoff) return
     pickoffRef.current = { event: pickoff, startTime: performance.now() }
@@ -320,6 +325,7 @@ export default function StrikeZoneView({
     let foulDir = 1
     let callStart = -1000
     let callKind: UmpireCall = "strike"
+    let lastSignalId = -1
 
     const render = (now: number) => {
       rafRef.current = requestAnimationFrame(render)
@@ -331,6 +337,7 @@ export default function StrikeZoneView({
         now - impactStart < 420 ||
         now - foulStart < 1000 ||
         now - callStart < UMPIRE_CALL_MS ||
+        (signalRef.current !== null && signalRef.current.id !== lastSignalId) ||
         Boolean(pickoffAnim && now - pickoffAnim.startTime < 1300)
       const minInterval = isAnimating ? 15 : 1000
       if (now - lastRender < minInterval) return
@@ -338,6 +345,13 @@ export default function StrikeZoneView({
 
       const w = canvas.clientWidth || 854
       const h = canvas.clientHeight || 480
+      // A steal or pickoff call: the umpire signals it once, a beat after the throw
+      const signal = signalRef.current
+      if (signal && signal.id !== lastSignalId) {
+        lastSignalId = signal.id
+        callStart = now + 420
+        callKind = signal.call
+      }
 
       // Low catcher camera: the strike zone stays centered on the plate.
       // Only the batter-side UI flips; the mound and pitcher stay on the
