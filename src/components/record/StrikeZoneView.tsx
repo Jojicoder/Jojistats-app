@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useResetOnChange } from "../../hooks/useResetOnChange"
 import { drawPitcher, RELEASE_AT, throwingHand } from "./pitcherSprite"
+import { CONTACT_AT, drawBatter, LOADED_AT } from "./batterSprite"
 
 const PITCH_COLOR: Record<string, string> = {
   fastball: "#ff4444",
@@ -58,6 +59,8 @@ type AnimState = {
   windup: number
   duration: number
   pendingDot: PitchDot | null
+  // Where this pitch ends up, kept after the dot has landed
+  target: PitchDot | null
   pendingSwing: SwingInfo | null
   pendingPlayResult: string
 }
@@ -182,106 +185,32 @@ function drawSecondBasePlate(ctx: CanvasRenderingContext2D, x: number, y: number
   ctx.restore()
 }
 
-// No batter figure on screen, but the batter's box badge keeps the
-// left/right handedness readable at a glance.
-// Bat-only swing sweep — deliberately no arms/torso, since a full batter
-// figure at this scale reads as an uncanny stick doll. Canonical swing is
-// drawn for a right-handed batter, pivoting near the waist and sweeping
-// through level with the ground (not chopping down from overhead); lefties
-// mirror it via the horizontal flip.
-function drawBatSwing(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  batHand: "L" | "R",
-  scale: number,
-  t: number,
-) {
-  const swingT = easeOutCubic(t)
-  // Angle 0 points straight out to the side (level with the pivot); the
-  // swing plane is centered on that so the bat comes through from the
-  // batter's side/waist height instead of chopping down from overhead.
-  const startAngle = 0.55
-  const endAngle = -1.4
-  const angle = lerp(startAngle, endAngle, swingT)
-  const batLen = 46 * scale
-
-  ctx.save()
-  ctx.translate(x, y)
-  ctx.scale(batHand === "L" ? -1 : 1, 1)
-
-  // Motion-blur arc trailing the bat head through the portion already swung.
-  if (swingT > 0.05) {
-    ctx.strokeStyle = "rgba(255,255,255,0.25)"
-    ctx.lineWidth = 9 * scale
-    ctx.lineCap = "round"
-    ctx.beginPath()
-    ctx.arc(0, 0, batLen, startAngle, angle, true)
-    ctx.stroke()
-  }
-
-  ctx.rotate(angle)
-  ctx.strokeStyle = "#c99a52"
-  ctx.lineCap = "round"
-  ctx.lineWidth = 5 * scale
-  ctx.beginPath()
-  ctx.moveTo(8 * scale, 0)
-  ctx.lineTo(batLen, 0)
-  ctx.stroke()
-  ctx.strokeStyle = "#2b1d0e"
-  ctx.lineWidth = 7 * scale
-  ctx.beginPath()
-  ctx.moveTo(0, 0)
-  ctx.lineTo(10 * scale, 0)
-  ctx.stroke()
-  ctx.restore()
-}
-
 function batterDisplayName(name: string, fallback: "L" | "R") {
   const trimmed = name.trim()
   if (!trimmed) return fallback
   return trimmed.split(/\s+/).at(-1) ?? trimmed
 }
 
-function drawBatterBadge(
+// Name tag under the batter's feet
+function drawBatterName(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
-  batHand: "L" | "R",
-  batterName: string,
+  label: string,
   scale: number,
   teamColor: string,
-  accentColor: string,
 ) {
-  const r = 22 * scale
-  const label = batterDisplayName(batterName, batHand)
   ctx.save()
-  const grad = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r)
-  grad.addColorStop(0, accentColor)
-  grad.addColorStop(0.4, teamColor)
-  grad.addColorStop(1, teamColor)
-  ctx.shadowColor = `${teamColor}aa`
-  ctx.shadowBlur = 10 * scale
-  ctx.beginPath()
-  ctx.arc(x, y, r, 0, Math.PI * 2)
-  ctx.fillStyle = grad
-  ctx.fill()
-  ctx.shadowBlur = 0
-  ctx.strokeStyle = accentColor
-  ctx.lineWidth = Math.max(1.2, 2 * scale)
-  ctx.stroke()
-  ctx.fillStyle = readableTextColor(teamColor)
+  ctx.font = `800 ${Math.round(9 * scale)}px "Barlow Condensed", sans-serif`
   ctx.textAlign = "center"
   ctx.textBaseline = "middle"
-  // Shrink the name to fit inside the circle rather than overflowing it.
-  const maxWidth = r * 1.6
-  let fontSize = label.length <= 1 ? 20 * scale : 12 * scale
-  ctx.font = `800 ${Math.round(fontSize)}px sans-serif`
-  while (fontSize > 6 * scale && ctx.measureText(label).width > maxWidth) {
-    fontSize -= scale
-    ctx.font = `800 ${Math.round(fontSize)}px sans-serif`
-  }
-  ctx.fillText(label, x, y + 1)
+  const width = ctx.measureText(label.toUpperCase()).width + 10 * scale
+  ctx.fillStyle = teamColor
+  ctx.beginPath()
+  ctx.roundRect(x - width / 2, y - 6.5 * scale, width, 13 * scale, 3 * scale)
+  ctx.fill()
+  ctx.fillStyle = readableTextColor(teamColor)
+  ctx.fillText(label.toUpperCase(), x, y + 0.5 * scale)
   ctx.restore()
 }
 
@@ -382,6 +311,7 @@ export default function StrikeZoneView({
     windup: 560,
     duration: 400,
     pendingDot: null,
+    target: null,
     pendingSwing: null,
     pendingPlayResult: "",
   })
@@ -431,8 +361,6 @@ export default function StrikeZoneView({
 
     let impactStart = -1000
     let impactDot: PitchDot | null = null
-    let swingAnimStart = -1000
-    const SWING_DURATION = 260
     let lastRender = 0
 
     const render = (now: number) => {
@@ -441,9 +369,8 @@ export default function StrikeZoneView({
       const pickoffAnim = pickoffRef.current
       const isAnimating =
         anim.active ||
-        now - anim.startTime < anim.windup / RELEASE_AT + 600 ||
+        now - anim.startTime < anim.windup + anim.duration + anim.windup * 2 ||
         now - impactStart < 420 ||
-        now - swingAnimStart < SWING_DURATION ||
         Boolean(pickoffAnim && now - pickoffAnim.startTime < 1300)
       const minInterval = isAnimating ? 34 : 1000
       if (now - lastRender < minInterval) return
@@ -656,16 +583,43 @@ export default function StrikeZoneView({
       ctx.strokeRect(plateX - 105 * boxScale, plateY - 44 * boxScale, 70 * boxScale, 112 * boxScale)
       ctx.strokeRect(plateX + 35 * boxScale, plateY - 44 * boxScale, 70 * boxScale, 112 * boxScale)
 
-      // No batter figure — just a badge in whichever box they're standing in
-      // so it's still obvious this is a lefty or a righty at the plate.
-      const batterBoxX = flip ? plateX - 70 * boxScale : plateX + 70 * boxScale
-      const batterBadgeY = plateY - 12 * boxScale
-      drawBatterBadge(ctx, batterBoxX, batterBadgeY, batHand, batterName, boxScale, batterColor, batterAccentColor)
-
-      if (now - swingAnimStart < SWING_DURATION) {
-        const swingT = clamp01((now - swingAnimStart) / SWING_DURATION)
-        drawBatSwing(ctx, batterBoxX, batterBadgeY - 2 * boxScale, batHand, boxScale * 1.05, swingT)
+      // The batter strides as the pitcher winds up. A swing is timed so the
+      // bat is through the zone as the ball arrives; then they reset.
+      const swingMs = anim.windup * 0.9
+      const sinceArrival = elapsed - anim.windup - anim.duration
+      let swingT = 0
+      if (anim.startTime > 0) {
+        const load = LOADED_AT * clamp01(elapsed / anim.windup)
+        if (anim.pendingSwing) {
+          const before = swingMs * 0.45
+          swingT = sinceArrival < -before ? load
+            : sinceArrival < 0 ? lerp(LOADED_AT, CONTACT_AT, 1 + sinceArrival / before)
+            : lerp(CONTACT_AT, 1, clamp01(sinceArrival / (swingMs * 0.55)))
+          // Hold the finish, then ease back into the stance
+          swingT *= 1 - clamp01((sinceArrival - swingMs * 0.55 - 350) / 300)
+        } else {
+          swingT = load * (1 - clamp01(sinceArrival / 300))
+        }
       }
+      const batterX = flip ? plateX - 96 * boxScale : plateX + 96 * boxScale
+      const batterFeet = Math.min(plateY + 14 * boxScale, h - 16 * boxScale)
+      // Point the barrel at the ball; a miss passes under it
+      const crossing = anim.startTime > 0 && anim.target
+        ? mapPitchToCamera(anim.target, zone, flip)
+        : null
+      const missed = anim.pendingSwing?.detail === "MISS"
+      drawBatter(
+        ctx,
+        batterX,
+        batterFeet,
+        1.05 * boxScale,
+        batHand,
+        swingT,
+        batterColor,
+        batterAccentColor,
+        crossing ? { x: crossing.x, y: crossing.y + (missed ? 28 * boxScale : 0) } : undefined,
+      )
+      drawBatterName(ctx, batterX, batterFeet + 9 * boxScale, batterDisplayName(batterName, batHand), boxScale, batterColor)
 
       for (const dot of historyRef.current) {
         const p = mapPitchToCamera(dot, zone, flip)
@@ -788,7 +742,6 @@ export default function StrikeZoneView({
             historyRef.current = [...historyRef.current, anim.pendingDot]
             setOutcomeLabel(pitchOutcomeLabel(anim.pendingDot, anim.pendingPlayResult))
             setSwingDisplay(anim.pendingSwing)
-            if (anim.pendingSwing) swingAnimStart = now
             anim.pendingDot = null
           }
         }
@@ -867,6 +820,7 @@ export default function StrikeZoneView({
       windup: 600 / pace,
       duration: flightMs / pace,
       pendingDot: incoming,
+      target: incoming,
       pendingSwing: swingRef.current,
       pendingPlayResult: playResult ?? "",
     }
