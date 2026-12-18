@@ -1222,22 +1222,22 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
               )}
             </div>
 
-            <div className="absolute right-4 top-4 hidden w-[300px] pointer-events-none select-none flex-col gap-3 text-white md:flex">
+            <div className="absolute right-4 top-4 hidden w-[340px] lg:w-[400px] pointer-events-none select-none flex-col gap-3 text-white md:flex">
               <div
                 className={`overflow-hidden rounded-2xl bg-black/75 ${scoringSide ? "jbl-score-flash" : ""}`}
                 style={scoreFlashStyle}
               >
-                <div className="bg-white/10 px-5 py-2 text-center text-sm font-black tracking-[0.22em] text-gray-300 uppercase">
+                <div className="bg-white/10 px-5 py-2 text-center text-base font-black tracking-[0.22em] text-gray-300 uppercase">
                   {halfLabel(currentInning, currentTop)}
                 </div>
                 <div className="relative z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-white/10 px-3 py-3 sm:gap-3 sm:px-5">
-                  <span className="min-w-0 truncate text-sm font-black tracking-wide sm:text-base" style={{ color: onDark(awayColor), textDecoration: currentTop ? "underline" : "none", textUnderlineOffset: "4px" }}>{awayShort}</span>
-                  <span className="whitespace-nowrap font-mono text-4xl font-black leading-none text-white tabular-nums">
+                  <span className="min-w-0 truncate text-base font-black tracking-wide sm:text-base" style={{ color: onDark(awayColor), textDecoration: currentTop ? "underline" : "none", textUnderlineOffset: "4px" }}>{awayShort}</span>
+                  <span className="whitespace-nowrap font-mono text-5xl font-black leading-none text-white tabular-nums">
                     <AnimatedScore value={currentScore.away} color={onDark(awayColor)} active={scoringSide === "away"} label="away-hud-md" />
                     <span className="text-gray-500 mx-2 text-3xl">-</span>
                     <AnimatedScore value={currentScore.home} color={onDark(homeColor)} active={scoringSide === "home"} label="home-hud-md" />
                   </span>
-                  <span className="min-w-0 truncate text-right text-sm font-black tracking-wide sm:text-base" style={{ color: onDark(homeColor), textDecoration: !currentTop ? "underline" : "none", textUnderlineOffset: "4px" }}>{homeShort}</span>
+                  <span className="min-w-0 truncate text-right text-base font-black tracking-wide sm:text-base" style={{ color: onDark(homeColor), textDecoration: !currentTop ? "underline" : "none", textUnderlineOffset: "4px" }}>{homeShort}</span>
                 </div>
                 <div className="relative z-10 flex items-center gap-4 px-3 py-3 sm:gap-6 sm:px-5 sm:py-4">
                   <div className="grid grid-cols-3 grid-rows-2 gap-1.5 w-20 shrink-0">
@@ -1260,19 +1260,19 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                   <div className="relative z-10 flex flex-col gap-2.5 border-t border-white/10 px-3 py-3 sm:px-5">
                     {pitcher && (
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-gray-500 shrink-0">P</span>
-                        <span className="text-sm font-bold text-white truncate">{pitcher}</span>
+                        <span className="text-sm font-bold uppercase tracking-widest text-gray-500 shrink-0">P</span>
+                        <span className="text-base font-bold text-white truncate">{pitcher}</span>
                       </div>
                     )}
                     {batter && (
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="text-[10px] font-bold uppercase tracking-widest text-gray-500 shrink-0">B</span>
-                          <span className="text-sm font-bold text-white truncate">{batter}</span>
+                          <span className="text-sm font-bold uppercase tracking-widest text-gray-500 shrink-0">B</span>
+                          <span className="text-base font-bold text-white truncate">{batter}</span>
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
                           {batterResults.length === 0
-                            ? <span className="text-xs text-gray-600">-</span>
+                            ? <span className="text-sm text-gray-600">-</span>
                             : batterResults.map((r, i) => <BatterResultChip key={i} result={r} />)
                           }
                         </div>
@@ -1284,35 +1284,35 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
 
               <div className="overflow-hidden rounded-2xl bg-black/75">
                 <div className="flex items-center justify-between bg-white/10 px-4 py-2">
-                  <span className="text-xs font-black uppercase tracking-[0.18em] text-gray-300">Pitch Mix</span>
-                  <span className="text-xs font-black text-gray-500">{pitchMix.total} P</span>
+                  <span className="text-sm font-black uppercase tracking-[0.18em] text-gray-300">Pitch Mix</span>
+                  <span className="text-sm font-black text-gray-500">{pitchMix.total} P</span>
                 </div>
                 <div className="space-y-2 px-4 py-3">
                   {pitchMix.mix.length === 0 ? (
-                    <div className="py-2 text-center text-xs font-bold text-gray-600">No pitches yet</div>
+                    <div className="py-2 text-center text-sm font-bold text-gray-600">No pitches yet</div>
                   ) : (
                     pitchMix.mix.map(item => (
-                      <div key={item.type} className="grid grid-cols-[54px_1fr_34px] items-center gap-2">
-                        <span className="text-xs font-black uppercase tracking-wide" style={{ color: pitchTone(item.type) }}>
+                      <div key={item.type} className="grid grid-cols-[60px_1fr_44px] items-center gap-2">
+                        <span className="text-sm font-black uppercase tracking-wide" style={{ color: pitchTone(item.type) }}>
                           {pitchTypeShort(item.type)}
                         </span>
-                        <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+                        <div className="h-2 overflow-hidden rounded-full bg-white/10">
                           <div
                             className="h-full rounded-full"
                             style={{ width: `${item.pct}%`, backgroundColor: pitchTone(item.type) }}
                           />
                         </div>
-                        <span className="text-right font-mono text-xs font-bold text-gray-400 tabular-nums">{item.pct}%</span>
+                        <span className="text-right font-mono text-sm font-bold text-gray-400 tabular-nums">{item.pct}%</span>
                       </div>
                     ))
                   )}
                   <div className="border-t border-white/10 pt-2">
-                    <div className="mb-1 text-[10px] font-black uppercase tracking-[0.18em] text-gray-500">Out Pitch</div>
+                    <div className="mb-1 text-sm font-black uppercase tracking-[0.18em] text-gray-500">Out Pitch</div>
                     {pitchMix.outPitch ? (
                       <div className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-2">
                         <div className="flex items-center gap-2">
                           <span
-                            className="inline-flex h-6 min-w-9 items-center justify-center rounded border px-2 text-xs font-black"
+                            className="inline-flex h-7 min-w-10 items-center justify-center rounded border px-2 text-sm font-black"
                             style={{
                               borderColor: `${pitchTone(pitchMix.outPitch.type)}99`,
                               color: pitchTone(pitchMix.outPitch.type),
@@ -1321,35 +1321,35 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                           >
                             {pitchTypeShort(pitchMix.outPitch.type)}
                           </span>
-                          <span className="text-xs font-bold text-gray-300">
+                          <span className="text-sm font-bold text-gray-300">
                             {pitchTypeLabel(pitchMix.outPitch.type)}
                           </span>
                         </div>
-                        <span className="font-mono text-xs font-black text-white tabular-nums">
+                        <span className="font-mono text-sm font-black text-white tabular-nums">
                           {pitchMix.outPitch.outs} OUT{pitchMix.outPitch.outs === 1 ? "" : "S"}
                         </span>
                       </div>
                     ) : (
-                      <div className="rounded-lg bg-white/5 px-3 py-2 text-xs font-bold text-gray-600">
+                      <div className="rounded-lg bg-white/5 px-3 py-2 text-sm font-bold text-gray-600">
                         No outs yet
                       </div>
                     )}
                   </div>
                   <div className="border-t border-white/10 pt-2">
-                    <div className="mb-1 flex items-center justify-between gap-2 text-[10px] font-black uppercase tracking-[0.18em] text-gray-500">
+                    <div className="mb-1 flex items-center justify-between gap-2 text-sm font-black uppercase tracking-[0.18em] text-gray-500">
                       <span>Last 10</span>
                       <span className="tracking-wider">Latest - Old</span>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {pitchMix.recent.length === 0 ? (
-                        <span className="text-xs font-bold text-gray-600">—</span>
+                        <span className="text-sm font-bold text-gray-600">—</span>
                       ) : (
                         [...pitchMix.recent].reverse().map((type, i) => {
                           const isLatest = i === 0
                           return (
                             <span
                               key={`${type}-${i}`}
-                              className={`inline-flex h-5 min-w-8 items-center justify-center rounded border px-1.5 text-[10px] font-black ${isLatest ? "ring-2 ring-white/70" : ""}`}
+                              className={`inline-flex h-6 min-w-9 items-center justify-center rounded border px-1.5 text-sm font-black ${isLatest ? "ring-2 ring-white/70" : ""}`}
                               title={isLatest ? "Latest pitch" : undefined}
                               style={{ borderColor: `${pitchTone(type)}99`, color: pitchTone(type), backgroundColor: `${pitchTone(type)}22` }}
                             >
@@ -1365,14 +1365,14 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
 
               <div className="overflow-hidden rounded-2xl bg-black/75">
                 <div className="flex items-center justify-between bg-white/10 px-4 py-2">
-                  <span className="text-xs font-black uppercase tracking-[0.18em] text-gray-300">Pitching Staff</span>
-                  <span className="max-w-[96px] truncate text-xs font-black" style={{ color: onDark(defenseColors.primary) }}>
+                  <span className="text-sm font-black uppercase tracking-[0.18em] text-gray-300">Pitching Staff</span>
+                  <span className="max-w-[96px] truncate text-sm font-black" style={{ color: onDark(defenseColors.primary) }}>
                     {defendingTeamName.split(" ").slice(-1)[0]}
                   </span>
                 </div>
                 <div className="max-h-44 space-y-2 overflow-y-auto px-4 py-3">
                   {pitchingStaff.length === 0 ? (
-                    <div className="py-2 text-center text-xs font-bold text-gray-600">No pitchers yet</div>
+                    <div className="py-2 text-center text-sm font-bold text-gray-600">No pitchers yet</div>
                   ) : (
                     pitchingStaff.map(member => (
                       <div
@@ -1382,34 +1382,34 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                         <div className="flex items-center justify-between gap-2">
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className="truncate text-sm font-bold text-white">{member.name}</span>
+                              <span className="truncate text-base font-bold text-white">{member.name}</span>
                               {dayForm.has(member.name) && (
                                 <span
-                                  className={`shrink-0 text-[10px] font-black ${formLevel(dayForm.get(member.name)!).dark}`}
+                                  className={`shrink-0 text-sm font-black ${formLevel(dayForm.get(member.name)!).dark}`}
                                   title={formLevel(dayForm.get(member.name)!).label}
                                 >
                                   {formLevel(dayForm.get(member.name)!).arrow}
                                 </span>
                               )}
                               {member.throwHand && (
-                                <span className="shrink-0 rounded border border-white/15 px-1 py-0.5 text-[9px] font-black text-gray-300">
+                                <span className="shrink-0 rounded border border-white/15 px-1 py-0.5 text-[11px] font-black text-gray-300">
                                   {member.throwHand}HP
                                 </span>
                               )}
                               {member.current && (
-                                <span className="shrink-0 rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider" style={{ color: onDark(defenseColors.primary) }}>
+                                <span className="shrink-0 rounded bg-white/10 px-1.5 py-0.5 text-[11px] font-black uppercase tracking-wider" style={{ color: onDark(defenseColors.primary) }}>
                                   Now
                                 </span>
                               )}
                             </div>
-                            <div className="truncate text-[10px] font-bold uppercase tracking-wider text-gray-500">
+                            <div className="truncate text-sm font-bold uppercase tracking-wider text-gray-500">
                               <span className={member.roleType === "Starter" ? "text-sky-400" : "text-amber-400"}>
                                 {member.roleType}
                               </span>
                               {member.note !== member.roleType && <span> · {member.note}</span>}
                             </div>
                           </div>
-                          <div className="shrink-0 text-right font-mono text-[11px] font-bold text-gray-400 tabular-nums">
+                          <div className="shrink-0 text-right font-mono text-base font-bold text-gray-400 tabular-nums">
                             <span className="text-white">{member.line.pitches}</span>P&nbsp;
                             <span className="text-red-400">{member.line.strikeouts}</span>K&nbsp;
                             <span>{member.line.runs}</span>R
