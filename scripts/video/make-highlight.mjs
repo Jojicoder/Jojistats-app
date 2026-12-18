@@ -80,6 +80,7 @@ fs.mkdirSync(outDir, { recursive: true })
 const videoPath = path.join(outDir, `${gameId}.mp4`)
 
 const score = `${game.away} ${entry.finalScore.away} - ${entry.finalScore.home} ${game.home}`
+const usDate = game.date.replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$2/$3/$1") // 09/25/2026
 const homers = chosen.filter(({ event }) => /home run/i.test(event.result)).map(({ event }) => event.batter)
 
 // ── Browser ──────────────────────────────────────────────────────────
@@ -322,7 +323,7 @@ try {
   console.log(`${heard} sounds (${files.size} different)`)
 
   fs.writeFileSync(path.join(outDir, `${gameId}.json`), JSON.stringify({
-    title: `JBL Highlights: ${score} (${game.date})`.slice(0, 100),
+    title: `JBL Highlights: ${score} ${usDate}`.slice(0, 100),
     description: [
       `${score}`,
       homers.length ? `Home runs: ${homers.join(", ")}` : "",
