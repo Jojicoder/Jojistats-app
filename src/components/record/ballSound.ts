@@ -155,6 +155,9 @@ export function playCheer(context: BaseAudioContext, size = 1) {
 }
 
 /** The umpire's calls, spoken recordings served from public/sounds/calls. */
+/** The recordings are slow for a call; play them faster. */
+const CALL_SPEED = 1.35
+
 export const CALLS = {
   STRIKE: "strike",
   BALL: "ball",
@@ -193,7 +196,9 @@ if ((window as { __videoCapture?: boolean }).__videoCapture) {
     samples.forEach((x, k) => view.setInt16(44 + k * 2, Math.max(-1, Math.min(1, x)) * 32767, true))
     return btoa(String.fromCharCode(...bytes))
   }
-  ;(window as unknown as { __renderHit: unknown }).__renderHit = (ev: number, foul: boolean) => render((c) => playHit(c, ev, foul))
+  const capture = window as unknown as { __renderHit: unknown; __renderMitt: unknown }
+  capture.__renderHit = (ev: number, foul: boolean) => render((c) => playHit(c, ev, foul))
+  capture.__renderMitt = (velo: number) => render((c) => playMitt(c, velo))
 }
 
 /**
@@ -240,10 +245,11 @@ export function useBallSound() {
         // A beat after the pop of the mitt
         const source = context.createBufferSource()
         source.buffer = buffer
+        source.playbackRate.value = CALL_SPEED
         const gain = context.createGain()
         gain.gain.value = 0.9
         source.connect(gain).connect(context.destination)
-        source.start(context.currentTime + 0.18)
+        source.start(context.currentTime + 0.12)
       } else playSfx(context, sound)
     }
     window.addEventListener("jbl-catch", onCatch)

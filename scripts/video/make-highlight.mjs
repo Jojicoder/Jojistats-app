@@ -1,12 +1,12 @@
 // Records a highlight video of one JBL game from the site's own replay.
 //
-//   node scripts/video/make-highlight.mjs [--game 2026-1458] [--out DIR] [--sounds DIR]
+//   node scripts/video/make-highlight.mjs [--game 2026-1458] [--out DIR]
 //
 // Writes <gameId>.mp4 and <gameId>.json (title and description for posting).
 // The page runs on a virtual clock that this script steps one frame at a time,
 // so the video is smooth however slowly the machine renders.
-// Catch sounds are read from outside the repository: their licence does not
-// allow the files themselves to be published.
+// The mitt and the bat are the same synthesized sounds the site plays, rendered
+// to files in the page and mixed in.
 // Needs Node 22+, Chrome and ffmpeg (CHROME / FFMPEG override their paths).
 import { spawn } from "node:child_process"
 import fs from "node:fs"
@@ -76,11 +76,6 @@ const clips = chosen.map(({ index }) => {
 const outDir = path.resolve(option("out", path.join(root, "../videos")))
 fs.mkdirSync(outDir, { recursive: true })
 const videoPath = path.join(outDir, `${gameId}.mp4`)
-
-const soundDir = path.resolve(option("sounds", path.join(root, "../sounds")))
-// A harder pitch gets the sharper recording, and every pitch its own volume
-const mittSound = (velo) => path.join(soundDir, `野球・グローブ・${velo >= 92 ? "強くキャッチ" : velo >= 83 ? "キャッチ" : "軽くキャッチ"}02.mp3`)
-const mittVolume = (velo) => 0.45 + 0.55 * Math.max(0, Math.min(1, (velo - 72) / 26))
 
 const score = `${game.away} ${entry.finalScore.away} - ${entry.finalScore.home} ${game.home}`
 const homers = chosen.filter(({ event }) => /home run/i.test(event.result)).map(({ event }) => event.batter)
@@ -260,22 +255,17 @@ try {
   ffmpeg.stdin.end()
   await encoded
 
-  // Mitt pops come from the recordings when they are on hand; contact is the
-  // page's own synthesized sound, rendered to a file
   const heard = []
   for (const sound of catches) {
-    if (sound.velo !== undefined) {
-      if (fs.existsSync(mittSound(sound.velo))) heard.push({ at: sound.at, file: mittSound(sound.velo), trim: 0.075, volume: mittVolume(sound.velo) })
-    } else {
-      const file = path.join(work, `hit-${heard.length}.wav`)
-      fs.writeFileSync(file, Buffer.from(await evaluate(`window.__renderHit(${sound.ev ?? 80}, ${Boolean(sound.foul)})`), "base64"))
-      heard.push({ at: sound.at, file, trim: 0, volume: 1 })
-    }
+    const render = sound.velo !== undefined
+      ? `window.__renderMitt(${sound.velo})`
+      : `window.__renderHit(${sound.ev ?? 80}, ${Boolean(sound.foul)})`
+    const file = path.join(work, `sound-${heard.length}.wav`)
+    fs.writeFileSync(file, Buffer.from(await evaluate(render), "base64"))
+    heard.push({ at: sound.at, file })
   }
   if (heard.length) {
-    // Each recording starts with about 0.08s of silence, cut so the pop lands on the catch
-    const filters = heard.map(({ at, trim, volume }, i) =>
-      `[${i + 1}:a]atrim=start=${trim},asetpts=PTS-STARTPTS,aresample=48000,volume=${volume.toFixed(2)},adelay=${Math.round(at * 1000)}:all=1[a${i}]`)
+    const filters = heard.map(({ at }, i) => `[${i + 1}:a]aresample=48000,adelay=${Math.round(at * 1000)}:all=1[a${i}]`)
     const mix = `anullsrc=r=48000:cl=stereo,atrim=duration=${frameCount / FPS}[bed];[bed]${heard.map((_, i) => `[a${i}]`).join("")}amix=inputs=${heard.length + 1}:duration=first:normalize=0,alimiter=limit=0.95[out]`
     await new Promise((resolve, reject) => spawn(process.env.FFMPEG ?? "ffmpeg", ["-y", "-loglevel", "error", "-i", silent,
       ...heard.flatMap(({ file }) => ["-i", file]),
@@ -285,7 +275,7 @@ try {
       .on("exit", (code) => (code ? reject(new Error(`ffmpeg exited with ${code}`)) : resolve())))
   } else {
     fs.copyFileSync(silent, videoPath)
-    console.log(`No catch sounds added (${catches.length} catches, sounds read from ${soundDir}).`)
+    console.log("No sounds in this video.")
   }
   console.log(`${heard.length} sounds: ${heard.map(({ at }) => `${at.toFixed(1)}s`).join(" ")}`)
 
