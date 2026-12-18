@@ -1,5 +1,6 @@
 import { drawLeadOff } from "./runnerSprite"
 import { drawCatcher } from "./catcherSprite"
+import { drawUmpire, UMPIRE_CALL_MS, type UmpireCall } from "./umpireSprite"
 import { CALLS, sfx } from "./ballSound"
 import PlayResult from "./PlayResult"
 import { useEffect, useRef, useState } from "react"
@@ -311,6 +312,12 @@ export default function StrikeZoneView({
 
     let impactStart = -1000
     let impactDot: PitchDot | null = null
+    // A fouled ball leaves the bat toward the stands; the umpire signals the call
+    let foulStart = -1000
+    let foulFrom = { x: 0, y: 0 }
+    let foulDir = 1
+    let callStart = -1000
+    let callKind: UmpireCall = "strike"
 
     const render = (now: number) => {
       rafRef.current = requestAnimationFrame(render)
@@ -320,6 +327,8 @@ export default function StrikeZoneView({
         anim.active ||
         now - anim.startTime < anim.windup + anim.duration + anim.windup * 2 ||
         now - impactStart < 420 ||
+        now - foulStart < 1000 ||
+        now - callStart < UMPIRE_CALL_MS ||
         Boolean(pickoffAnim && now - pickoffAnim.startTime < 1300)
       const minInterval = isAnimating ? 15 : 1000
       if (now - lastRender < minInterval) return
@@ -691,6 +700,19 @@ export default function StrikeZoneView({
             const label = pitchOutcomeLabel(anim.pendingDot, anim.pendingPlayResult)
             setOutcomeLabel(label)
             if (label && label in CALLS) sfx("call", undefined, CALLS[label as keyof typeof CALLS])
+            if (label === "STRIKE" || label === "STRIKEOUT" || label === "FOUL") {
+              callStart = now
+              callKind = label === "FOUL" ? "foul" : "strike"
+            }
+            if (label === "FOUL") {
+              // Early swings pull the ball foul, late ones push it the other way; the
+              // location of the pitch decides which, so a replay always looks the same.
+              const pull = batterX >= plateX ? 1 : -1
+              const early = (Math.round(Math.abs(anim.pendingDot.px) * 100) + Math.round(Math.abs(anim.pendingDot.pz) * 100)) % 2 === 0
+              foulStart = now
+              foulFrom = mapPitchToCamera(anim.pendingDot, zone, flip)
+              foulDir = early ? pull : -pull
+            }
             setSwingDisplay(anim.pendingSwing)
             // Sound and the video script listen for the catch and for contact
             if (!anim.pendingSwing || anim.pendingSwing.detail === "MISS") {
@@ -745,6 +767,47 @@ export default function StrikeZoneView({
           ctx.fillStyle = `rgba(255,255,255,${0.6 * (1 - it)})`
           ctx.fill()
         }
+      }
+
+      // The foul ball flies off the bat, up and out toward the seats, growing as it nears the camera
+      if (now - foulStart < 950) {
+        const ft = clamp01((now - foulStart) / 950)
+        const rise = easeOutCubic(ft)
+        const px = foulFrom.x + foulDir * w * 0.46 * rise
+        const py = foulFrom.y - h * 0.5 * rise + h * 0.14 * ft * ft
+        const radius = (5 + 16 * ft) * Math.max(0.75, Math.min(1.25, boxScale / 2.2))
+        const fade = ft < 0.7 ? 1 : 1 - (ft - 0.7) / 0.3
+        ctx.save()
+        ctx.globalAlpha = fade
+        for (let i = 1; i <= 8; i++) {
+          const bt = Math.max(0, ft - i * 0.018)
+          const bRise = easeOutCubic(bt)
+          ctx.globalAlpha = fade * (1 - i / 9) * 0.5
+          ctx.fillStyle = "#f8fafc"
+          ctx.beginPath()
+          ctx.arc(foulFrom.x + foulDir * w * 0.46 * bRise, foulFrom.y - h * 0.5 * bRise + h * 0.14 * bt * bt, radius * (1 - i / 12), 0, Math.PI * 2)
+          ctx.fill()
+        }
+        ctx.globalAlpha = fade
+        ctx.shadowColor = "#fde68a"
+        ctx.shadowBlur = 16
+        ctx.fillStyle = "#ffffff"
+        ctx.beginPath()
+        ctx.arc(px, py, radius, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.shadowBlur = 0
+        ctx.strokeStyle = "#ef4444"
+        ctx.lineWidth = Math.max(1, radius * 0.16)
+        ctx.beginPath()
+        ctx.arc(px, py, radius * 0.62, 0.4, 2.3)
+        ctx.stroke()
+        ctx.restore()
+      }
+
+      // The plate umpire, at the edge of the frame opposite the batter
+      if (now - callStart < UMPIRE_CALL_MS) {
+        const umpX = flip ? plateX + zone.w * 0.4 : plateX - zone.w * 0.4
+        drawUmpire(ctx, umpX, h + 6 * boxScale, boxScale * 0.85, callKind, now - callStart)
       }
     }
 
