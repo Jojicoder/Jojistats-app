@@ -26,6 +26,7 @@ export function normalizeGame(game: JblGameJson): GameData {
     winPitcher: game.winPitcher,
     lossPitcher: game.lossPitcher,
     savePitcher: game.savePitcher,
+    boxScore: game.boxScore,
     events: game.events.map((event) => {
       const isTop = "isTop" in event
         ? Boolean((event as { isTop?: boolean }).isTop)

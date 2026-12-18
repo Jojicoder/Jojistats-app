@@ -5,6 +5,7 @@ import { isGrounder, playKind } from "../record/fieldPlay"
 import { teamBadge, teamColors } from "./teamTheme"
 import JBLScoreboard from "./JBLScoreboard"
 import FormReport from "./FormReport"
+import BoxScore, { PlayerLink } from "./BoxScore"
 import { formLevel } from "./formLevel"
 import { onDark } from "./onDark"
 import { CALLS, sfx, useBallSound } from "../record/ballSound"
@@ -422,6 +423,7 @@ function Decisions({ game }: { game: GameData }) {
     ["SV", game.savePitcher, "bg-blue-50 text-blue-700"],
   ] as const
   const available = rows.filter(([, name]) => name)
+  const team = (name: string) => game.boxScore?.pitchers.find((p) => p.name === name)?.team
   if (available.length === 0) return null
 
   return (
@@ -439,7 +441,9 @@ function Decisions({ game }: { game: GameData }) {
             <span className={`inline-block shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${badgeClass}`}>
               {label}
             </span>
-            <p className="truncate text-sm font-bold text-gray-900">{name}</p>
+            <p className="truncate text-sm font-bold text-gray-900">
+              {name && team(name) ? <PlayerLink name={name} team={team(name)!} /> : name}
+            </p>
           </div>
         ))}
       </div>
@@ -738,9 +742,14 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
   useEffect(() => {
     if (isDone || !isVisible || paused) return
     const ev = events[idx]
+    // A play's own delay is how long its animation needs on screen, so it
+    // belongs after the play is shown. Before a hit appears, wait only for the
+    // pitch that put the ball in play.
     const delay = currentEvent?.type === "play"
       ? eventDelay(currentEvent, speed)
-      : eventDelay(ev, speed)
+      : ev.type === "play" && ev.hit && currentEvent?.type === "pitch"
+        ? eventDelay(currentEvent, speed)
+        : eventDelay(ev, speed)
     const timer = setTimeout(() => {
       if (ev.type === "half_inning") {
         setAnnouncement(idx > 0 ? { label: "CHANGE", sub: halfLabel(ev.inning, ev.isTop), color: "#94a3b8" } : null)
@@ -987,6 +996,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
       </div>
 
       {isDone && <Decisions game={game} />}
+      {isDone && <BoxScore game={game} />}
 
       {/* Live at-bat status + visualization */}
       {!isDone && (

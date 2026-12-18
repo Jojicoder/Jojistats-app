@@ -178,6 +178,7 @@ export type GameData = {
   winPitcher?: string | null
   lossPitcher?: string | null
   savePitcher?: string | null
+  boxScore?: JblGameJson["boxScore"]
 }
 
 export type LogEntry =
