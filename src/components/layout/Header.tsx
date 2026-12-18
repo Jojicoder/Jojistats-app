@@ -147,7 +147,7 @@ export default function Header({
 
   return (
     <header className="shrink-0 overflow-hidden border-b border-gray-200 bg-white px-3 py-2 shadow-sm xl:px-5 xl:py-3">
-      <div className="mx-auto max-w-screen-2xl">
+      <div className="mx-auto max-w-[1920px]">
       <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 xl:gap-x-3 xl:gap-y-0">
 
         {/* LOGO, TITLE and PICKERS */}

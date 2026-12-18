@@ -123,7 +123,7 @@ export default function StatsPage() {
       activeView={view}
       onChangeView={(nextView) => setView(nextView as StatsView)}
       tabs={tabs}
-      contentClassName="mx-auto flex w-full max-w-screen-2xl flex-1 flex-col items-stretch gap-3 p-3 lg:flex-row lg:items-start lg:p-4"
+      contentClassName="mx-auto flex w-full max-w-[1920px] flex-1 flex-col items-stretch gap-3 p-3 lg:flex-row lg:items-start lg:p-4"
     >
       {showRecord ? (
         <RecordGameTab />

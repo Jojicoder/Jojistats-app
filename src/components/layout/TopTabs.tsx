@@ -34,7 +34,7 @@ export default function TopTabs({ activeView, onChangeView, tabs }: TopTabsProps
 
   return (
     <nav className="scorebar scoreboard shrink-0 border-b-4 border-[#ce392d] px-3 py-2 text-[#fff4db]">
-      <div className="mx-auto max-w-screen-2xl">
+      <div className="mx-auto max-w-[1920px]">
       <div ref={stripRef} className="flex gap-1 overflow-x-auto p-0.5">
         {tabs.map((tab) => {
           if ("href" in tab) {

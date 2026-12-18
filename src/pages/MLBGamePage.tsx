@@ -43,7 +43,7 @@ export default function MLBGamePage() {
     <PageShell
       variant="mlb"
       style={getTeamThemeStyle(selectedTeamId)}
-      contentClassName="mx-auto w-full max-w-screen-2xl flex-1 px-3 pb-3 pt-2 sm:px-4 sm:pb-4 sm:pt-2"
+      contentClassName="mx-auto w-full max-w-[1920px] flex-1 px-3 pb-3 pt-2 sm:px-4 sm:pb-4 sm:pt-2"
       headerProps={{
         teamName: selectedTeam?.name ?? "",
         teams: teams.map((team) => team.name),

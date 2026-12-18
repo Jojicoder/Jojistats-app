@@ -14,7 +14,7 @@ type PageShellProps = {
 }
 
 const defaultContentClassName =
-  "mx-auto w-full max-w-screen-2xl flex-1 p-3 lg:p-4"
+  "mx-auto w-full max-w-[1920px] flex-1 p-3 lg:p-4"
 
 export default function PageShell({
   activeView,
