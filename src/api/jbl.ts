@@ -13,11 +13,11 @@ export function getJblSeason(): Promise<number> {
   activeSeasonPromise ??= (async () => {
     for (const season of JBL_SEASONS.slice(0, -1)) {
       try {
-        const response = await fetch(`${seasonRootOf(season)}/season.json`)
+        const response = await cachedFetch(`${seasonRootOf(season)}/season.json`)
         if (!response.ok) continue
         // Vite dev/preview and SPA hosts answer unknown paths with index.html.
-        if (!(response.headers.get("content-type") ?? "").includes("json")) continue
-        const data = (await response.json()) as JblSeasonJson
+        if (!response.contentType.includes("json")) continue
+        const data = JSON.parse(response.text) as JblSeasonJson
         if (data.schedule?.some((game) => Boolean(game.finalScore))) return season
       } catch {
         // fall through to the next candidate
@@ -65,10 +65,33 @@ export type JblData = {
 
 export type JblScheduleGame = JblSeasonJson["schedule"][number]
 
+type CachedResponse = { ok: boolean; status: number; contentType: string; text: string }
+const responseCache = new Map<string, Promise<CachedResponse>>()
+
+/**
+ * One request per URL for the whole visit: every tab asks for season.json, the game
+ * index, stats and the pool, and each used to download them again. The text is cached
+ * and parsed per caller, so nobody shares (or mutates) another caller's object.
+ */
+function cachedFetch(url: string): Promise<CachedResponse> {
+  let hit = responseCache.get(url)
+  if (!hit) {
+    hit = fetch(url).then(async (response) => ({
+      ok: response.ok,
+      status: response.status,
+      contentType: response.headers.get("content-type") ?? "",
+      text: response.ok ? await response.text() : "",
+    }))
+    hit.catch(() => responseCache.delete(url))
+    responseCache.set(url, hit)
+  }
+  return hit
+}
+
 async function fetchJson<T>(url: string, resource: string): Promise<T> {
-  const response = await fetch(url)
+  const response = await cachedFetch(url)
   if (!response.ok) throw new Error(`${resource} request failed: ${response.status}`)
-  return response.json() as Promise<T>
+  return JSON.parse(response.text) as T
 }
 
 /**
@@ -271,11 +294,11 @@ export type JblSeasonArchive = {
 
 async function fetchJsonOrNull(url: string): Promise<unknown | null> {
   try {
-    const response = await fetch(url)
+    const response = await cachedFetch(url)
     if (!response.ok) return null
     // SPA hosts answer missing files with index.html.
-    if (!(response.headers.get("content-type") ?? "").includes("json")) return null
-    return await response.json()
+    if (!response.contentType.includes("json")) return null
+    return JSON.parse(response.text)
   } catch {
     return null
   }
@@ -384,11 +407,7 @@ export async function getJblDraft(year?: number): Promise<JblDraftFiles | null> 
 export async function getJblPlayoffs(year?: number): Promise<unknown | null> {
   const root = await seasonRoot(year)
   try {
-    const response = await fetch(`${root}/playoffs.json`)
-    if (!response.ok) return null
-    // Vite dev/preview falls back to index.html for unknown paths.
-    if (!(response.headers.get("content-type") ?? "").includes("json")) return null
-    return await response.json()
+    return await fetchJsonOrNull(`${root}/playoffs.json`)
   } catch {
     return null
   }
