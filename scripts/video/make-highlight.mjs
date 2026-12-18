@@ -2,7 +2,7 @@
 //
 //   node scripts/video/make-highlight.mjs [--game 2026-1458] [--out DIR]
 //
-// Writes <gameId>.mp4 and <gameId>.json (title and description for posting).
+// Writes <gameId>.mp4, <gameId>-thumbnail.png and <gameId>.json (title and description for posting).
 // The page runs on a virtual clock that this script steps one frame at a time,
 // so the video is smooth however slowly the machine renders.
 // The mitt, bat, swing, slide and crowd are the same synthesized sounds the site
@@ -335,6 +335,43 @@ try {
       `${SITE}/jbl`,
     ].join("\n"),
   }, null, 2))
+  // Thumbnail (1280x720): both logos, the score and a one-line note
+  const pub = path.join(root, "public")
+  const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
+  const url = (file) => `file://${encodeURI(file)}`
+  const away = entry.finalScore.away, home = entry.finalScore.home
+  const totalHomers = game.events.filter((event) => event.type === "play" && /home run/i.test(event.result)).length
+  const note = totalHomers ? `${totalHomers} Home Run${totalHomers > 1 ? "s" : ""}` : "Final"
+  const team = (name) => `<div class="team"><img src="${url(path.join(pub, "jbl/logos", `${slug(name)}.png`))}"><div>${name}</div></div>`
+  const html = `<!doctype html><meta charset="utf-8"><style>
+@font-face{font-family:B;src:url("${url(path.join(pub, "fonts/barlow-condensed-800.woff2"))}");font-weight:800}
+*{margin:0;box-sizing:border-box}
+body{width:1280px;height:720px;background:radial-gradient(ellipse at 50% 40%,#1d5a39 0%,#0f3d26 60%,#08271a 100%);font-family:B,Impact,sans-serif;font-weight:800;color:#fff4db;position:relative;overflow:hidden;text-transform:uppercase}
+.dots{position:absolute;inset:0;background-image:radial-gradient(rgba(255,244,219,.07) 2px,transparent 2.5px);background-size:22px 22px}
+.top{position:absolute;top:0;left:0;right:0;height:112px;background:#ce392d;display:flex;align-items:center;justify-content:center;gap:24px;font-size:84px;letter-spacing:6px;font-style:italic}
+.top img{width:76px;height:76px}
+.row{position:absolute;top:150px;left:0;right:0;height:430px;display:flex;align-items:center;justify-content:space-between;padding:0 60px}
+.team{width:340px;text-align:center}
+.team img{width:290px;height:290px;object-fit:contain;filter:drop-shadow(0 10px 22px rgba(0,0,0,.55))}
+.team div{font-size:46px;margin-top:10px;line-height:1}
+.score{font-size:250px;line-height:1;display:flex;gap:26px;align-items:center;text-shadow:0 8px 0 rgba(0,0,0,.35)}
+.score .w{color:#ffd166}.score .l{color:#cbd5c0}.score i{font-size:140px;color:#e9c46a;font-style:normal}
+.bottom{position:absolute;bottom:0;left:0;right:0;height:112px;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;gap:40px;font-size:58px;letter-spacing:4px}
+.bottom b{color:#ffd166;font-weight:800}
+</style><body><div class="dots"></div>
+<div class="top"><img src="${url(path.join(pub, "logo.png"))}">JBL Highlights</div>
+<div class="row">${team(game.away)}
+<div class="score"><span class="${away > home ? "w" : "l"}">${away}</span><i>-</i><span class="${home > away ? "w" : "l"}">${home}</span></div>
+${team(game.home)}</div>
+<div class="bottom"><span>${note}</span><b>&bull;</b><span>${usDate}</span></div></body>`
+  const htmlFile = path.join(work, "thumbnail.html")
+  fs.writeFileSync(htmlFile, html)
+  const thumbPath = path.join(outDir, `${gameId}-thumbnail.png`)
+  await new Promise((resolve, reject) => spawn(CHROME, ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files",
+    `--user-data-dir=${path.join(work, "chrome-thumb")}`, "--window-size=1280,720", `--screenshot=${thumbPath}`, url(htmlFile)], { stdio: "ignore" })
+    .on("error", reject)
+    .on("exit", (code) => (code ? reject(new Error(`Chrome exited with ${code}`)) : resolve())))
+  console.log(thumbPath)
   console.log(`${videoPath} (${(frameCount / FPS).toFixed(0)}s)`)
 } finally {
   if (ffmpeg && ffmpeg.exitCode === null) ffmpeg.kill()
