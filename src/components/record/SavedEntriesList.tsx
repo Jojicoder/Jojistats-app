@@ -100,9 +100,9 @@ export default function SavedEntriesList({
       {showHeader && (
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-gray-900">{title}</h2>
+            <h2 className="text-lg font-bold text-gray-900">{title}</h2>
             {showDescription && (
-              <p className="mt-0.5 text-xs text-gray-400">Saved batting results for this player</p>
+              <p className="mt-0.5 text-sm text-gray-500">Saved batting results for this player</p>
             )}
           </div>
           {hasMoreThanPreview && (
@@ -147,11 +147,11 @@ export default function SavedEntriesList({
                   <div className="min-w-0 flex-1">
                     {/* Date + opponent */}
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-sm font-semibold text-gray-900">
+                      <p className="text-lg font-semibold text-gray-900">
                         vs {entry.gameMeta.opponent}
                       </p>
                       {result && (
-                        <span className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-extrabold ${
+                        <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-extrabold ${
                           result === "W" ? "bg-green-100 text-green-800" :
                           result === "L" ? "bg-red-50 text-red-600" :
                           "bg-gray-100 text-gray-500"
@@ -160,16 +160,16 @@ export default function SavedEntriesList({
                         </span>
                       )}
                       {score && (
-                        <span className="font-mono text-xs font-semibold text-gray-500">{score}</span>
+                        <span className="font-mono text-sm font-semibold text-gray-500">{score}</span>
                       )}
                     </div>
 
-                    <p className="mt-0.5 text-xs text-gray-400">
+                    <p className="mt-0.5 text-sm text-gray-500">
                       {entry.gameMeta.date} · #{entry.gameMeta.matchNumber}
                       {entry.gameMeta.location?.trim() ? ` · ${entry.gameMeta.location}` : ""}
                     </p>
 
-                    <p className="mt-1.5 text-xs text-gray-500">
+                    <p className="mt-1.5 text-sm text-gray-600">
                       Position: {formatGamePositions(
                         pitchedGameIds.has(entry.gameId) && !entry.gamePositions.includes("P")
                           ? [...entry.gamePositions, "P"]
@@ -191,13 +191,13 @@ export default function SavedEntriesList({
                           ["SB", entry.statLine.SB ?? 0],
                           ["CS", entry.statLine.CS ?? 0],
                         ].map(([label, val]) => (
-                          <span key={String(label)} className="rounded-md border border-gray-200 bg-white px-2 py-0.5 text-xs text-gray-600">
-                            <span className="font-bold text-gray-400">{label}</span> {val}
+                          <span key={String(label)} className="rounded-md border border-gray-200 bg-white px-2.5 py-1 text-sm text-gray-700">
+                            <span className="font-bold text-gray-500">{label}</span> {val}
                           </span>
                         ))}
                         {(entry.statLine.HBP ?? 0) > 0 && (
-                          <span className="rounded-md border border-gray-200 bg-white px-2 py-0.5 text-xs text-gray-600">
-                            <span className="font-bold text-gray-400">HBP</span> {entry.statLine.HBP}
+                          <span className="rounded-md border border-gray-200 bg-white px-2.5 py-1 text-sm text-gray-700">
+                            <span className="font-bold text-gray-500">HBP</span> {entry.statLine.HBP}
                           </span>
                         )}
                         {entry.statLine.note?.trim() && (
