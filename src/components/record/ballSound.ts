@@ -154,15 +154,16 @@ export function playCheer(context: BaseAudioContext, size = 1) {
   }
 }
 
-/** The umpire's calls, spoken recordings served from public/sounds/calls. */
-/** The recordings are slow for a call; play them faster. */
-const CALL_SPEED = 1.35
-
+/**
+ * The umpire's calls, spoken recordings served from public/sounds/calls. They are
+ * the TTSMaker originals sped up 1.35x with the pitch kept (ffmpeg atempo).
+ */
 export const CALLS = {
   STRIKE: "strike",
   BALL: "ball",
   STRIKEOUT: "batterout",
   "FOUR BALL": "fourball",
+  CHANGE: "change",
 } as const
 
 export type Sfx = { kind: "glove" | "swing" | "slide" | "cheer" | "call"; level?: number; name?: string }
@@ -245,7 +246,6 @@ export function useBallSound() {
         // A beat after the pop of the mitt
         const source = context.createBufferSource()
         source.buffer = buffer
-        source.playbackRate.value = CALL_SPEED
         const gain = context.createGain()
         gain.gain.value = 0.9
         source.connect(gain).connect(context.destination)

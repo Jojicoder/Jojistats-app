@@ -7,7 +7,7 @@ import JBLScoreboard from "./JBLScoreboard"
 import FormReport from "./FormReport"
 import { formLevel } from "./formLevel"
 import { onDark } from "./onDark"
-import { useBallSound } from "../record/ballSound"
+import { CALLS, sfx, useBallSound } from "../record/ballSound"
 import { gameStorageKey, isGameRevealed, markGameWatched } from "./gameReveal"
 import type {
   GameData,
@@ -744,6 +744,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
     const timer = setTimeout(() => {
       if (ev.type === "half_inning") {
         setAnnouncement(idx > 0 ? { label: "CHANGE", sub: halfLabel(ev.inning, ev.isTop), color: "#94a3b8" } : null)
+        if (idx > 0) sfx("call", undefined, CALLS.CHANGE)
         setLog(l => [...l, { kind: "inning", label: halfLabel(ev.inning, ev.isTop) }])
       } else if (ev.type === "pitch") {
         // Clear on every pitch (not just non-in-play ones) so a stale
