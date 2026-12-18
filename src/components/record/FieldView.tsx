@@ -500,6 +500,7 @@ export default function FieldView({
           slides && arriving ? "slide" : moving ? "run" : "stand",
           runnerColor, runnerAccentColor,
           called ? (runner.advance.result === "out" ? OUT_COLOR : SAFE_COLOR) : undefined,
+          runner ? elapsed - runner.finishAtMs : 0,
         )
       }
 
@@ -634,6 +635,7 @@ export default function FieldView({
             runnerColor, runnerAccentColor,
             // A categorized hit (single/double/triple/HR) is always safe.
             runT >= 1 ? SAFE_COLOR : undefined,
+            runElapsed - hitRunMs,
           )
         }
       }

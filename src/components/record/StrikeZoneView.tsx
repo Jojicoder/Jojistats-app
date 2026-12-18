@@ -1,3 +1,5 @@
+import { drawLeadOff } from "./runnerSprite"
+import { drawCatcher } from "./catcherSprite"
 import PlayResult from "./PlayResult"
 import { useEffect, useRef, useState } from "react"
 import { useResetOnChange } from "../../hooks/useResetOnChange"
@@ -39,6 +41,7 @@ export type SwingInfo = {
   tone: string
   color: string
   metric?: string
+  breaksFromSecond?: boolean
 }
 
 export type Announcement = {
@@ -135,51 +138,6 @@ function pitchOutcomeLabel(dot: PitchDot, playResult: string) {
   return "STRIKE"
 }
 
-// A distant runner taking a lead off second, straight back behind the
-// mound — smaller and higher in frame than the pitcher to read as farther
-// from camera, without touching the fixed zone/plate/mound layout.
-function drawSecondBaseRunner(ctx: CanvasRenderingContext2D, x: number, y: number, scale: number, color: string) {
-  ctx.save()
-  ctx.translate(x, y)
-  ctx.scale(scale, scale)
-  ctx.lineCap = "round"
-  ctx.lineJoin = "round"
-
-  ctx.fillStyle = "rgba(0,0,0,0.28)"
-  ctx.beginPath()
-  ctx.ellipse(0, 30, 24, 6, 0, 0, Math.PI * 2)
-  ctx.fill()
-
-  ctx.strokeStyle = color
-  ctx.lineWidth = 9
-  ctx.beginPath()
-  ctx.moveTo(-6, 6)
-  ctx.lineTo(-15, 30)
-  ctx.moveTo(6, 6)
-  ctx.lineTo(15, 30)
-  ctx.stroke()
-
-  ctx.fillStyle = color
-  ctx.beginPath()
-  ctx.roundRect(-13, -26, 26, 34, 7)
-  ctx.fill()
-
-  ctx.strokeStyle = "#f5c5a3"
-  ctx.lineWidth = 7
-  ctx.beginPath()
-  ctx.moveTo(-9, -18)
-  ctx.lineTo(-19, -2)
-  ctx.moveTo(9, -18)
-  ctx.lineTo(19, -2)
-  ctx.stroke()
-
-  ctx.fillStyle = "#f5c5a3"
-  ctx.beginPath()
-  ctx.arc(0, -36, 10, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.restore()
-}
-
 function drawSecondBasePlate(ctx: CanvasRenderingContext2D, x: number, y: number, scale: number) {
   const size = 7.5 * scale
   ctx.save()
@@ -225,33 +183,6 @@ function drawBatterName(
   ctx.fill()
   ctx.fillStyle = readableTextColor(teamColor)
   ctx.fillText(label.toUpperCase(), x, y + 0.5 * scale)
-  ctx.restore()
-}
-
-// The camera sits right behind the catcher's shoulder, so only the mitt
-// pokes up into frame near the bottom edge — the rest of the catcher is
-// implied, not drawn.
-function drawCatcherMittHint(ctx: CanvasRenderingContext2D, x: number, y: number, scale: number) {
-  ctx.save()
-  ctx.translate(x, y)
-  ctx.scale(scale, scale)
-  ctx.fillStyle = "rgba(0,0,0,0.35)"
-  ctx.beginPath()
-  ctx.ellipse(0, 4, 64, 20, 0, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.fillStyle = "#5b3418"
-  ctx.beginPath()
-  ctx.ellipse(0, -18, 34, 26, 0, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.strokeStyle = "#3b220e"
-  ctx.lineWidth = 4
-  ctx.beginPath()
-  ctx.arc(0, -18, 24, Math.PI * 0.15, Math.PI * 0.85)
-  ctx.stroke()
-  ctx.fillStyle = "#eab676"
-  ctx.beginPath()
-  ctx.ellipse(-30, -8, 8, 12, 0.4, 0, Math.PI * 2)
-  ctx.fill()
   ctx.restore()
 }
 
@@ -361,7 +292,9 @@ export default function StrikeZoneView({
     const ctx = canvas?.getContext("2d")
     if (!canvas || !ctx) return
 
+    let lastRender = 0
     const resize = () => {
+      lastRender = 0 // resizing clears the canvas, so draw on the next frame
       const rect = canvas.getBoundingClientRect()
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
       canvas.width = Math.max(1, Math.floor(rect.width * dpr))
@@ -375,7 +308,6 @@ export default function StrikeZoneView({
 
     let impactStart = -1000
     let impactDot: PitchDot | null = null
-    let lastRender = 0
 
     const render = (now: number) => {
       rafRef.current = requestAnimationFrame(render)
@@ -458,16 +390,14 @@ export default function StrikeZoneView({
 
       drawSecondBasePlate(ctx, secondBasePoint.x, secondBasePoint.y, boxScale)
 
-      // A runner taking a lead off second sits straight back behind the
-      // mound, drawn first (and smaller) so the pitcher reads as closer.
       if (runnerOnSecondRef.current) {
-        drawSecondBaseRunner(
-          ctx,
-          secondBasePoint.x,
-          secondBasePoint.y + 4 * boxScale,
-          0.16 * boxScale,
+        // Use the pitch clock, including the portion after the ball arrives.
+        const live = anim.startTime > 0 && anim.target
+        drawLeadOff(ctx, secondBasePoint.x, secondBasePoint.y, boxScale,
           runnerColorRef.current ?? "#dc2626",
-        )
+          live ? elapsed / anim.windup : 0,
+          live ? (elapsed - anim.windup - anim.duration) / anim.windup : -1,
+          !!anim.pendingSwing?.breaksFromSecond)
       }
 
       const pitcherSpot = { x: mound.x, y: mound.y + 23 * boxScale, scale: 0.34 * boxScale }
@@ -588,10 +518,6 @@ export default function StrikeZoneView({
       ctx.lineWidth = 1.5
       ctx.stroke(platePath)
 
-      // Catcher stays mostly out of frame — the camera sits right behind
-      // them — only the mitt pokes up into the shot, near the bottom edge.
-      drawCatcherMittHint(ctx, plateX, h + 8, boxScale * 1.3)
-
       ctx.strokeStyle = "rgba(255,255,255,0.22)"
       ctx.lineWidth = 2
       ctx.strokeRect(plateX - 105 * boxScale, plateY - 44 * boxScale, 70 * boxScale, 112 * boxScale)
@@ -620,7 +546,7 @@ export default function StrikeZoneView({
       // Point the barrel at the ball; a miss passes under it
       const crossing = anim.startTime > 0 && anim.target
         ? mapPitchToCamera(anim.target, zone, flip)
-        : null
+        : undefined
       const missed = anim.pendingSwing?.detail === "MISS"
       drawBatter(
         ctx,
@@ -634,6 +560,14 @@ export default function StrikeZoneView({
         crossing ? { x: crossing.x, y: crossing.y + (missed ? 28 * boxScale : 0) } : undefined,
       )
       drawBatterName(ctx, batterX, batterFeet + 9 * boxScale, batterDisplayName(batterName, batHand), boxScale, batterColor)
+
+      const thrown = anim.startTime > 0 && anim.target && sinceArrival < 1200
+      drawCatcher(ctx, plateX, plateY, h, boxScale, pitcherColor ?? "#475569", pitcherSecondaryColor, pitcherAccentColor, {
+        target: thrown ? crossing : undefined,
+        flight: flightT > 0 || sinceArrival >= 0 ? clamp01((elapsed - anim.windup) / anim.duration) : 0,
+        sinceArrival: thrown ? sinceArrival : -1,
+        catches: !anim.pendingSwing || anim.pendingSwing.detail === "MISS",
+      })
 
       for (const dot of historyRef.current) {
         const p = mapPitchToCamera(dot, zone, flip)

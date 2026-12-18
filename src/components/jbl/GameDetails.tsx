@@ -279,7 +279,10 @@ function swingStatus(pitch?: PitchEvent, nextPlay?: PlayEvent): SwingInfo | null
   if (!pitch) return null
   if (pitch.outcome === "in play") {
     const contact = contactGrade(nextPlay?.hit?.ev)
-    return { label: "MEET", ...contact }
+    const breaksFromSecond = nextPlay?.runnerAdvances.some(a =>
+      a.from === "second" && a.to !== "second" && a.result !== "held"
+    )
+    return { label: "MEET", ...contact, breaksFromSecond }
   }
   if (pitch.outcome === "foul") {
     return { label: "SWING", detail: "FOUL", tone: "bg-amber-500 text-white", color: "#f59e0b" }
