@@ -62,6 +62,11 @@ export function drawRunner(
       ctx.stroke()
     }
   }
+  // Jersey sleeve to the elbow, bare forearm to the hand
+  const armLimb = (sx: number, sy: number, ex: number, ey: number, hx: number, hy: number) => {
+    limb(ex, ey, (ex + hx) / 2, (ey + hy) / 2, hx, hy, skin, 2.2)
+    limb(sx, sy, (sx + ex) / 2, (sy + ey) / 2, ex, ey, color, 3)
+  }
   const head = (hx: number, hy: number) => {
     ctx.fillStyle = skin
     ctx.beginPath()
@@ -90,9 +95,9 @@ export function drawRunner(
     ctx.scale(side, 1)
     // Unfold the far arm from behind the torso as the runner sits up.
     if (tuck > 0) {
-      limb(shoulder - 2 * side * tuck, armY,
+      armLimb(shoulder - 2 * side * tuck, armY,
         shoulder - 5 * side * tuck, top + 6 * tuck,
-        shoulder - 4 * side * tuck, top + 10 * tuck, skin, 2.4)
+        shoulder - 4 * side * tuck, top + 10 * tuck)
     }
     limb(-1 + 2.5 * rise, hip, 6 + tuck - 3 * rise, -2 - 6 * tuck + 3 * rise,
       foot, -1 + tuck, "#f1f5f9", 3.4)
@@ -102,8 +107,8 @@ export function drawRunner(
     ctx.fillStyle = accent
     ctx.fillRect(-3.2 * tuck, hip - 1.6, 6.4 * tuck, 1.8 * tuck)
     const across = 1 + (side - 1) * tuck
-    limb(shoulder + 2 * across, armY, shoulder + 5 * across, top - 4 + 10 * tuck,
-      shoulder + 9 + (4 * side - 9) * tuck, top - 5 + 15 * tuck, skin, 2.6 - 0.2 * rise)
+    armLimb(shoulder + 2 * across, armY, shoulder + 5 * across, top - 4 + 10 * tuck,
+      shoulder + 9 + (4 * side - 9) * tuck, top - 5 + 15 * tuck)
     ctx.scale(side, 1)
     head(side * (shoulder - 2 + 2 * tuck), top - 5 + 0.5 * rise)
     ctx.restore()
@@ -125,10 +130,18 @@ export function drawRunner(
     const fy = uy * s * 4 - lift
     return { fx, fy, kx: fx * 0.5 + ux * 2.5, ky: (hipY + fy) / 2 }
   }
+  // Arms hang beside the body; running, the elbows stay bent and pump
   const arm = (offset: number, side: number) => {
-    const s = running ? Math.sin(phase + offset) : 0
-    limb(neckX + side * 2, neckY + 2, neckX + side * 5 - ux * s * 3, neckY + 6 - uy * s * 2,
-      neckX + side * 4 + ux * s * 7, neckY + (running ? 3 : 10) + uy * s * 3, skin, 2.4)
+    const sx = neckX + side * 3.6
+    const sy = neckY + 1.5
+    if (!running) {
+      armLimb(sx, sy, sx + side * 1.6, sy + 4.5, sx + side * 1.8, sy + 9)
+      return
+    }
+    const swing = Math.sin(phase + offset)
+    const ex = sx + side * 1.8 - ux * swing * 3.5
+    const ey = sy + 4.5 - uy * swing * 2
+    armLimb(sx, sy, ex, ey, ex + ux * 4.5 + side * 0.5, ey - 2 + swing * 2.5)
   }
 
   arm(0, -1)

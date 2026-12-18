@@ -687,6 +687,10 @@ export default function StrikeZoneView({
             historyRef.current = [...historyRef.current, anim.pendingDot]
             setOutcomeLabel(pitchOutcomeLabel(anim.pendingDot, anim.pendingPlayResult))
             setSwingDisplay(anim.pendingSwing)
+            // Lets the video script put the mitt's pop where the catch happens
+            if (!anim.pendingSwing || anim.pendingSwing.detail === "MISS") {
+              window.dispatchEvent(new CustomEvent("jbl-catch", { detail: { velo: anim.pendingDot.velo } }))
+            }
             anim.pendingDot = null
           }
         }

@@ -58,6 +58,48 @@ export function drawCatcher(
   ctx.lineCap = "round"
   ctx.lineJoin = "round"
 
+  // Glove arm: two bones of fixed length, the elbow bent outward. The pitch is
+  // plotted well above the crouch, so out of reach only the glove travels.
+  // Drawn before the body: seen from behind, the arm reaches out beyond it
+  const shoulder = { x: x + lean - 14 * s, y: shoulderY + 2 * s }
+  const wrist = { x: mitt.x - 2 * s, y: mitt.y + 7 * s }
+  const dx = wrist.x - shoulder.x
+  const dy = wrist.y - shoulder.y
+  const span = Math.hypot(dx, dy) || 1
+  const bone = 17 * s
+  const bend = Math.sqrt(Math.max(0, bone * bone - (span * span) / 4))
+  // Perpendicular to the reach, on the side away from the body
+  const out = dy > 0 ? -1 : 1
+  const elbow = {
+    x: shoulder.x + dx / 2 + (out * dy / span) * bend,
+    y: shoulder.y + dy / 2 - (out * dx / span) * bend,
+  }
+  const armAlpha = 1 - smooth((span - 38 * s) / (8 * s))
+  const limb = (from: Point, to: Point, width: number, fill: string) => {
+    for (const [style, w] of [["#0f172a", width + 1.6 * s], [fill, width]] as const) {
+      ctx.strokeStyle = style
+      ctx.lineWidth = w
+      ctx.beginPath()
+      ctx.moveTo(from.x, from.y)
+      ctx.lineTo(to.x, to.y)
+      ctx.stroke()
+    }
+  }
+  const skin = "#f5c5a3"
+  if (armAlpha > 0) {
+    ctx.save()
+    ctx.globalAlpha *= armAlpha
+    limb(elbow, wrist, 5 * s, skin)
+    limb(shoulder, elbow, 7 * s, color) // sleeve
+    ctx.restore()
+  }
+  if (armAlpha < 1) {
+    ctx.save()
+    ctx.globalAlpha *= 1 - armAlpha
+    limb(wrist, { x: wrist.x - (dx / span) * 8 * s, y: wrist.y - (dy / span) * 8 * s }, 5 * s, skin)
+    ctx.restore()
+  }
+
   // Jersey back
   ctx.fillStyle = color
   ctx.beginPath()
@@ -85,40 +127,6 @@ export function drawCatcher(
   ctx.lineWidth = 1.6 * s
   ctx.beginPath()
   ctx.arc(x + lean, headY, 9.5 * s, Math.PI * 0.12, Math.PI * 0.88)
-  ctx.stroke()
-
-  // Glove arm, from the left shoulder to the mitt. The pitch is plotted well
-  // above the crouch, so a far reach fades the arm out rather than stretch it
-  const shoulder = { x: x + lean - 19 * s, y: shoulderY + 1 * s }
-  const span = Math.hypot(mitt.x - shoulder.x, mitt.y - shoulder.y)
-  const armAlpha = 1 - smooth((span - 34 * s) / (16 * s))
-  const elbow = {
-    x: Math.min(shoulder.x, mitt.x) - 9 * s,
-    y: (shoulder.y + mitt.y) / 2 + 7 * s,
-  }
-  if (armAlpha > 0) {
-    ctx.save()
-    ctx.globalAlpha *= armAlpha
-    ctx.strokeStyle = color
-    ctx.lineWidth = 7.5 * s
-    ctx.beginPath()
-    ctx.moveTo(shoulder.x, shoulder.y)
-    ctx.lineTo(elbow.x, elbow.y)
-    ctx.stroke()
-    ctx.strokeStyle = "#f5c5a3"
-    ctx.lineWidth = 4.5 * s
-    ctx.beginPath()
-    ctx.moveTo(elbow.x, elbow.y)
-    ctx.lineTo(mitt.x, mitt.y + 6 * s)
-    ctx.stroke()
-    ctx.restore()
-  }
-  // The wrist stays with the glove
-  ctx.strokeStyle = "#f5c5a3"
-  ctx.lineWidth = 6 * s
-  ctx.beginPath()
-  ctx.moveTo(mitt.x, mitt.y + 6 * s)
-  ctx.lineTo(mitt.x - 4 * s, mitt.y + 14 * s)
   ctx.stroke()
 
   // Mitt: the back of the glove, thumb toward the body

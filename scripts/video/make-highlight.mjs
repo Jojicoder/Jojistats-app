@@ -1,10 +1,12 @@
 // Records a highlight video of one JBL game from the site's own replay.
 //
-//   node scripts/video/make-highlight.mjs [--game 2026-1458] [--out DIR]
+//   node scripts/video/make-highlight.mjs [--game 2026-1458] [--out DIR] [--sounds DIR]
 //
 // Writes <gameId>.mp4 and <gameId>.json (title and description for posting).
 // The page runs on a virtual clock that this script steps one frame at a time,
 // so the video is smooth however slowly the machine renders.
+// Catch sounds are read from outside the repository: their licence does not
+// allow the files themselves to be published.
 // Needs Node 22+, Chrome and ffmpeg (CHROME / FFMPEG override their paths).
 import { spawn } from "node:child_process"
 import fs from "node:fs"
@@ -74,6 +76,11 @@ const clips = chosen.map(({ index }) => {
 const outDir = path.resolve(option("out", path.join(root, "../videos")))
 fs.mkdirSync(outDir, { recursive: true })
 const videoPath = path.join(outDir, `${gameId}.mp4`)
+
+const soundDir = path.resolve(option("sounds", path.join(root, "../sounds")))
+// A harder pitch gets the sharper recording, and every pitch its own volume
+const mittSound = (velo) => path.join(soundDir, `野球・グローブ・${velo >= 92 ? "強くキャッチ" : velo >= 83 ? "キャッチ" : "軽くキャッチ"}02.mp3`)
+const mittVolume = (velo) => 0.45 + 0.55 * Math.max(0, Math.min(1, (velo - 72) / 26))
 
 const score = `${game.away} ${entry.finalScore.away} - ${entry.finalScore.home} ${game.home}`
 const homers = chosen.filter(({ event }) => /home run/i.test(event.result)).map(({ event }) => event.batter)
@@ -183,9 +190,13 @@ try {
   await send("Page.enable")
   await send("Emulation.setDeviceMetricsOverride", { width: WIDTH, height: HEIGHT, deviceScaleFactor: PIXEL_RATIO, mobile: false })
   await send("Page.addScriptToEvaluateOnNewDocument", { source: VIRTUAL_CLOCK })
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__catches = []; addEventListener("jbl-catch", (e) => window.__catches.push(e.detail.velo ?? 90))` })
+  const takeCatches = () => evaluate(`window.__catches.splice(0)`)
+  const catches = []
+  const silent = path.join(work, "silent.mp4")
 
   ffmpeg = spawn(process.env.FFMPEG ?? "ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(FPS), "-i", "-",
-    "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", videoPath],
+    "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", silent],
   { stdio: ["pipe", "inherit", "inherit"] })
   const encoded = new Promise((resolve, reject) => {
     ffmpeg.on("error", reject)
@@ -217,6 +228,7 @@ try {
     await evaluate(STAGE)
     await sleep(500) // logos and fonts
     await step()
+    await takeCatches() // heard before recording started
   }
 
   await send("Page.navigate", { url: `http://localhost:${PREVIEW_PORT}/favicon.svg` })
@@ -233,6 +245,7 @@ try {
     for (let frame = 0; frame < FPS * 20; frame++) {
       await step()
       if (Number(await evaluate(`localStorage.getItem(${JSON.stringify(key)})`)) >= clip.to + 2) break
+      for (const velo of await takeCatches()) catches.push({ at: frameCount / FPS, velo })
       await capture()
     }
     console.log(`clip ${n + 1}/${clips.length}: ${game.events[clip.to].batter} ${game.events[clip.to].result}`)
@@ -244,6 +257,24 @@ try {
 
   ffmpeg.stdin.end()
   await encoded
+
+  const heard = catches.filter(({ velo }) => fs.existsSync(mittSound(velo)))
+  if (heard.length) {
+    // Each recording starts with about 0.08s of silence, cut so the pop lands on the catch
+    const filters = heard.map(({ at, velo }, i) =>
+      `[${i + 1}:a]atrim=start=0.075,asetpts=PTS-STARTPTS,aresample=48000,volume=${mittVolume(velo).toFixed(2)},adelay=${Math.round(at * 1000)}:all=1[a${i}]`)
+    const mix = `anullsrc=r=48000:cl=stereo,atrim=duration=${frameCount / FPS}[bed];[bed]${heard.map((_, i) => `[a${i}]`).join("")}amix=inputs=${heard.length + 1}:duration=first:normalize=0,alimiter=limit=0.95[out]`
+    await new Promise((resolve, reject) => spawn(process.env.FFMPEG ?? "ffmpeg", ["-y", "-loglevel", "error", "-i", silent,
+      ...heard.flatMap(({ velo }) => ["-i", mittSound(velo)]),
+      "-filter_complex", [...filters, mix].join(";"), "-map", "0:v", "-map", "[out]",
+      "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", videoPath], { stdio: "inherit" })
+      .on("error", reject)
+      .on("exit", (code) => (code ? reject(new Error(`ffmpeg exited with ${code}`)) : resolve())))
+  } else {
+    fs.copyFileSync(silent, videoPath)
+    console.log(`No catch sounds added (${catches.length} catches, sounds read from ${soundDir}).`)
+  }
+  console.log(`${heard.length} catch sounds: ${heard.map(({ at, velo }) => `${at.toFixed(1)}s/${Math.round(velo)}mph`).join(" ")}`)
 
   fs.writeFileSync(path.join(outDir, `${gameId}.json`), JSON.stringify({
     title: `JBL Highlights: ${score} (${game.date})`.slice(0, 100),
