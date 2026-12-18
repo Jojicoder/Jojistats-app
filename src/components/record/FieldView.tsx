@@ -259,6 +259,18 @@ export default function FieldView({
     // explicit throw target — most plain groundouts don't bother recording
     // one, but they're still an out that needs a throw drawn.
     if (outTargets.length === 0 && plan.kind === "ground" && hitRunPath.length === 0) outTargets.push("first")
+    // A caught fly with a runner tagging up (a sacrifice fly, or a runner moving
+    // up a base) records no out, but the outfielder still throws to the base the
+    // runner is taking: home first, then third, then second.
+    let tagUpThrow = false
+    if (outTargets.length === 0 && caught) {
+      const moved = runnerAdvances.filter((advance) => advance.from !== "home" && advance.to !== advance.from && advance.result !== "out")
+      const target = (["home", "third", "second"] as BaseName[]).find((base) => moved.some((advance) => advance.to === base))
+      if (target) {
+        outTargets.push(target)
+        tagUpThrow = true
+      }
+    }
     // Whether the batter specifically is the one retired at first — used to
     // color their run to first red/green instead of always the neutral
     // offense color.
@@ -274,6 +286,8 @@ export default function FieldView({
     // register first, then plays out the separate extra-base gamble after.
     const isHitWithExtraOut = hitRunPath.length > 0 && outTargets.length > 0
     const HIT_WITH_OUT_REACTION_MS = 900
+    // The runner leaves on the catch, so the throw goes a beat later
+    const TAG_UP_REACTION_MS = 420
     // A throw longer than an infielder's routine range is relayed through a
     // cutoff man roughly two-thirds of the way in, rather than one throw
     // flying the entire distance — same as a real outfield assist.
@@ -281,7 +295,7 @@ export default function FieldView({
       distance(from, to) > LONG_THROW_FT ? [from, pointLerp(from, to, 0.6), to] : [from, to]
     const throwSegments: { thrower: Fielder; receiver: Fielder; startMs: number; durMs: number }[] = []
     {
-      let cursor = isHitWithExtraOut ? HIT_WITH_OUT_REACTION_MS : THROW_REACTION_MS
+      let cursor = isHitWithExtraOut ? HIT_WITH_OUT_REACTION_MS : tagUpThrow ? TAG_UP_REACTION_MS : THROW_REACTION_MS
       let thrower = primary
       let legOrigin = primary.target
       for (const base of outTargets.slice(0, 2)) {
