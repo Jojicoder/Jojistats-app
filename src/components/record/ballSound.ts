@@ -169,6 +169,19 @@ export const CALLS = {
   DOUBLE: "double",
   TRIPLE: "triple",
   "HOME RUN": "homerun",
+  FOUL: "foul",
+  "GROUND OUT": "out",
+  "FLY OUT": "out",
+  "INFIELD FLY": "out",
+  "SAC BUNT": "out",
+  "FIELDER'S CHOICE": "out",
+  "DOUBLE PLAY": "doubleplay",
+  "TRIPLE PLAY": "out",
+  "REACH ON ERROR": "error",
+  "STOLEN BASE": "stolenbase",
+  "PICKOFF": "safe",
+  "PITCHING CHANGE": "pitchingchange",
+  "PLAY BALL": "playball",
 } as const
 
 export type Sfx = { kind: "glove" | "swing" | "slide" | "cheer" | "call"; level?: number; name?: string }

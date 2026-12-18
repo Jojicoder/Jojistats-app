@@ -753,7 +753,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
     const timer = setTimeout(() => {
       if (ev.type === "half_inning") {
         setAnnouncement(idx > 0 ? { label: "CHANGE", sub: halfLabel(ev.inning, ev.isTop), color: "#94a3b8" } : null)
-        if (idx > 0) sfx("call", undefined, CALLS.CHANGE)
+        sfx("call", undefined, idx > 0 ? CALLS.CHANGE : CALLS["PLAY BALL"])
         setLog(l => [...l, { kind: "inning", label: halfLabel(ev.inning, ev.isTop) }])
       } else if (ev.type === "pitch") {
         // Clear on every pitch (not just non-in-play ones) so a stale
@@ -782,18 +782,21 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
           ? { label: "STOLEN BASE", sub: `${ev.runner} → ${ev.base}`, color: "#22c55e" }
           : { label: "CAUGHT STEALING", sub: ev.runner, color: "#ef4444" }
         setAnnouncement(a)
+        sfx("call", undefined, ev.success ? CALLS["STOLEN BASE"] : CALLS["GROUND OUT"])
         setLog(l => [...l, announceLogEntry(ev)])
       } else if (ev.type === "pickoff") {
         const a = ev.out
           ? { label: "PICKOFF OUT", sub: `${ev.runner} at ${ev.base}`, color: "#f97316" }
           : { label: "PICKOFF", sub: `${ev.runner} safe`, color: "#94a3b8" }
         setAnnouncement(a)
+        sfx("call", undefined, ev.out ? CALLS["GROUND OUT"] : CALLS.PICKOFF)
         setLog(l => [...l, announceLogEntry(ev)])
       } else if (ev.type === "substitution") {
         const label = ev.subType === "pitching" ? "PITCHING CHANGE"
           : ev.subType === "batting" ? "PINCH HITTER"
           : "SUBSTITUTION"
         setAnnouncement({ label, sub: `${ev.playerIn} for ${ev.playerOut}`, color: "#818cf8" })
+        if (ev.subType === "pitching") sfx("call", undefined, CALLS["PITCHING CHANGE"])
         setLog(l => [...l, announceLogEntry(ev)])
       }
       setIdx(i => i + 1)
