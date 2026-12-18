@@ -293,7 +293,7 @@ export default function FieldView({
     // flying the entire distance — same as a real outfield assist.
     const splitLongThrow = (from: Point, to: Point): Point[] =>
       distance(from, to) > LONG_THROW_FT ? [from, pointLerp(from, to, 0.6), to] : [from, to]
-    const throwSegments: { thrower: Fielder; receiver: Fielder; startMs: number; durMs: number }[] = []
+    const throwSegments: { thrower: Fielder; receiver: Fielder; startMs: number; durMs: number; base: BaseName; endsLeg: boolean }[] = []
     {
       let cursor = isHitWithExtraOut ? HIT_WITH_OUT_REACTION_MS : tagUpThrow ? TAG_UP_REACTION_MS : THROW_REACTION_MS
       let thrower = primary
@@ -315,13 +315,18 @@ export default function FieldView({
           receiver.catchAt = thrower.throwAt + durMs
           receiver.face = -thrower.face
           receiver.target = { x: to.x + Math.sign(to.x || -thrower.face) * 19, y: to.y + 10 }
-          throwSegments.push({ thrower, receiver, startMs: cursor, durMs })
+          throwSegments.push({ thrower, receiver, startMs: cursor, durMs, base, endsLeg: i === hops.length - 2 })
           thrower = receiver
           cursor += durMs + THROW_REACTION_MS
         }
         legOrigin = legTarget
       }
     }
+    // "6-4-3": who handled the ball, in scorebook numbers, shown as the relay happens
+    const SCORE_NUMBER: Record<string, string> = { P: "1", C: "2", "1B": "3", "2B": "4", "3B": "5", SS: "6", LF: "7", CF: "8", RF: "9" }
+    const relayChain = throwSegments.length >= 2 && !tagUpThrow
+      ? [throwSegments[0].thrower, ...throwSegments.map((seg) => seg.receiver)].map((f) => SCORE_NUMBER[f.code] ?? f.code)
+      : []
     const throwSegmentsFinishMs = throwSegments.length
       ? throwSegments[throwSegments.length - 1].startMs + throwSegments[throwSegments.length - 1].durMs
       : 0
@@ -351,7 +356,7 @@ export default function FieldView({
     if (plan.kind !== "homer") at(flightMs, () => sfx("glove", grounder ? 76 : 80))
     for (const { receiver } of throwSegments) at(receiver.catchAt!, () => sfx("glove", 92))
     // The umpire names the hit as its banner comes up
-    const banner = resultLabel(result ?? "")?.main.text
+    const banner = resultLabel(result ?? "", runnerAdvances.filter((a) => a.result === "out").length)?.main.text
     if (banner && banner in CALLS) at(350, () => sfx("call", undefined, CALLS[banner as keyof typeof CALLS]))
     if (hitR.includes("home run")) at(airMs * 0.55, () => sfx("cheer", 1))
     else if (hitRunPath.length === 3 || hitRunPath.length === 4) at(hitRunMs + 200, () => sfx("slide"))
@@ -635,8 +640,8 @@ export default function FieldView({
           ctx.beginPath()
           ctx.moveTo(release.x, release.y)
           ctx.lineTo(glove.x, glove.y)
-          ctx.strokeStyle = `rgba(255,255,255,${t > 0 && t < 1 ? 0.65 : 0.25})`
-          ctx.lineWidth = 2
+          ctx.strokeStyle = t > 0 && t < 1 ? "rgba(255,255,255,0.8)" : "rgba(254,240,138,0.45)"
+          ctx.lineWidth = t > 0 && t < 1 ? 2.5 : 2
           ctx.stroke()
           if (t >= 1) continue
           const throwScreen = pointLerp(release, glove, t)
@@ -644,6 +649,62 @@ export default function FieldView({
           ctx.arc(throwScreen.x, throwScreen.y - Math.sin(t * Math.PI) * 16 * scale, 4.5 * scale, 0, Math.PI * 2)
           ctx.fillStyle = "#fef08a"
           ctx.fill()
+        }
+      }
+
+      // Each completed leg of the relay stamps an OUT on its base, and the chain of
+      // fielders (6-4-3) builds up along the top as the ball moves.
+      if (!tagUpThrow && (grounder || elapsed > flightMs)) {
+        const playElapsed = elapsed - flightMs
+        let outNo = 0
+        for (const seg of throwSegments) {
+          if (!seg.endsLeg) continue
+          outNo += 1
+          const since = playElapsed - (seg.startMs + seg.durMs)
+          if (since < 0 || since > 1500) continue
+          const at = project(basePoints[seg.base])
+          const k = Math.min(1, since / 260)
+          const fade = since < 1100 ? 1 : 1 - (since - 1100) / 400
+          ctx.save()
+          ctx.globalAlpha = fade
+          ctx.strokeStyle = OUT_COLOR
+          ctx.lineWidth = 3
+          ctx.beginPath()
+          ctx.arc(at.x, at.y, (10 + 26 * k) * scale * 1.1, 0, Math.PI * 2)
+          ctx.globalAlpha = fade * (1 - k * 0.6)
+          ctx.stroke()
+          ctx.globalAlpha = fade
+          const label = outTargets.length >= 2 ? `OUT ${outNo}` : "OUT"
+          ctx.font = `800 ${Math.round(13 * Math.max(1, scale * 1.1))}px "Barlow Condensed", sans-serif`
+          const tw = ctx.measureText(label).width + 16
+          const ty = at.y - 34 * scale * 1.1 - k * 6
+          ctx.fillStyle = OUT_COLOR
+          ctx.beginPath()
+          ctx.roundRect(at.x - tw / 2, ty - 11, tw, 22, 6)
+          ctx.fill()
+          ctx.fillStyle = "#ffffff"
+          ctx.textAlign = "center"
+          ctx.textBaseline = "middle"
+          ctx.fillText(label, at.x, ty + 1)
+          ctx.restore()
+        }
+        if (relayChain.length) {
+          const done = throwSegments.filter((seg) => playElapsed >= seg.startMs + seg.durMs).length
+          const shown = relayChain.slice(0, Math.max(1, done + 1)).join(" - ")
+          ctx.save()
+          ctx.font = `800 ${Math.round(26 * Math.max(0.9, Math.min(1.3, scale)))}px "Barlow Condensed", sans-serif`
+          ctx.textAlign = "center"
+          ctx.textBaseline = "middle"
+          const pw = ctx.measureText(relayChain.join(" - ")).width + 36
+          const py = 34
+          ctx.fillStyle = "rgba(0,0,0,0.62)"
+          ctx.beginPath()
+          ctx.roundRect(w / 2 - pw / 2, py - 20, pw, 40, 10)
+          ctx.fill()
+          ctx.fillStyle = "#fef08a"
+          ctx.textAlign = "left"
+          ctx.fillText(shown, w / 2 - pw / 2 + 18, py + 1)
+          ctx.restore()
         }
       }
 
