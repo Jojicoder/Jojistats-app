@@ -76,7 +76,9 @@ const responseCache = new Map<string, Promise<CachedResponse>>()
 function cachedFetch(url: string): Promise<CachedResponse> {
   let hit = responseCache.get(url)
   if (!hit) {
-    hit = fetch(url).then(async (response) => ({
+    // index.html starts the season.json requests while the app code is still downloading
+    const early = (window as unknown as { __jblEarly?: Record<string, Promise<Response>> }).__jblEarly?.[url]
+    hit = (early ?? fetch(url)).then(async (response) => ({
       ok: response.ok,
       status: response.status,
       contentType: response.headers.get("content-type") ?? "",
@@ -240,8 +242,10 @@ async function loadGameDetails(
 /** Finished games up to a date; only one team's when `team` is given. */
 export async function getJblVisibleGames(asOfDate = todayKey(), year?: number, team?: string): Promise<JblGameJson[]> {
   const root = await seasonRoot(year)
-  const season = await fetchJson<JblSeasonJson>(`${root}/season.json`, "JBL season")
-  const gameFiles = await fetchJson<string[]>(`${root}/games/index.json`, "JBL game index")
+  const [season, gameFiles] = await Promise.all([
+    fetchJson<JblSeasonJson>(`${root}/season.json`, "JBL season"),
+    fetchJson<string[]>(`${root}/games/index.json`, "JBL game index"),
+  ])
 
   return loadGameDetails(
     season.schedule.filter((game) =>
@@ -415,8 +419,10 @@ export async function getJblPlayoffs(year?: number): Promise<unknown | null> {
 
 export async function getJblData(asOfDate = todayKey(), year?: number): Promise<JblData> {
   const root = await seasonRoot(year)
-  const season = await fetchJson<JblSeasonJson>(`${root}/season.json`, "JBL season")
-  const gameFiles = await fetchJson<string[]>(`${root}/games/index.json`, "JBL game index")
+  const [season, gameFiles] = await Promise.all([
+    fetchJson<JblSeasonJson>(`${root}/season.json`, "JBL season"),
+    fetchJson<string[]>(`${root}/games/index.json`, "JBL game index"),
+  ])
   const visibleSchedule = season.schedule
     .filter((game) => game.date <= asOfDate)
     .filter((game) => Boolean(game.finalScore))

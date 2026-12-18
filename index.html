@@ -15,6 +15,22 @@
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="description" content="Record games, manage your team, and explore baseball stats with JojiStats." />
+    <script>
+      // On JBL pages start the season files now, in parallel with the app code.
+      // src/api/jbl.ts picks these requests up instead of asking again.
+      if (location.pathname.indexOf("/jbl") === 0) {
+        var early = (window.__jblEarly = {})
+        var get = function (u) {
+          return (early[u] = fetch(u))
+        }
+        get("/jbl/seasons/2026/season.json")
+        get("/jbl/seasons/2027/season.json").then(function (r) {
+          // 2027 is the newest; until it exists the host answers with the HTML page
+          var y = r.ok && (r.headers.get("content-type") || "").indexOf("json") >= 0 ? "2027" : "2026"
+          get("/jbl/seasons/" + y + "/games/index.json")
+        })
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
