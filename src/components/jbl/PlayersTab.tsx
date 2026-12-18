@@ -228,13 +228,13 @@ function RosterSidebar({
 
   return (
     <div className="rounded-2xl bg-white p-4 shadow-sm">
-      <h2 className="text-sm font-bold text-gray-900">Team Roster</h2>
-      <p className="mt-0.5 text-xs text-gray-400">{entries.length} players</p>
+      <h2 className="text-base font-bold text-gray-900">Team Roster</h2>
+      <p className="mt-0.5 text-sm text-gray-500">{entries.length} players</p>
       <p className="mt-3 text-xs font-bold uppercase tracking-widest text-gray-400">Sort by</p>
       <select
         value={rosterSort}
         onChange={(e) => onSortChange(e.target.value as RosterSort)}
-        className="mt-1 mb-3 w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-700 shadow-sm"
+        className="mt-1 mb-3 w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-base text-gray-700 shadow-sm"
       >
         <option value="az">Name (A–Z)</option>
         <option value="pos">Position</option>
@@ -252,16 +252,16 @@ function RosterSidebar({
                 isSelected ? "bg-green-900" : "bg-[#f7f8f3] hover:bg-[#eef0e9]"
               }`}
             >
-              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-base font-bold ${
                 isSelected ? "bg-green-700 text-white" : "border-2 border-green-700 bg-white text-green-800"
               }`}>
                 {entry.data.jerseyNumber ?? "—"}
               </span>
               <span className="min-w-0">
-                <span className={`block truncate text-sm font-bold ${isSelected ? "text-white" : "text-gray-900"}`}>
+                <span className={`block truncate text-base font-bold ${isSelected ? "text-white" : "text-gray-900"}`}>
                   {entry.name}
                 </span>
-                <span className={`text-xs ${isSelected ? "text-green-300" : "text-gray-400"}`}>
+                <span className={`text-sm ${isSelected ? "text-green-300" : "text-gray-500"}`}>
                   {entry.role}
                 </span>
               </span>
@@ -458,7 +458,7 @@ function TeamRosterExplorer({
 
   return (
     <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-      <div className="w-full space-y-3 lg:w-72 lg:shrink-0">
+      <div className="w-full space-y-3 lg:w-80 lg:shrink-0">
         {selected && (
           <button
             type="button"

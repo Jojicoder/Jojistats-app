@@ -87,7 +87,7 @@ export default function Sidebar({
                     : "bg-[#f7f8f3] text-gray-800 hover:bg-[#eef0e9]"
                 }`}
               >
-                <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
                   isActive
                     ? "bg-white/20 text-white"
                     : "border border-green-200 bg-green-50 text-green-900"
@@ -96,10 +96,10 @@ export default function Sidebar({
                 </div>
 
                 <div className="min-w-0 flex-1 overflow-hidden">
-                  <p className="truncate text-sm font-semibold">
+                  <p className="truncate text-base font-semibold">
                     {player.name}
                   </p>
-                  <p className={`mt-0.5 truncate text-xs ${isActive ? "text-green-200" : "text-gray-400"}`}>
+                  <p className={`mt-0.5 truncate text-sm ${isActive ? "text-green-200" : "text-gray-500"}`}>
                     {formatPlayerPositions(player)}
                   </p>
                 </div>

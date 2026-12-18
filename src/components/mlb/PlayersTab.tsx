@@ -233,7 +233,7 @@ export default function PlayersTab({
         </p>
       )}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-        <div className="w-full space-y-3 lg:w-64 lg:shrink-0">
+        <div className="w-full space-y-3 lg:w-80 lg:shrink-0">
           {selectedPlayer && (
             <button
               type="button"

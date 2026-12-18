@@ -32,7 +32,7 @@ export default function SiteFooter() {
       // Team pages set --mlb-primary, so the footer follows the tab bar's color.
       style={{ backgroundColor: "color-mix(in srgb, var(--mlb-primary) 85%, black)" }}
     >
-      <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-10">
+      <div className="mx-auto max-w-[1920px] px-5 py-8 sm:px-8 sm:py-10">
         <div className="grid gap-8 md:grid-cols-[1.4fr_1fr_1fr]">
 
           {/* Brand */}
@@ -125,7 +125,7 @@ export default function SiteFooter() {
 
       {/* Bottom bar */}
       <div className="border-t border-white/20">
-        <div className="mx-auto flex max-w-7xl flex-col gap-1.5 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+        <div className="mx-auto flex max-w-[1920px] flex-col gap-1.5 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <p className="text-xs text-[#fff4db]/65">
             © {new Date().getFullYear()} JojiStats. All rights reserved.{" "}
             <Link to="/privacy" className="underline underline-offset-2 transition hover:text-white">
