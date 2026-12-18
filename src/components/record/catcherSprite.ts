@@ -66,7 +66,8 @@ export function drawCatcher(
   const dx = wrist.x - shoulder.x
   const dy = wrist.y - shoulder.y
   const span = Math.hypot(dx, dy) || 1
-  const bone = 17 * s
+  // Longer bones for a longer reach keep the elbow from folding up
+  const bone = Math.max(17 * s, span * 0.56)
   const bend = Math.sqrt(Math.max(0, bone * bone - (span * span) / 4))
   // Perpendicular to the reach, on the side away from the body
   const out = dy > 0 ? -1 : 1
@@ -87,10 +88,18 @@ export function drawCatcher(
   }
   const skin = "#f5c5a3"
   if (armAlpha > 0) {
+    // A long sleeve the whole way, one even width; only the wrist shows
     ctx.save()
     ctx.globalAlpha *= armAlpha
-    limb(elbow, wrist, 5 * s, skin)
-    limb(shoulder, elbow, 7 * s, color) // sleeve
+    for (const [style, w] of [["#0f172a", 8.4 * s], [color, 6.8 * s]] as const) {
+      ctx.strokeStyle = style
+      ctx.lineWidth = w
+      ctx.beginPath()
+      ctx.moveTo(shoulder.x, shoulder.y)
+      ctx.lineTo(elbow.x, elbow.y)
+      ctx.lineTo(wrist.x, wrist.y)
+      ctx.stroke()
+    }
     ctx.restore()
   }
   if (armAlpha < 1) {

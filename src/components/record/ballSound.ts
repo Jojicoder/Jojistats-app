@@ -61,15 +61,21 @@ export function playMitt(context: BaseAudioContext, velo: number) {
 export function playHit(context: BaseAudioContext, ev = 80, foul = false) {
   const hard = Math.max(0, Math.min(1, (ev - 60) / 45))
   const out = context.createGain()
-  out.gain.value = (0.4 + 0.5 * hard) * (foul ? 0.6 : 1)
-  out.connect(context.destination)
+  out.gain.value = (1.1 + 1.2 * hard) * (foul ? 0.6 : 1)
+  // Squeezed a little, so the hit lands with weight rather than just a click
+  const squeeze = context.createDynamicsCompressor()
+  squeeze.threshold.value = -18
+  squeeze.ratio.value = 4
+  out.connect(squeeze).connect(context.destination)
   const noise = noiseBuffer(context)
-  burst(context, out, noise, "highpass", 3200 + 1800 * hard, 0.7, 0.3 + 0.6 * hard, 0.012) // crack
-  burst(context, out, noise, "bandpass", 1500 + 1300 * hard, 1.1, 1.4, (foul ? 0.025 : 0.04) + 0.03 * hard) // body
-  burst(context, out, noise, "lowpass", 380, 0.7, 0.9 - 0.4 * hard, 0.09) // thud, more on a soft contact
+  burst(context, out, noise, "highpass", 3000 + 1500 * hard, 0.7, 0.2 + 0.3 * hard, 0.012) // the edge of the crack
+  burst(context, out, noise, "bandpass", 1100 + 900 * hard, 0.9, 1.3, (foul ? 0.04 : 0.06) + 0.03 * hard) // crack
+  burst(context, out, noise, "bandpass", 520, 0.8, 1.5, (foul ? 0.08 : 0.14) + 0.06 * hard) // the body of the bat
+  burst(context, out, noise, "lowpass", 260, 0.7, 1.1 - 0.3 * hard, 0.16) // thud
+  tone(context, out, 150 + 40 * hard, 55, 0.9, 0.17) // the weight behind it
   if (!foul) {
-    tone(context, out, 980 + 300 * hard, 820, 0.22 * hard, 0.12 + 0.1 * hard) // the wood rings
-    tone(context, out, 2300 + 600 * hard, 2100, 0.1 * hard, 0.08)
+    tone(context, out, 720 + 200 * hard, 620, 0.2 * hard, 0.22 + 0.12 * hard) // the wood rings
+    tone(context, out, 1650 + 400 * hard, 1500, 0.1 * hard, 0.12)
   }
 }
 
