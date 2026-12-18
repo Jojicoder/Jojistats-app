@@ -372,7 +372,7 @@ export default function StrikeZoneView({
         now - anim.startTime < anim.windup + anim.duration + anim.windup * 2 ||
         now - impactStart < 420 ||
         Boolean(pickoffAnim && now - pickoffAnim.startTime < 1300)
-      const minInterval = isAnimating ? 34 : 1000
+      const minInterval = isAnimating ? 15 : 1000
       if (now - lastRender < minInterval) return
       lastRender = now
 
@@ -585,7 +585,7 @@ export default function StrikeZoneView({
 
       // The batter strides as the pitcher winds up. A swing is timed so the
       // bat is through the zone as the ball arrives; then they reset.
-      const swingMs = anim.windup * 0.9
+      const swingMs = anim.windup * 0.5
       const sinceArrival = elapsed - anim.windup - anim.duration
       let swingT = 0
       if (anim.startTime > 0) {
