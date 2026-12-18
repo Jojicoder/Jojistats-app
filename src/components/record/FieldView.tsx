@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react"
 import type { SwingInfo } from "./StrikeZoneView"
 import { FIELDER_SPOTS, fenceDistance, isGrounder, planPlay, type Point } from "./fieldPlay"
 import { drawRunner, runProgress } from "./runnerSprite"
-import { sfx } from "./ballSound"
+import { CALLS, sfx } from "./ballSound"
 
 export type BallTraj = [number, number, number][]  // [x, y, z] engine feet
 
@@ -336,6 +336,9 @@ export default function FieldView({
     const at = (ms: number, play: () => void) => void sounds.push(window.setTimeout(play, Math.max(0, ms)))
     if (plan.kind !== "homer") at(flightMs, () => sfx("glove", grounder ? 76 : 80))
     for (const { receiver } of throwSegments) at(receiver.catchAt!, () => sfx("glove", 92))
+    // The umpire names the hit as its banner comes up
+    const banner = resultLabel(result ?? "")?.main.text
+    if (banner && banner in CALLS) at(350, () => sfx("call", undefined, CALLS[banner as keyof typeof CALLS]))
     if (hitR.includes("home run")) at(airMs * 0.55, () => sfx("cheer", 1))
     else if (hitRunPath.length === 3 || hitRunPath.length === 4) at(hitRunMs + 200, () => sfx("slide"))
     for (const runner of extraRunners) {

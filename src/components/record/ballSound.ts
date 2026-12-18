@@ -164,6 +164,11 @@ export const CALLS = {
   STRIKEOUT: "batterout",
   "FOUR BALL": "fourball",
   CHANGE: "change",
+  SINGLE: "single",
+  "BUNT SINGLE": "single",
+  DOUBLE: "double",
+  TRIPLE: "triple",
+  "HOME RUN": "homerun",
 } as const
 
 export type Sfx = { kind: "glove" | "swing" | "slide" | "cheer" | "call"; level?: number; name?: string }
@@ -203,11 +208,11 @@ if ((window as { __videoCapture?: boolean }).__videoCapture) {
 }
 
 /**
- * Plays the mitt on every catch and the bat on every contact while sound is on. Sound starts off: browsers
- * only allow audio after the viewer has touched the page.
+ * Plays the mitt on every catch and the bat on every contact while sound is on. Sound starts on, but browsers
+ * only allow audio after the viewer has touched the page, so it begins at the first touch.
  */
 export function useBallSound() {
-  const [on, setOn] = useState(() => localStorage.getItem(STORAGE_KEY) === "on")
+  const [on, setOn] = useState(() => localStorage.getItem(STORAGE_KEY) !== "off")
 
   useEffect(() => {
     if (!on) return
@@ -217,7 +222,7 @@ export function useBallSound() {
       if (!context) {
         const created = new AudioContext()
         context = created
-        for (const name of Object.values(CALLS)) {
+        for (const name of new Set(Object.values(CALLS))) {
           fetch(`/sounds/calls/${name}.mp3`)
             .then((response) => response.arrayBuffer())
             .then((data) => created.decodeAudioData(data))
@@ -247,7 +252,7 @@ export function useBallSound() {
         const source = context.createBufferSource()
         source.buffer = buffer
         const gain = context.createGain()
-        gain.gain.value = 0.9
+        gain.gain.value = 0.45
         source.connect(gain).connect(context.destination)
         source.start(context.currentTime + 0.12)
       } else playSfx(context, sound)
