@@ -112,47 +112,11 @@ const DIVE: Body = {
   elbow: [[-0.5, -3.2, 2.4], [-0.5, 3.2, 2.4]], hand: [[5.5, -3, 1.4], [5.5, 3, 1.4]],
 }
 
-export function drawRunner(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  scale: number,
-  heading: { x: number; y: number },
-  /** Feet covered so far; drives the stride. */
-  covered: number,
-  pose: RunnerPose,
-  color: string,
-  accent: string,
-  /** Safe or out, once the call is made. */
-  call?: string,
-  /** Signed time since arrival, used only for a feet-first slide. */
-  afterArrivalMs = 0,
-  motion: { jog?: boolean; ready?: boolean; slideT?: number } = {},
+/** Draws a posed body at the origin, turned to face `(ux, uy)` on the screen. */
+function paintBody(
+  ctx: CanvasRenderingContext2D, body: Body, reach: number, ux: number, uy: number, color: string, accent: string,
 ) {
-  const length = Math.hypot(heading.x, heading.y) || 1
-  const ux = heading.x / length
-  const uy = heading.y / length
   const skin = "#f5c5a3"
-  const phase = covered * (motion.jog ? 0.31 : 0.42)
-
-  ctx.save()
-  ctx.translate(x, y)
-  ctx.scale(scale, scale)
-  ctx.lineCap = "round"
-  ctx.lineJoin = "round"
-
-  ctx.fillStyle = "rgba(0,0,0,0.3)"
-  ctx.beginPath()
-  ctx.ellipse(0, 0, 9, 3.5, 0, 0, Math.PI * 2)
-  ctx.fill()
-  if (call) {
-    ctx.strokeStyle = call
-    ctx.lineWidth = 2.5
-    ctx.beginPath()
-    ctx.ellipse(0, 0, 13, 6, 0, 0, Math.PI * 2)
-    ctx.stroke()
-  }
-
   const limb = (ax: number, ay: number, bx: number, by: number, cx: number, cy: number, stroke: string, width: number) => {
     // A dark edge keeps the figure readable against the grass
     for (const [style, w] of [["#0f172a", width + 1.8], [stroke, width]] as const) {
@@ -164,25 +128,6 @@ export function drawRunner(
       ctx.lineTo(cx, cy)
       ctx.stroke()
     }
-  }
-
-  // Which body is on screen: running or standing, folding into a slide or a dive, then back up
-  const entry = Math.max(0, Math.min(1, (motion.slideT ?? 1) * 2))
-  const mode = motion.ready ? "ready" : motion.jog ? "jog" : "run"
-  const moving = pose === "run" || (pose === "slide" && entry === 0)
-  const upright = uprightBody(phase, moving ? mode : motion.ready ? "ready" : "stand", covered)
-  let body = upright
-  let reach = 0
-  if (pose === "dive" && afterArrivalMs < 500) {
-    const rise = ease((afterArrivalMs - 200) / 300)
-    body = mixBody(mixBody(uprightBody(phase, mode, covered), DIVE, entry), uprightBody(phase, "stand", covered), rise)
-    reach = -7 * entry * (1 - rise)
-  } else if (pose === "slide" && afterArrivalMs < 720 && entry > 0) {
-    const tuck = ease((afterArrivalMs - 90) / 300)
-    const rise = ease((afterArrivalMs - 300) / 420)
-    const low = mixBody(SLIDE_OUT, SLIDE_SIT, tuck)
-    body = mixBody(mixBody(uprightBody(phase, mode, covered), low, entry), uprightBody(phase, "stand", covered), rise)
-    reach = -6.5 * entry * (1 - rise)
   }
 
   // Project the body frame onto the screen along the heading (the ground is foreshortened)
@@ -250,14 +195,24 @@ export function drawRunner(
   // Head: face and brim when coming toward the camera, only the back of the helmet going away
   const [hx, hy] = at(body.head)
   const facing = uy > -0.3
-  ctx.fillStyle = facing ? skin : "#3b2a20"
+  ctx.fillStyle = skin
   ctx.beginPath()
   ctx.arc(hx, hy, 4.1, 0, Math.PI * 2)
   ctx.fill()
   ctx.fillStyle = color
   ctx.beginPath()
-  ctx.arc(hx, hy - (facing ? 0.5 : 0.1), 4.6, Math.PI, Math.PI * 2)
+  if (facing) ctx.arc(hx, hy - 0.5, 4.6, Math.PI, Math.PI * 2)
+  else ctx.arc(hx, hy - 0.2, 4.6, Math.PI * 0.86, Math.PI * 2.14)
   ctx.fill()
+  if (!facing) {
+    // The rim of the helmet, so the back of the head reads as a helmet and not a coloured ball
+    ctx.strokeStyle = "rgba(15,23,42,0.55)"
+    ctx.lineWidth = 0.9
+    ctx.beginPath()
+    ctx.arc(hx, hy - 0.2, 4.6, Math.PI * 0.86, Math.PI * 2.14)
+    ctx.closePath()
+    ctx.stroke()
+  }
   if (facing) {
     ctx.fillStyle = color
     ctx.strokeStyle = "#0f172a"
@@ -269,6 +224,68 @@ export function drawRunner(
     ctx.fill()
     ctx.stroke()
   }
+}
+
+export function drawRunner(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  scale: number,
+  heading: { x: number; y: number },
+  /** Feet covered so far; drives the stride. */
+  covered: number,
+  pose: RunnerPose,
+  color: string,
+  accent: string,
+  /** Safe or out, once the call is made. */
+  call?: string,
+  /** Signed time since arrival, used only for a feet-first slide. */
+  afterArrivalMs = 0,
+  motion: { jog?: boolean; ready?: boolean; slideT?: number } = {},
+) {
+  const length = Math.hypot(heading.x, heading.y) || 1
+  const ux = heading.x / length
+  const uy = heading.y / length
+  const phase = covered * (motion.jog ? 0.31 : 0.42)
+
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(scale, scale)
+  ctx.lineCap = "round"
+  ctx.lineJoin = "round"
+
+  ctx.fillStyle = "rgba(0,0,0,0.3)"
+  ctx.beginPath()
+  ctx.ellipse(0, 0, 9, 3.5, 0, 0, Math.PI * 2)
+  ctx.fill()
+  if (call) {
+    ctx.strokeStyle = call
+    ctx.lineWidth = 2.5
+    ctx.beginPath()
+    ctx.ellipse(0, 0, 13, 6, 0, 0, Math.PI * 2)
+    ctx.stroke()
+  }
+
+  // Which body is on screen: running or standing, folding into a slide or a dive, then back up
+  const entry = Math.max(0, Math.min(1, (motion.slideT ?? 1) * 2))
+  const mode = motion.ready ? "ready" : motion.jog ? "jog" : "run"
+  const moving = pose === "run" || (pose === "slide" && entry === 0)
+  const upright = uprightBody(phase, moving ? mode : motion.ready ? "ready" : "stand", covered)
+  let body = upright
+  let reach = 0
+  if (pose === "dive" && afterArrivalMs < 500) {
+    const rise = ease((afterArrivalMs - 200) / 300)
+    body = mixBody(mixBody(uprightBody(phase, mode, covered), DIVE, entry), uprightBody(phase, "stand", covered), rise)
+    reach = -7 * entry * (1 - rise)
+  } else if (pose === "slide" && afterArrivalMs < 720 && entry > 0) {
+    const tuck = ease((afterArrivalMs - 90) / 300)
+    const rise = ease((afterArrivalMs - 300) / 420)
+    const low = mixBody(SLIDE_OUT, SLIDE_SIT, tuck)
+    body = mixBody(mixBody(uprightBody(phase, mode, covered), low, entry), uprightBody(phase, "stand", covered), rise)
+    reach = -6.5 * entry * (1 - rise)
+  }
+
+  paintBody(ctx, body, reach, ux, uy, color, accent)
   ctx.restore()
 }
 
@@ -291,13 +308,8 @@ export function drawLeadOff(
   if (run >= 1.55) return
   const push = smooth(run / 0.34)
   const distance = 47 * run * run / (run + 0.38)
-  const stride = Math.sin(distance * 0.33)
-  const cycle = Math.cos(distance * 0.33)
   const step = Math.sin(Math.PI * (lead + extra))
   const offset = 8 + 10 * lead + 9 * extra + distance
-  const hips = -9 + 2 * extra - push * (1 + 2 * Math.abs(stride))
-  const shoulder = -1 - extra - push * 4
-  const lift = hips - 8 + extra
   ctx.save()
   ctx.translate(x - offset * scale, y + (1 + offset * 0.23) * scale)
   ctx.scale(0.55 * scale, 0.55 * scale)
@@ -308,42 +320,13 @@ export function drawLeadOff(
   ctx.beginPath()
   ctx.ellipse(0, 0, 10, 3, 0, 0, Math.PI * 2)
   ctx.fill()
-  const limb = (ax: number, ay: number, bx: number, by: number, cx: number, cy: number, width: number, fill: string) => {
-    ctx.beginPath()
-    ctx.moveTo(ax, ay)
-    ctx.lineTo(bx, by)
-    ctx.lineTo(cx, cy)
-    ctx.lineWidth = width
-    ctx.strokeStyle = fill
-    ctx.stroke()
+  // Set to go toward third: shuffling with the lead foot reaching, then the same sprint as any runner
+  const set = uprightBody(0, "ready", 0)
+  const shuffle: Body = {
+    ...set,
+    foot: [[set.foot[0][0] + 3 * step, set.foot[0][1], set.foot[0][2] + 2 * step], [set.foot[1][0] - 1.5 * step, set.foot[1][1], set.foot[1][2]]],
   }
-  const skin = "#f5c5a3"
-  for (let side = -1; side <= 1; side += 2) {
-    const foot = side * ((6 + 3 * Math.abs(step)) * (1 - push) + 9 * stride * push)
-    const up = 4 * Math.max(0, -side * step) + 6 * push * Math.max(0, side * cycle)
-    limb(side * 2, hips, foot * 0.65 - 3 * push, (hips - up) / 2, foot, -up, 3.6, side < 0 ? "#cbd5e1" : "#f1f5f9")
-    limb(foot, -up, foot - 1, -up, foot - 2, -up, 2.6, "#0f172a")
-  }
-  const armAt = (side: number) => {
-    const pump = -side * stride * push
-    const elbow = shoulder + side * 7 * (1 - push) + 7 * pump
-    const wrist = elbow + side * (1 - push) - 4 * push
-    limb(shoulder + side * 3, lift + 1, elbow, lift + 6,
-      wrist, lift + 10 - push * 6 + pump * 3, 2.7, skin)
-  }
-  armAt(-1)
-  limb(0, hips, shoulder / 2, hips - 4, shoulder, lift, 9, color)
-  ctx.fillStyle = "#e2e8f0"
-  ctx.fillRect(-3.5, hips, 7, 1.5)
-  armAt(1)
-  ctx.fillStyle = skin
-  ctx.beginPath()
-  ctx.arc(shoulder - push, lift - 5, 4.4, 0, 2 * Math.PI)
-  ctx.fill()
-  ctx.fillStyle = color
-  ctx.beginPath()
-  ctx.arc(shoulder - push, lift - 6, 5, Math.PI, 2 * Math.PI)
-  ctx.fill()
-  ctx.fillRect(shoulder - 6 - 2 * push, lift - 6, 9, 1.7)
+  const body = mixBody(shuffle, uprightBody(distance * 0.33, "run", distance), push)
+  paintBody(ctx, body, 0, -0.97, 0.24, color, "#e2e8f0")
   ctx.restore()
 }
