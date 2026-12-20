@@ -1,13 +1,115 @@
 // A base runner on the field view: a small figure that leans and pumps its legs
 // the way it is heading, and slides into a base.
 
-export type RunnerPose = "stand" | "run" | "slide"
+export type RunnerPose = "stand" | "run" | "slide" | "dive"
 
 /** Distance covered (0–1) for time `t`: a quick start, then full speed into the base. */
 export function runProgress(t: number) {
   const start = 0.22
   const c = Math.max(0, Math.min(1, t))
   return c < start ? (c * c) / (2 * start * (1 - start / 2)) : (c - start / 2) / (1 - start / 2)
+}
+
+// The body is jointed in three dimensions: a forward, b to the runner's right, h up.
+// It is posed in its own frame and projected onto the heading, so a runner coming
+// straight at the camera keeps two legs and two shoulders instead of one stick.
+type V = [number, number, number]
+type Body = {
+  hip: V; neck: V; head: V
+  knee: [V, V]; foot: [V, V]; elbow: [V, V]; hand: [V, V]
+  /** Shoulder line turned against the hips, radians */
+  twist: number
+}
+
+const HIP_HALF = 2.4
+const SHOULDER_HALF = 3.4
+const THIGH = 6
+const SHIN = 6.3
+const UPPER_ARM = 4.2
+const FOREARM = 4.2
+const TORSO = 9.5
+
+const mixV = (a: V, b: V, t: number): V => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+const mixPair = (a: [V, V], b: [V, V], t: number): [V, V] => [mixV(a[0], b[0], t), mixV(a[1], b[1], t)]
+function mixBody(a: Body, b: Body, t: number): Body {
+  if (t <= 0) return a
+  if (t >= 1) return b
+  return {
+    hip: mixV(a.hip, b.hip, t), neck: mixV(a.neck, b.neck, t), head: mixV(a.head, b.head, t),
+    knee: mixPair(a.knee, b.knee, t), foot: mixPair(a.foot, b.foot, t),
+    elbow: mixPair(a.elbow, b.elbow, t), hand: mixPair(a.hand, b.hand, t),
+    twist: a.twist + (b.twist - a.twist) * t,
+  }
+}
+const ease = (v: number) => {
+  const t = Math.max(0, Math.min(1, v))
+  return t * t * (3 - 2 * t)
+}
+const across = (center: V, half: number, turn: number, side: number): V =>
+  [center[0] + side * half * Math.sin(turn), center[1] + side * half * Math.cos(turn), center[2]]
+
+/** Standing, jogging, sprinting or set to go, from the stride phase. */
+function uprightBody(phase: number, mode: "run" | "jog" | "stand" | "ready", covered: number): Body {
+  const running = mode === "run" || mode === "jog"
+  const swing = mode === "run" ? 0.8 : 0.5
+  const tilt = mode === "run" ? 0.26 + 0.14 * Math.max(0, 1 - covered / 18)
+    : mode === "jog" ? 0.12 : mode === "ready" ? 0.38 : 0.04
+  const twist = running ? 0.34 * Math.sin(phase) * (mode === "run" ? 1 : 0.6) : 0
+  const stance = mode === "ready" ? 3.4 : running ? 2.5 : 2.6
+  const knee: V[] = [], foot: V[] = []
+  for (const k of [0, 1]) {
+    const side = k ? 1 : -1
+    const th = phase + (k ? Math.PI : 0)
+    const thigh = running ? swing * Math.sin(th + 0.6) + 0.1 : mode === "ready" ? 0.5 : 0.04 * side
+    const flex = running ? 0.3 + 1.3 * Math.max(0, Math.cos(th - 0.4)) : mode === "ready" ? 1.0 : 0.08
+    const shin = thigh - flex
+    const kb = side * (HIP_HALF + (stance - HIP_HALF) * 0.5)
+    const kx = THIGH * Math.sin(thigh), kh = -THIGH * Math.cos(thigh)
+    knee.push([kx, kb, kh])
+    foot.push([kx + SHIN * Math.sin(shin), side * stance, kh - SHIN * Math.cos(shin)])
+  }
+  // The planted foot sets the hip height, so the stride has no skating and no float
+  const drop = -Math.min(foot[0][2], foot[1][2])
+  const up = (v: V): V => [v[0], v[1], v[2] + drop]
+  const hip: V = [0, 0, drop]
+  const neck: V = [hip[0] + TORSO * Math.sin(tilt), 0, hip[2] + TORSO * Math.cos(tilt)]
+  const head: V = [neck[0] + 5.2 * Math.sin(tilt * 0.5) + 0.4, 0, neck[2] + 5.2 * Math.cos(tilt * 0.5)]
+  const elbow: V[] = [], hand: V[] = []
+  for (const k of [0, 1]) {
+    const side = k ? 1 : -1
+    const shoulder = across(neck, SHOULDER_HALF, twist, side)
+    const opposite = phase + (k ? 0 : Math.PI)
+    const swingA = mode === "run" ? 0.95 : mode === "jog" ? 0.55 : 0
+    const upper = running ? swingA * Math.sin(opposite) + tilt * 0.5 : mode === "ready" ? 0.45 : 0.03
+    const bend = mode === "run" ? 1.55 : mode === "jog" ? 1.3 : mode === "ready" ? 0.9 : 0.25
+    const e: V = [shoulder[0] + UPPER_ARM * Math.sin(upper), shoulder[1] + side * 0.9, shoulder[2] - UPPER_ARM * Math.cos(upper)]
+    elbow.push(e)
+    hand.push([e[0] + FOREARM * Math.sin(upper + bend), e[1] - side * 0.5, e[2] - FOREARM * Math.cos(upper + bend)])
+  }
+  return {
+    hip, neck, head, twist,
+    knee: [up(knee[0]), up(knee[1])], foot: [up(foot[0]), up(foot[1])],
+    elbow: [elbow[0], elbow[1]], hand: [hand[0], hand[1]],
+  }
+}
+
+// Feet-first slide: leaning back on the hands, lead leg out low, the other folded over it
+const SLIDE_OUT: Body = {
+  hip: [-4, 0, 2.4], neck: [-10.5, 0, 8.2], head: [-13.5, 0, 11.8], twist: 0,
+  knee: [[-0.5, -2.2, 5.8], [1.5, 1.2, 3.4]], foot: [[3.5, 0.8, 3.2], [7, 1.2, 1.6]],
+  elbow: [[-8.5, -4.8, 3], [-8.5, 4.8, 3]], hand: [[-11.5, -5.5, 0.8], [-11.5, 5.5, 0.8]],
+}
+// Sitting up on the bag with the hands on the knees
+const SLIDE_SIT: Body = {
+  hip: [-3, 0, 2.2], neck: [-3.8, 0, 11.4], head: [-4, 0, 16.4], twist: 0,
+  knee: [[-0.5, -2, 4.5], [0.5, 1.4, 6.2]], foot: [[2.8, -0.2, 1], [3.8, 1.2, 0.8]],
+  elbow: [[-1, -4, 5.5], [-1, 4, 5.5]], hand: [[1.8, -2.2, 6.8], [1.8, 2.2, 6.8]],
+}
+// Head-first dive: flat out, arms reaching, legs trailing
+const DIVE: Body = {
+  hip: [-13, 0, 2.6], neck: [-4, 0, 3.6], head: [0.2, 0, 4.6], twist: 0,
+  knee: [[-18, -1.6, 2.6], [-18.3, 1.6, 2.4]], foot: [[-23.5, -1.8, 1.8], [-23.8, 1.8, 1.5]],
+  elbow: [[-0.5, -3.2, 2.4], [-0.5, 3.2, 2.4]], hand: [[5.5, -3, 1.4], [5.5, 3, 1.4]],
 }
 
 export function drawRunner(
@@ -25,12 +127,13 @@ export function drawRunner(
   call?: string,
   /** Signed time since arrival, used only for a feet-first slide. */
   afterArrivalMs = 0,
+  motion: { jog?: boolean; ready?: boolean; slideT?: number } = {},
 ) {
   const length = Math.hypot(heading.x, heading.y) || 1
   const ux = heading.x / length
   const uy = heading.y / length
   const skin = "#f5c5a3"
-  const phase = covered * 0.42
+  const phase = covered * (motion.jog ? 0.31 : 0.42)
 
   ctx.save()
   ctx.translate(x, y)
@@ -62,98 +165,116 @@ export function drawRunner(
       ctx.stroke()
     }
   }
-  // Jersey sleeve to the elbow, bare forearm to the hand
-  const armLimb = (sx: number, sy: number, ex: number, ey: number, hx: number, hy: number) => {
-    limb(ex, ey, (ex + hx) / 2, (ey + hy) / 2, hx, hy, skin, 2.2)
-    limb(sx, sy, (sx + ex) / 2, (sy + ey) / 2, ex, ey, color, 3)
-  }
-  const head = (hx: number, hy: number) => {
-    ctx.fillStyle = skin
-    ctx.beginPath()
-    ctx.arc(hx, hy, 4.2, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.fillStyle = color
-    ctx.beginPath()
-    ctx.arc(hx + ux, hy - 1.2, 4.5, Math.PI, Math.PI * 2)
-    ctx.fill()
-  }
 
-  if (pose === "slide" && afterArrivalMs < 720) {
-    // Pause on the bag, tuck the trailing leg, then push up over the feet.
-    const side = Math.sign(ux) || 1
-    const ease = (v: number) => {
-      const t = Math.max(0, Math.min(1, v))
-      return t * t * (3 - 2 * t)
-    }
+  // Which body is on screen: running or standing, folding into a slide or a dive, then back up
+  const entry = Math.max(0, Math.min(1, (motion.slideT ?? 1) * 2))
+  const mode = motion.ready ? "ready" : motion.jog ? "jog" : "run"
+  const moving = pose === "run" || (pose === "slide" && entry === 0)
+  const upright = uprightBody(phase, moving ? mode : motion.ready ? "ready" : "stand", covered)
+  let body = upright
+  let reach = 0
+  if (pose === "dive" && afterArrivalMs < 500) {
+    const rise = ease((afterArrivalMs - 200) / 300)
+    body = mixBody(mixBody(uprightBody(phase, mode, covered), DIVE, entry), uprightBody(phase, "stand", covered), rise)
+    reach = -7 * entry * (1 - rise)
+  } else if (pose === "slide" && afterArrivalMs < 720 && entry > 0) {
     const tuck = ease((afterArrivalMs - 90) / 300)
     const rise = ease((afterArrivalMs - 300) / 420)
-    const hip = -5 - 5 * rise
-    const shoulder = -8 + 10 * tuck + (Math.abs(ux) - 2) * rise
-    const top = -11 - 3 * tuck - (5 - uy * 0.4) * rise
-    const foot = 13 - 8.5 * tuck
-    const armY = top + 1 + rise
-    ctx.scale(side, 1)
-    // Unfold the far arm from behind the torso as the runner sits up.
-    if (tuck > 0) {
-      armLimb(shoulder - 2 * side * tuck, armY,
-        shoulder - 5 * side * tuck, top + 6 * tuck,
-        shoulder - 4 * side * tuck, top + 10 * tuck)
-    }
-    limb(-1 + 2.5 * rise, hip, 6 + tuck - 3 * rise, -2 - 6 * tuck + 3 * rise,
-      foot, -1 + tuck, "#f1f5f9", 3.4)
-    limb(-1 - 0.5 * rise, hip, 4 - 8 * tuck, -8 + 3 * rise,
-      7 - 11.5 * tuck, -2 + 2 * tuck, "#cbd5e1", 3.4)
-    limb(-1 + rise, hip, (shoulder - 1 + rise) / 2, (hip + top) / 2, shoulder, top, color, 6.5 + 0.5 * rise)
-    ctx.fillStyle = accent
-    ctx.fillRect(-3.2 * tuck, hip - 1.6, 6.4 * tuck, 1.8 * tuck)
-    const across = 1 + (side - 1) * tuck
-    armLimb(shoulder + 2 * across, armY, shoulder + 5 * across, top - 4 + 10 * tuck,
-      shoulder + 9 + (4 * side - 9) * tuck, top - 5 + 15 * tuck)
-    ctx.scale(side, 1)
-    head(side * (shoulder - 2 + 2 * tuck), top - 5 + 0.5 * rise)
-    ctx.restore()
-    return
+    const low = mixBody(SLIDE_OUT, SLIDE_SIT, tuck)
+    body = mixBody(mixBody(uprightBody(phase, mode, covered), low, entry), uprightBody(phase, "stand", covered), rise)
+    reach = -6.5 * entry * (1 - rise)
   }
 
-  const running = pose === "run"
-  const lean = running ? 4 : 1
-  const bob = running ? Math.abs(Math.cos(phase)) * 2 : 0
-  const hipX = 0
-  const hipY = -10 - bob
-  const neckX = hipX + ux * lean
-  const neckY = hipY - 9 + uy * lean * 0.4
-  const stride = (offset: number) => {
-    if (!running) return { fx: offset === 0 ? -4.5 : 4.5, fy: 0, kx: offset === 0 ? -4 : 4, ky: -5 }
-    const s = Math.sin(phase + offset)
-    const lift = Math.max(0, Math.cos(phase + offset)) * 5
-    const fx = ux * s * 8
-    const fy = uy * s * 4 - lift
-    return { fx, fy, kx: fx * 0.5 + ux * 2.5, ky: (hipY + fy) / 2 }
-  }
-  // Arms hang beside the body; running, the elbows stay bent and pump
-  const arm = (offset: number, side: number) => {
-    const sx = neckX + side * 3.6
-    const sy = neckY + 1.5
-    if (!running) {
-      armLimb(sx, sy, sx + side * 1.6, sy + 4.5, sx + side * 1.8, sy + 9)
-      return
-    }
-    const swing = Math.sin(phase + offset)
-    const ex = sx + side * 1.8 - ux * swing * 3.5
-    const ey = sy + 4.5 - uy * swing * 2
-    armLimb(sx, sy, ex, ey, ex + ux * 4.5 + side * 0.5, ey - 2 + swing * 2.5)
-  }
+  // Project the body frame onto the screen along the heading (the ground is foreshortened)
+  const at = (v: V): [number, number] => [
+    (v[0] + reach) * ux - v[1] * uy,
+    ((v[0] + reach) * uy + v[1] * ux) * 0.6 - v[2],
+  ]
+  const depth = (v: V) => (v[0] + reach) * uy + v[1] * ux
+  const mid = (a: V, b: V): V => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]
 
-  arm(0, -1)
-  const far = stride(0)
-  limb(hipX - 1.5, hipY, far.kx, far.ky, far.fx, far.fy, "#cbd5e1", 3.4)
-  const near = stride(Math.PI)
-  limb(hipX + 1.5, hipY, near.kx, near.ky, near.fx, near.fy, "#f1f5f9", 3.4)
-  limb(hipX, hipY, (hipX + neckX) / 2, (hipY + neckY) / 2, neckX, neckY, color, 7)
-  ctx.fillStyle = accent
-  ctx.fillRect(hipX - 3.2, hipY - 1.6, 6.4, 1.8)
-  arm(Math.PI, 1)
-  head(neckX + ux, neckY - 4.5)
+  const hipsL = across(body.hip, HIP_HALF, -body.twist * 0.5, -1)
+  const hipsR = across(body.hip, HIP_HALF, -body.twist * 0.5, 1)
+  const shoulders = [across(body.neck, SHOULDER_HALF, body.twist, -1), across(body.neck, SHOULDER_HALF, body.twist, 1)]
+  const hips = [hipsL, hipsR]
+  const torsoDepth = depth(body.hip)
+
+  const parts: { depth: number; draw: () => void }[] = []
+  for (const k of [0, 1]) {
+    const hp = at(hips[k]), kn = at(body.knee[k]), ft = at(body.foot[k])
+    const legDepth = depth(mid(body.knee[k], body.foot[k]))
+    parts.push({
+      depth: legDepth, draw: () => {
+        limb(hp[0], hp[1], kn[0], kn[1], ft[0], ft[1], legDepth > torsoDepth ? "#f1f5f9" : "#cbd5e1", 3.6)
+        // Spikes point the way the runner is going
+        const toe = at([body.foot[k][0] + 2.8, body.foot[k][1], body.foot[k][2] + 0.2])
+        limb(ft[0], ft[1], (ft[0] + toe[0]) / 2, (ft[1] + toe[1]) / 2, toe[0], toe[1], "#1e293b", 2.6)
+      },
+    })
+    const sh = at(shoulders[k]), el = at(body.elbow[k]), hd = at(body.hand[k])
+    const armDepth = depth(mid(body.elbow[k], body.hand[k]))
+    parts.push({
+      depth: armDepth, draw: () => {
+        limb(el[0], el[1], (el[0] + hd[0]) / 2, (el[1] + hd[1]) / 2, hd[0], hd[1], skin, 2.4)
+        limb(sh[0], sh[1], (sh[0] + el[0]) / 2, (sh[1] + el[1]) / 2, el[0], el[1], color, 3.4)
+      },
+    })
+  }
+  parts.push({
+    depth: torsoDepth, draw: () => {
+      // Shoulders, chest and hips as one shape with some thickness, a belt across the hips
+      const quad = [shoulders[0], shoulders[1], hipsR, hipsL].map(at)
+      ctx.beginPath()
+      quad.forEach(([qx, qy], i) => (i ? ctx.lineTo(qx, qy) : ctx.moveTo(qx, qy)))
+      ctx.closePath()
+      ctx.lineJoin = "round"
+      ctx.strokeStyle = "#0f172a"
+      ctx.lineWidth = 6
+      ctx.stroke()
+      ctx.fillStyle = color
+      ctx.fill()
+      ctx.strokeStyle = color
+      ctx.lineWidth = 4.2
+      ctx.stroke()
+      const bl = at(hipsL), br = at(hipsR)
+      ctx.strokeStyle = accent
+      ctx.lineWidth = 1.6
+      ctx.beginPath()
+      ctx.moveTo(bl[0], bl[1])
+      ctx.lineTo(br[0], br[1])
+      ctx.stroke()
+    },
+  })
+  parts.sort((p, q) => p.depth - q.depth).forEach((part) => part.draw())
+
+  // Head: face and brim when coming toward the camera, only the back of the helmet going away
+  const [hx, hy] = at(body.head)
+  const facing = uy > -0.3
+  ctx.fillStyle = facing ? skin : "#3b2a20"
+  ctx.beginPath()
+  ctx.arc(hx, hy, 4.1, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = color
+  ctx.beginPath()
+  ctx.arc(hx, hy - 0.5, 4.6, Math.PI, Math.PI * 2)
+  ctx.fill()
+  if (!facing) {
+    ctx.beginPath()
+    ctx.arc(hx, hy - 0.5, 4.6, 0, Math.PI * 0.45)
+    ctx.arc(hx, hy - 0.5, 4.6, Math.PI * 0.55, Math.PI)
+    ctx.fill()
+  }
+  if (facing) {
+    ctx.fillStyle = color
+    ctx.strokeStyle = "#0f172a"
+    ctx.lineWidth = 0.9
+    ctx.beginPath()
+    ctx.ellipse(hx + ux * 3.4, hy - 0.4 + Math.max(0, uy) * 2.4, 2.2 + (1 - Math.abs(ux)) * 1.8, 1.3, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = "rgba(0,0,0,0.28)"
+    ctx.fill()
+    ctx.stroke()
+  }
   ctx.restore()
 }
 
