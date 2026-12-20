@@ -47,3 +47,6 @@ Thumbs.db
 
 # Supabase CLI local state
 supabase/.temp/
+
+# One game for debugging the replay (scripts/make-debug-game.mjs)
+public/debug/

@@ -32,7 +32,14 @@ export default function JBLGamePage() {
 
     const loadGame = () => {
       setLoading(true)
-      getJblGameById(gameId)
+      // Development only: /jbl/games/debug replays the one game in public/debug/game.json
+      // (made by scripts/make-debug-game.mjs). Nothing of it is published.
+      const request = import.meta.env.DEV && gameId === "debug"
+        ? fetch("/debug/game.json")
+            .then((response) => (response.ok ? response.json() : Promise.reject(new Error("no debug game"))))
+            .then((game) => ({ game }))
+        : getJblGameById(gameId)
+      request
         .then((result) => {
           if (cancelled) return
           if (!result) {
