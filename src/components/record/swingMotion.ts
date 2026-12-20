@@ -12,6 +12,9 @@ type Swing = { detail: string; ev?: number; la?: number; sa?: number }
 
 // Times are in normal-speed milliseconds relative to the ball crossing the plate.
 export function swingMotion(dot: Target | null, swing: Swing | null, load: number, ms: number) {
+  // Before the first pitch the clock can arrive as NaN or infinite; treat that as "well before the pitch"
+  // so every pose term stays a finite number.
+  if (!Number.isFinite(ms)) ms = -1000
   const { px = 0, pz = 2.5 } = dot ?? {}
   const miss = swing?.detail === "MISS"
   const foul = swing?.detail === "FOUL"
