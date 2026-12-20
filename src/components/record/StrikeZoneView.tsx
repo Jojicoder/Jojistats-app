@@ -210,6 +210,7 @@ export default function StrikeZoneView({
   pickoff,
   umpireSignal,
   hideOverlay,
+  frozen = false,
   speed = 1,
 }: {
   history: PitchDot[]
@@ -243,6 +244,8 @@ export default function StrikeZoneView({
   // those don't arrive via a new `incoming` pitch, so this component has no
   // other way to know it should step aside.
   hideOverlay?: boolean
+  /** Stops the scene where it is (an ABS review); the clock resumes from that moment. */
+  frozen?: boolean
   /** Replay speed; the delivery and the flight shorten with it. */
   speed?: number
 }) {
@@ -260,6 +263,7 @@ export default function StrikeZoneView({
   })
   const swingRef = useRef<SwingInfo | null>(null)
   const speedRef = useRef(speed)
+  const frozenRef = useRef(frozen)
   const historyRef = useRef(history)
   const runnerOnSecondRef = useRef(runnerOnSecond)
   const runnerColorRef = useRef(runnerColor)
@@ -270,6 +274,7 @@ export default function StrikeZoneView({
 
   useEffect(() => { swingRef.current = swing ?? null }, [swing])
   useEffect(() => { speedRef.current = speed }, [speed])
+  useEffect(() => { frozenRef.current = frozen }, [frozen])
   useEffect(() => { historyRef.current = history }, [history])
   useEffect(() => { animRef.current.pendingSwing = swing ?? null }, [swing])
   useEffect(() => { runnerOnSecondRef.current = runnerOnSecond }, [runnerOnSecond])
@@ -322,9 +327,24 @@ export default function StrikeZoneView({
     let callKind: UmpireCall = "strike"
     let lastSignalId = -1
 
+    let frozenAt: number | null = null
     const render = (now: number) => {
       rafRef.current = requestAnimationFrame(render)
       const anim = animRef.current
+      // Frozen: keep the last frame on the canvas, and when it resumes move every start time
+      // forward by the time spent stopped so nothing jumps ahead.
+      if (frozenRef.current) {
+        if (frozenAt === null) frozenAt = now
+        return
+      }
+      if (frozenAt !== null) {
+        const gap = now - frozenAt
+        frozenAt = null
+        anim.startTime += gap
+        if (baseRef.current) baseRef.current.startTime += gap
+        if (Number.isFinite(callStart)) callStart += gap
+        lastRender = 0
+      }
       const pace = 600 / anim.windup
       const basePlay = baseRef.current
       const isAnimating =

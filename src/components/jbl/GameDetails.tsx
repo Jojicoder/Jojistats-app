@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { useSearchParams } from "react-router-dom"
+import AbsReplay from "./AbsReplay"
 import StrikeZoneView, { type PitchDot, type SwingInfo } from "../record/StrikeZoneView"
 import FieldView from "../record/FieldView"
 import { PITCH_INTERVAL_MS } from "../record/swingMotion"
@@ -337,7 +338,9 @@ function announceLogEntry(ev: AdvanceEvent | StolenBaseEvent | PickoffEvent | Su
   return { kind: "announce", text: `${label}: ${ev.playerIn} for ${ev.playerOut}`, emoji: "🔄" }
 }
 
-const CHALLENGE_MS = 1500
+// An ABS challenge replay starts once the pitch has finished (normal-speed ms), then stays on screen this long.
+const ABS_START_MS = 1250
+const challengeMs = (broadcast: boolean) => broadcast ? 4200 : 2800
 
 // Broadcast pace: the game itself is unchanged, but there is room to breathe between pitches,
 // after a result, between batters and innings. Normal-speed milliseconds added on top of the
@@ -460,6 +463,8 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
     return !on
   })
   const [paused, setPaused] = useState(false)
+  // An ABS review stops the scene behind it.
+  const [absFrozen, setAbsFrozen] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [soundOn, toggleSound] = useBallSound()
   const [announcement, setAnnouncement] = useState<{ label: string; sub: string; color: string } | null>(null)
@@ -794,7 +799,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
         : eventDelay(ev, speed, game)
     // An ABS challenge gets a moment on screen before play moves on.
     const pause = broadcast ? broadcastPause(currentEvent, ev) / speed : 0
-    const delay = baseDelay + pause + (currentEvent?.type === "pitch" && currentEvent.challenge ? CHALLENGE_MS / speed : 0)
+    const delay = baseDelay + pause + (currentEvent?.type === "pitch" && currentEvent.challenge ? challengeMs(broadcast) / speed : 0)
     const timer = setTimeout(() => {
       if (ev.type === "half_inning") {
         setAnnouncement(idx > 0 ? { label: "CHANGE", sub: halfLabel(ev.inning, ev.isTop), color: "#94a3b8" } : null)
@@ -1124,6 +1129,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                 runnerOnFirst={currentBases.first}
                 runnerOnThird={currentBases.third}
                 hideOverlay={!!announcement}
+                frozen={absFrozen}
                 speed={speed}
               />
             )}
@@ -1164,29 +1170,32 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
               </div>
             )}
 
-            {/* ABS challenge on the pitch just thrown: who asked, and whether the call changed. */}
+            {/* ABS challenge on the pitch just thrown: a replay from other cameras, and the result. */}
             {currentEvent?.type === "pitch" && currentEvent.challenge && !announcement && (
-              <div
-                className="absolute top-[31%] left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 pointer-events-none select-none"
-                style={{ animation: "fadeInPop 0.18s ease-out forwards" }}
-              >
-                <span
-                  className="font-black tracking-widest whitespace-nowrap"
-                  style={{
-                    fontSize: "clamp(1rem, 5vw, 1.6rem)",
-                    color: currentEvent.challenge.overturned ? "#22c55e" : "#f87171",
-                    textShadow: "0 2px 8px rgba(0,0,0,0.95)",
-                  }}
+              currentEvent.px !== undefined && currentEvent.pz !== undefined ? (
+                <div
+                  className="absolute left-1/2 top-[6%] z-20 w-[min(92%,820px)] -translate-x-1/2 pointer-events-none select-none"
+                  style={{ animation: "fadeInPop 0.18s ease-out forwards" }}
                 >
-                  ABS CHALLENGE · {currentEvent.challenge.overturned ? "OVERTURNED" : "CALL STANDS"}
-                </span>
-                <span
-                  className="font-bold uppercase tracking-widest"
-                  style={{ fontSize: "clamp(0.75rem, 3.4vw, 1.05rem)", color: "#e2e8f0", textShadow: "0 2px 6px rgba(0,0,0,0.9)" }}
-                >
-                  {{ batter: "Batter", pitcher: "Pitcher", catcher: "Catcher" }[currentEvent.challenge.by]} · was {currentEvent.challenge.call} · {currentEvent.challenge.left} left
-                </span>
-              </div>
+                  <AbsReplay
+                    key={idx}
+                    pitch={{ px: currentEvent.px, pz: currentEvent.pz, mx: currentEvent.mx, mz: currentEvent.mz, velo: currentEvent.velo, pitchType: currentEvent.pitchType }}
+                    call={currentEvent.challenge.call}
+                    overturned={currentEvent.challenge.overturned}
+                    by={currentEvent.challenge.by}
+                    left={currentEvent.challenge.left}
+                    durationMs={challengeMs(broadcast) / speed}
+                    startDelayMs={ABS_START_MS / speed}
+                    onPhase={setAbsFrozen}
+                  />
+                </div>
+              ) : (
+                <div className="absolute top-[31%] left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 pointer-events-none select-none">
+                  <span className="font-black tracking-widest" style={{ color: currentEvent.challenge.overturned ? "#22c55e" : "#f87171", textShadow: "0 2px 8px rgba(0,0,0,0.95)" }}>
+                    ABS CHALLENGE · {currentEvent.challenge.overturned ? "OVERTURNED" : "CALL STANDS"}
+                  </span>
+                </div>
+              )
             )}
 
             {/* Batting order with substitutions through the current event. */}
