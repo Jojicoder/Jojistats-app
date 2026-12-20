@@ -512,6 +512,11 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
     if (isDone) markGameWatched(gameKey)
   }, [isDone, gameKey])
 
+  // The last out is on screen: announce the end of the game
+  useEffect(() => {
+    if (isDone && events.length > 0) sfx("call", undefined, CALLS["GAME SET"])
+  }, [isDone, events.length])
+
   const currentEvent = idx > 0 ? events[idx - 1] : null
   const previousEvent = idx > 1 ? events[idx - 2] : null
   const eventState = currentEvent?.type === "stolen_base" || currentEvent?.type === "pickoff"

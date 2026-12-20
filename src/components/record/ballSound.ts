@@ -182,6 +182,7 @@ export const CALLS = {
   "PICKOFF": "safe",
   "PITCHING CHANGE": "pitchingchange",
   "PLAY BALL": "playball",
+  "GAME SET": "gameset",
 } as const
 
 export type Sfx = { kind: "glove" | "swing" | "slide" | "cheer" | "call"; level?: number; name?: string }
