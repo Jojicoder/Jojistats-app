@@ -13,6 +13,24 @@ export function runProgress(t: number) {
 // The body is jointed in three dimensions: a forward, b to the runner's right, h up.
 // It is posed in its own frame and projected onto the heading, so a runner coming
 // straight at the camera keeps two legs and two shoulders instead of one stick.
+/** `color` mixed toward a dark navy by `k` (0 to 1); anything that is not a hex colour is returned as is. */
+function shade(color: string, k: number) {
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color.trim())
+  if (!m) return color
+  const hex = m[1].length === 3 ? m[1].split("").map((c) => c + c).join("") : m[1]
+  const dark = [15, 23, 42]
+  const out = [0, 1, 2].map((i) => Math.round(parseInt(hex.slice(i * 2, i * 2 + 2), 16) * (1 - k) + dark[i] * k))
+  return `rgb(${out[0]},${out[1]},${out[2]})`
+}
+/** A white or pale uniform loses its shape against the field unless the shading is stronger. */
+function paleness(color: string) {
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color.trim())
+  if (!m) return 0
+  const hex = m[1].length === 3 ? m[1].split("").map((c) => c + c).join("") : m[1]
+  const [R, G, B] = [0, 1, 2].map((i) => parseInt(hex.slice(i * 2, i * 2 + 2), 16))
+  return Math.max(0, Math.min(1, ((0.299 * R + 0.587 * G + 0.114 * B) / 255 - 0.6) / 0.35))
+}
+
 export type V = [number, number, number]
 export type Body = {
   hip: V; neck: V; head: V
@@ -143,6 +161,7 @@ export function paintBody(
   } = {},
 ) {
   const skin = "#f5c5a3"
+  const pale = paleness(color)
   const limb = (ax: number, ay: number, bx: number, by: number, cx: number, cy: number, stroke: string, width: number) => {
     // A dark edge keeps the figure readable against the grass
     for (const [style, w] of [["#0f172a", width + 1.8], [stroke, width]] as const) {
@@ -176,7 +195,7 @@ export function paintBody(
     const legDepth = depth(mid(body.knee[k], body.foot[k]))
     if (!gear.upperOnly) parts.push({
       depth: legDepth, draw: () => {
-        limb(hp[0], hp[1], kn[0], kn[1], ft[0], ft[1], gear.pants ?? (legDepth > torsoDepth ? "#f1f5f9" : "#cbd5e1"), 3.6)
+        limb(hp[0], hp[1], kn[0], kn[1], ft[0], ft[1], gear.pants ?? (legDepth > torsoDepth ? "#eef2f7" : "#b4c0cf"), 3.6)
         // Spikes point the way the runner is going
         const toe = at([body.foot[k][0] + 2.8, body.foot[k][1], body.foot[k][2] + 0.2])
         limb(ft[0], ft[1], (ft[0] + toe[0]) / 2, (ft[1] + toe[1]) / 2, toe[0], toe[1], "#1e293b", 2.6)
@@ -187,7 +206,7 @@ export function paintBody(
     parts.push({
       depth: armDepth, draw: () => {
         limb(el[0], el[1], (el[0] + hd[0]) / 2, (el[1] + hd[1]) / 2, hd[0], hd[1], gear.sleeves ? color : skin, gear.sleeves ? 3.2 : 2.4)
-        limb(sh[0], sh[1], (sh[0] + el[0]) / 2, (sh[1] + el[1]) / 2, el[0], el[1], color, 3.4)
+        limb(sh[0], sh[1], (sh[0] + el[0]) / 2, (sh[1] + el[1]) / 2, el[0], el[1], shade(color, 0.05 + 0.1 * pale + (armDepth > torsoDepth ? 0 : 0.1 + 0.1 * pale)), 3.4)
         if (gear.fist) {
           ctx.beginPath()
           ctx.arc(hd[0], hd[1], gear.fist, 0, Math.PI * 2)
@@ -220,12 +239,23 @@ export function paintBody(
       ctx.strokeStyle = "#0f172a"
       ctx.lineWidth = 6
       ctx.stroke()
-      ctx.fillStyle = color
+      // Lit from the upper left; a pale jersey is shaded harder so the chest, arms and trousers separate
+      const lit = at(shoulders[0]), dim = at(shoulders[1])
+      const tone = ctx.createLinearGradient(lit[0], lit[1], dim[0] === lit[0] && dim[1] === lit[1] ? lit[0] + 1 : dim[0], dim[1])
+      tone.addColorStop(0, color)
+      tone.addColorStop(1, shade(color, 0.1 + 0.2 * pale))
+      ctx.fillStyle = tone
       ctx.fill()
-      ctx.strokeStyle = color
+      ctx.strokeStyle = tone
       ctx.lineWidth = 4.2
       ctx.stroke()
       const bl = at(hipsL), br = at(hipsR)
+      ctx.strokeStyle = `rgba(15,23,42,${0.22 + 0.25 * pale})`
+      ctx.lineWidth = 1.2
+      ctx.beginPath()
+      ctx.moveTo(bl[0], bl[1] + 1.6)
+      ctx.lineTo(br[0], br[1] + 1.6)
+      ctx.stroke()
       ctx.strokeStyle = accent
       ctx.lineWidth = 1.6
       ctx.beginPath()

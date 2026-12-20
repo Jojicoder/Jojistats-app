@@ -1,4 +1,4 @@
-import { across, bend, HIP_HALF, paintBody, reachArm, SHOULDER_HALF, type Body, type V } from "./runnerSprite"
+import { across, bend, HIP_HALF, paintBody, reachArm, SHOULDER_HALF, uprightBody, type Body, type V } from "./runnerSprite"
 
 type FieldMotion = {
   distance?: number
@@ -9,7 +9,12 @@ type FieldMotion = {
   bare?: boolean
   backhand?: boolean
   crouch?: number
+  /** Stride phase in radians while running; with `run` (0–1) it gives the legs the runners' gait */
+  phase?: number
+  run?: number
 }
+
+const mixV = (a: V, b: V, t: number): V => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 
 /** A fielder faces local +x. Times are milliseconds relative to possession and release. */
 export function drawFielder(
@@ -63,13 +68,28 @@ export function drawFielder(
     at3(motion.cover ? 7 : spread - stride * 5, motion.cover ? 1 : -Math.max(0, stride) * 4, 2.6),
   ]
   const hands: [V, V] = [at3(gloveX, gloveY, -1.2), at3(handX, handY, 1.2)]
+  const gaitKnee: (V | undefined)[] = [undefined, undefined]
   const hipsAt = [across(hipPoint, HIP_HALF, -turn * 0.5, -1), across(hipPoint, HIP_HALF, -turn * 0.5, 1)]
   const shouldersAt = [across(chest, SHOULDER_HALF, turn, -1), across(chest, SHOULDER_HALF, turn, 1)]
+  // Running: the legs take the runners' stride, in the measure the play leaves them free (not while diving,
+  // fielding low, tagging or crouching)
+  const gait = (motion.run ?? 0) * (1 - Math.max(low, dive, tag, crouch, wind, release, follow))
+  if (gait > 0.01 && motion.phase !== undefined) {
+    const stridePose = uprightBody(motion.phase, "run", 99)
+    for (const k of [0, 1] as const) {
+      const rel = (v: V): V => [hipPoint[0] + v[0] - stridePose.hip[0], v[1], hipPoint[2] + v[2] - stridePose.hip[2]]
+      feet[k] = mixV(feet[k], rel(stridePose.foot[k]), gait)
+      gaitKnee[k] = rel(stridePose.knee[k])
+    }
+  }
   const body: Body = {
     hip: hipPoint, neck: chest, twist: turn,
     head: at3(shoulder + 1 + 2 * dive - watch * 2, top - 6),
     foot: feet,
-    knee: [bend(hipsAt[0], feet[0], 6, 6.3, 1), bend(hipsAt[1], feet[1], 6, 6.3, 1)],
+    knee: [0, 1].map((k) => {
+      const free = bend(hipsAt[k], feet[k], 6, 6.3, 1)
+      return gaitKnee[k] ? mixV(free, gaitKnee[k], gait) : free
+    }) as [V, V],
     hand: hands,
     // The elbows hang below the line from shoulder to hand; arms stretch to where the play needs the hand
     elbow: [reachArm(shouldersAt[0], hands[0]), reachArm(shouldersAt[1], hands[1])],

@@ -506,7 +506,8 @@ export default function FieldView({
         drawFielder(ctx, p.x, p.y, sizeOf(f), facing(f), stride,
           elapsed - (f.catchAt ?? Infinity), elapsed - (f.throwAt ?? Infinity),
           f === primary ? (caught ? "fly" : "ground") : "throw",
-          fielderColor, fielderSecondaryColor, fielderAccentColor)
+          fielderColor, fielderSecondaryColor, fielderAccentColor,
+          { phase: distance(f.start, f.target) * t * 0.44, run: Math.sin(moving * Math.PI) })
       }
 
       for (const { base, occupied, pos } of [
