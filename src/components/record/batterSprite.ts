@@ -380,7 +380,7 @@ export function drawBatter(
   leg(hipF, pose.kneeF, pose.footF)
   leg(hipB, pose.kneeB, pose.footB)
 
-  const tucked = pose.tuck > 0.5 && drop < 0.15
+  const tucked = pose.tuck > 0.5 && drop < 0.01
   const behind = !tucked && (pose.hands[2] - chest[2]) > 4
   if (behind) bat()
   if (tucked) {
