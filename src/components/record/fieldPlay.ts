@@ -43,6 +43,41 @@ export function isGrounder(result: string, launchAngle: number) {
   return result.toLowerCase().includes("ground") || launchAngle <= 8
 }
 
+/** The farthest a fielder is shown running to a ball in the air. */
+export const MAX_CATCH_RUN_FT = 70
+const FIELDER_RUN_FT_PER_S = 40
+/** A grounder is drawn leaving its first bounce at most this much faster than it was hit. */
+const ROLL_SPEED_FACTOR = 1.25
+const ROLL_MAX_MS = 2400
+
+/** Length of a ball's path, height included. */
+export function pathLengthFt(path: Point[]) {
+  let len = 0
+  for (let i = 1; i < path.length; i++) {
+    len += Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y, (path[i].z ?? 0) - (path[i - 1].z ?? 0))
+  }
+  return len
+}
+
+/**
+ * How long the ball is in the air (or on its first hop). A fielder who has a long way to run
+ * to a fly ball gets the time to run it. Shared by the drawing and by the replay clock.
+ */
+export function airDuration(grounder: boolean, pathFt: number, catchRunFt = 0) {
+  const flight = Math.min(grounder ? 900 : 1800, Math.max(520, pathFt * (grounder ? 4.2 : 3.5)))
+  return Math.max(flight, Math.min(2200, (catchRunFt / FIELDER_RUN_FT_PER_S) * 1000))
+}
+
+/**
+ * How long a ground ball rolls on to the fielder. It slows down as it goes (ease-out, which
+ * starts at twice the average speed), so the time is set by the speed it left the bat at.
+ */
+export function rollDuration(rollFt: number, exitVeloMph: number) {
+  if (rollFt <= 1) return 0
+  const startFtPerS = Math.max(30, exitVeloMph) * 1.467 * ROLL_SPEED_FACTOR
+  return Math.min(ROLL_MAX_MS, Math.max(300, ((2 * rollFt) / startFtPerS) * 1000))
+}
+
 export type FieldPlan = {
   kind: PlayKind
   /** Path through the air (or first hop), ending where the ball comes down. */
@@ -53,9 +88,24 @@ export type FieldPlan = {
   fielder: string
   /** Where that fielder ends up. */
   fielderTo: Point
+  /** How far a ball in the air takes the fielder from his position. */
+  catchRunFt: number
+  /** How far a ball on the ground rolls before it is picked up. */
+  rollFt: number
 }
 
 export function planPlay(traj: Point[], result: string, fielderCode?: string): FieldPlan {
+  const plan = planShape(traj, result, fielderCode)
+  return {
+    ...plan,
+    catchRunFt: plan.kind === "caught" ? gap(FIELDER_SPOTS[plan.fielder], plan.land) : 0,
+    rollFt: plan.pickup ? gap(plan.land, plan.pickup) : 0,
+  }
+}
+
+type Shape = Omit<FieldPlan, "catchRunFt" | "rollFt">
+
+function planShape(traj: Point[], result: string, fielderCode?: string): Shape {
   const kind = playKind(result)
   const end = traj[traj.length - 1]
 
@@ -79,11 +129,19 @@ export function planPlay(traj: Point[], result: string, fielderCode?: string): F
   }
 
   if (kind === "caught") {
-    // The record can name a fielder far from a low liner's first landing spot:
-    // draw it as a liner caught on the way there
-    if (gap(start, land) > 150) {
-      const spot = toward(start, land, 40 / gap(start, land))
-      air = [{ x: 0, y: 0, z: 3 }, { ...toward({ x: 0, y: 0 }, spot, 0.5), z: 16 }, { ...spot, z: 6 }]
+    // The record can name a fielder who could not have reached where the ball came down.
+    // He stays the one who catches it (the box score says so); the whole hit is turned and
+    // shortened toward him, keeping its arc, until it comes down within his reach.
+    const run = gap(start, land)
+    if (run > MAX_CATCH_RUN_FT) {
+      const spot = toward(land, start, (run - MAX_CATCH_RUN_FT) / run)
+      const scale = radius(spot) / Math.max(1, radius(land))
+      const turn = angleOf(spot) - angleOf(land)
+      air = air.map((p) => {
+        const r = radius(p) * scale
+        const a = angleOf(p) + turn
+        return { x: r * Math.sin(a), y: r * Math.cos(a), z: p.z }
+      })
       land = air[air.length - 1]
     }
     return { kind, air, land, pickup: null, fielder, fielderTo: land }

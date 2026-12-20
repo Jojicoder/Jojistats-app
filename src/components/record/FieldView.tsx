@@ -3,21 +3,16 @@ import { drawFielder } from "./fielderSprite"
 import { useEffect, useRef } from "react"
 import type { SwingInfo } from "./StrikeZoneView"
 import { drawUmpire } from "./umpireSprite"
-import { FIELDER_SPOTS, fenceDistance, isGrounder, planPlay, type Point } from "./fieldPlay"
+import { fenceDistance, type Point } from "./fieldPlay"
+import { bags, fieldTimeline, type BaseName, type RunnerAdvance, type Fielder } from "./fieldTimeline"
+export type { BaseName, RunnerAdvance } from "./fieldTimeline"
 import { drawRunner, runProgress } from "./runnerSprite"
 import { CALLS, sfx } from "./ballSound"
 
 export type BallTraj = [number, number, number][]  // [x, y, z] engine feet
 
-export type BaseName = "home" | "first" | "second" | "third"
-export type RunnerAdvance = {
-  runner: string
-  from: BaseName
-  to: BaseName
-  result: "safe" | "out" | "scored" | "held"
-}
-
 type Props = {
+  speed?: number
   traj: BallTraj
   exitVelo: number
   launchAngle: number
@@ -37,18 +32,6 @@ type Props = {
 }
 
 type LabelMeta = { text: string; color: string; shadow: string }
-type Fielder = {
-  code: string
-  role: string
-  name: string
-  start: Point
-  target: Point
-  active: boolean
-  catchAt?: number
-  throwAt?: number
-  face?: number
-}
-
 function resultLabel(result: string, outsOnPlay = 0): { main: LabelMeta; isHit: boolean } | null {
   // The raw result text is just "grounds out" whether it's a routine out or
   // a double/triple play — the multi-out plays only show up by counting how
@@ -71,8 +54,9 @@ function resultLabel(result: string, outsOnPlay = 0): { main: LabelMeta; isHit: 
   return null
 }
 
-function easeOutCubic(x: number) {
-  return 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3)
+function easeOutQuad(x: number) {
+  const t = Math.max(0, Math.min(1, x))
+  return 1 - (1 - t) * (1 - t)
 }
 
 function easeInOutCubic(x: number) {
@@ -100,25 +84,6 @@ function distance(a: Point, b: Point) {
 function shortName(name: string) {
   const parts = name.trim().split(/\s+/)
   return parts.length > 1 ? parts.at(-1)! : name
-}
-
-// Ordered path of base points a runner travels between two bases, following
-// the diamond (never cutting across the infield). Reaching "home" from any
-// occupied base always means completing the circuit forward, not returning
-// to the batter's box.
-function basePathPoints(
-  from: BaseName,
-  to: BaseName,
-  basePoints: Record<BaseName, Point>,
-): Point[] {
-  const order: BaseName[] = ["home", "first", "second", "third"]
-  const fromIdx = order.indexOf(from)
-  const toIdx = to === "home" && from !== "home" ? 4 : order.indexOf(to)
-  const path: Point[] = []
-  for (let i = fromIdx; i <= toIdx; i++) {
-    path.push(basePoints[order[i % 4]])
-  }
-  return path
 }
 
 function drawDiamond(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, fill: string, stroke = "#ffffff") {
@@ -150,16 +115,11 @@ function pointAlongPath(path: Point[], lens: number[], totalLen: number, t: numb
   return pointLerp(path[seg], path[Math.min(seg + 1, path.length - 1)], frac)
 }
 
-const RUNNER_SPEED_FT_PER_S = 26 // pace for runners already on base (not the batter's primary path)
-
-// Same red/green language GameDetails already uses for CAUGHT STEALING vs
-// STOLEN BASE — reused here so a runner reads as out or safe at a glance
-// instead of every runner rendering in the same offense color regardless
-// of outcome.
 const OUT_COLOR = "#ef4444"
 const SAFE_COLOR = "#22c55e"
 
 export default function FieldView({
+  speed = 1,
   traj,
   exitVelo,
   launchAngle,
@@ -187,188 +147,34 @@ export default function FieldView({
     const raw: Point[] = traj.map(([x, y, z]) => ({ x, y, z }))
     if (raw.length < 2) return
 
-    const plan = planPlay(raw, result ?? "", fielderCode)
+    const { plan, airMs, rollMs, flightMs, grounder, caught, homer, fielders, primary,
+      throwSegments, runners, totalAnimMs } = fieldTimeline(raw, result ?? "", launchAngle, exitVelo, runnerAdvances, fielderCode)
     const points = plan.air
     const landPt = plan.land
-    const caught = plan.kind === "caught"
-    const grounder = isGrounder(result ?? "", launchAngle)
-
-    const fielders: Fielder[] = Object.entries(FIELDER_SPOTS).map(([code, pos]) => ({
-      code,
-      role: code,
-      name: defenders[code] ?? code,
-      start: pos,
-      target: pos,
-      active: false,
-    }))
-
     const segLens = [0]
     for (let i = 1; i < points.length; i++) segLens.push(segLens[i - 1] + distance(points[i], points[i - 1]))
     const totalLen = segLens[segLens.length - 1]
-    const firstBase = { x: 63.6, y: 63.6 }
-    const primary = fielders.find((f) => f.code === plan.fielder)!
-    primary.active = true
-    primary.target = plan.fielderTo
-
-    for (const f of fielders) {
-      if (f === primary) continue
-      const supportT = f.code === "P" || f.code === "C" ? 0.22 : 0.13
-      f.target = pointLerp(f.start, landPt, supportT)
-    }
-
-    const hitR = (result ?? "").toLowerCase()
-    const home = { x: 0, y: 0 }
-    const secondBase = { x: 0, y: 127.3 }
-    const thirdBase = { x: -63.6, y: 63.6 }
-    let hitRunPath: Point[] = []
-    if      (hitR.includes("home run")) hitRunPath = [home, firstBase, secondBase, thirdBase, home]
-    else if (hitR.includes("triple"))   hitRunPath = [home, firstBase, secondBase, thirdBase]
-    else if (hitR.includes("double"))   hitRunPath = [home, firstBase, secondBase]
-    else if (hitR.includes("single") || hitR.includes("beats out") || hitR.includes("error") || hitR.includes("fielder's choice")) hitRunPath = [home, firstBase]
-
-    const hitRunLens = [0]
-    for (let i = 1; i < hitRunPath.length; i++) hitRunLens.push(hitRunLens[i - 1] + distance(hitRunPath[i], hitRunPath[i - 1]))
-    const totalHitRunLen = hitRunLens[hitRunLens.length - 1] || 0
-    const hitRunMs = totalHitRunLen > 0 ? (totalHitRunLen / (hitR.includes("home run") ? 18 : 24)) * 1000 : 0
-    const airMs = Math.min(grounder ? 900 : 1800, Math.max(520, totalLen * (grounder ? 4.2 : 3.5)))
-    const rollFt = plan.pickup ? distance(landPt, plan.pickup) : 0
-    const rollMs = rollFt > 1 ? Math.min(1100, Math.max(300, rollFt * 7)) : 0
-    // when the fielder has the ball: everything after it (throws, tag-ups) waits for this
-    const flightMs = airMs + rollMs
-    if (plan.kind !== "homer") primary.catchAt = flightMs
-
-    // Runners already on base run their own path (from → to, following the
-    // diamond) instead of sitting still — the batter's path above is
-    // handled separately since it's tied to the primary fielder's throw.
-    const basePoints: Record<BaseName, Point> = { home, first: firstBase, second: secondBase, third: thirdBase }
-    // Every base an out is *actually recorded* at this play, in the order
-    // runnerAdvances lists them (the lead runner's force/tag first, then
-    // any relay for a double play). Deliberately not seeded from throwTo —
-    // that field is where the defense *aimed* the throw, which fires even
-    // on a routine backup throw or a missed attempt where the runner ends
-    // up safe. Drawing a throw there regardless of outcome made clean hits
-    // look like the defense was in a close, possibly-losing race at a base
-    // nobody was ever out at. Capped at two legs; triple plays just show
-    // the first two throws rather than a third relay.
-    const outTargets: BaseName[] = []
-    for (const advance of runnerAdvances) {
-      // the batter's own out on a caught ball is listed as home to home: no throw for that
-      if (advance.from === "home" && advance.to === "home") continue
-      if (advance.result === "out" && !outTargets.includes(advance.to)) outTargets.push(advance.to)
-    }
-    // Fall back to the routine 1st-base putout when the play carries no
-    // explicit throw target — most plain groundouts don't bother recording
-    // one, but they're still an out that needs a throw drawn.
-    if (outTargets.length === 0 && plan.kind === "ground" && hitRunPath.length === 0) outTargets.push("first")
-    // A caught fly with a runner tagging up (a sacrifice fly, or a runner moving
-    // up a base) records no out, but the outfielder still throws to the base the
-    // runner is taking: home first, then third, then second.
-    let tagUpThrow = false
-    if (outTargets.length === 0 && caught) {
-      const moved = runnerAdvances.filter((advance) => advance.from !== "home" && advance.to !== advance.from && advance.result !== "out")
-      const target = (["home", "third", "second"] as BaseName[]).find((base) => moved.some((advance) => advance.to === base))
-      if (target) {
-        outTargets.push(target)
-        tagUpThrow = true
-      }
-    }
-    // Whether the batter specifically is the one retired at first — used to
-    // color their run to first red/green instead of always the neutral
-    // offense color.
-    const batterOutAtFirst = !caught && outTargets.includes("first")
-    const batterSafeAtFirst = grounder && !batterOutAtFirst && /single|beats out|error|fielder's choice/.test((result ?? "").toLowerCase())
-    const THROW_SPEED_FT_PER_S = 150
-    const THROW_REACTION_MS = 140
-    const LONG_THROW_FT = 180
-    // When the play is a hit but a *different* runner is thrown out
-    // advancing an extra base, the routine reaction delay had the fielder's
-    // throw start almost immediately after the catch — reading as the ball
-    // beating the batter to the bag on what's supposed to be a clean hit.
-    // Holding the throw back longer here lets the single/double itself
-    // register first, then plays out the separate extra-base gamble after.
-    const isHitWithExtraOut = hitRunPath.length > 0 && outTargets.length > 0
-    const HIT_WITH_OUT_REACTION_MS = 900
-    // The runner leaves on the catch, so the throw goes a beat later
-    const TAG_UP_REACTION_MS = 420
-    // A throw longer than an infielder's routine range is relayed through a
-    // cutoff man roughly two-thirds of the way in, rather than one throw
-    // flying the entire distance — same as a real outfield assist.
-    const splitLongThrow = (from: Point, to: Point): Point[] =>
-      distance(from, to) > LONG_THROW_FT ? [from, pointLerp(from, to, 0.6), to] : [from, to]
-    const throwSegments: { thrower: Fielder; receiver: Fielder; startMs: number; durMs: number; base: BaseName; endsLeg: boolean }[] = []
-    {
-      let cursor = isHitWithExtraOut ? HIT_WITH_OUT_REACTION_MS : tagUpThrow ? TAG_UP_REACTION_MS : THROW_REACTION_MS
-      let thrower = primary
-      let legOrigin = primary.target
-      for (const base of outTargets.slice(0, 2)) {
-        const legTarget = basePoints[base]
-        const hops = splitLongThrow(legOrigin, legTarget)
-        for (let i = 0; i < hops.length - 1; i++) {
-          const from = hops[i]
-          const to = hops[i + 1]
-          const durMs = Math.max(260, (distance(from, to) / THROW_SPEED_FT_PER_S) * 1000)
-          // Assign coverage once per play, preserving the recorded throw timeline.
-          const preferred = to === firstBase ? "1B" : to === thirdBase ? "3B" : to === home ? "C" : ""
-          const available = fielders.filter(f => f.catchAt == null && f !== thrower)
-          const receiver = available.find(f => f.code === preferred)
-            ?? available.reduce((a, b) => distance(a.start, to) < distance(b.start, to) ? a : b)
-          thrower.throwAt = flightMs + cursor
-          thrower.face = Math.sign(to.x - from.x) || 1
-          receiver.catchAt = thrower.throwAt + durMs
-          receiver.face = -thrower.face
-          receiver.target = { x: to.x + Math.sign(to.x || -thrower.face) * 19, y: to.y + 10 }
-          throwSegments.push({ thrower, receiver, startMs: cursor, durMs, base, endsLeg: i === hops.length - 2 })
-          thrower = receiver
-          cursor += durMs + THROW_REACTION_MS
-        }
-        legOrigin = legTarget
-      }
-    }
-    // "6-4-3": who handled the ball, in scorebook numbers, shown as the relay happens
+    const { first: firstBase, second: secondBase, third: thirdBase } = bags
     const SCORE_NUMBER: Record<string, string> = { P: "1", C: "2", "1B": "3", "2B": "4", "3B": "5", SS: "6", LF: "7", CF: "8", RF: "9" }
-    const relayChain = throwSegments.length >= 2 && !tagUpThrow
-      ? [throwSegments[0].thrower, ...throwSegments.map((seg) => seg.receiver)].map((f) => SCORE_NUMBER[f.code] ?? f.code)
-      : []
-    const throwSegmentsFinishMs = throwSegments.length
-      ? throwSegments[throwSegments.length - 1].startMs + throwSegments[throwSegments.length - 1].durMs
-      : 0
-    // The batter reaches first just after the throw on an out, just before it otherwise
-    const firstArrivalMs = outTargets[0] === "first" ? throwSegmentsFinishMs : 0
-    const runnerMs = grounder ? flightMs + (batterOutAtFirst && firstArrivalMs ? firstArrivalMs + 220 : 900) : 0
-    const extraRunners = runnerAdvances
-      .filter((advance) => advance.from !== "home")
-      .map((advance) => {
-        const path = basePathPoints(advance.from, advance.to, basePoints)
-        const lens = [0]
-        for (let i = 1; i < path.length; i++) lens.push(lens[i - 1] + distance(path[i], path[i - 1]))
-        const totalDist = lens[lens.length - 1] || 0
-        const durationMs = Math.max(260, (totalDist / RUNNER_SPEED_FT_PER_S) * 1000)
-        const startAtMs = grounder ? Math.max(0, flightMs - 150) : caught ? flightMs + 150 : 280
-        return { advance, path, lens, totalDist, durationMs, startAtMs, finishAtMs: startAtMs + durationMs }
-      })
-    const extraRunnersFinishMs = extraRunners.reduce((max, r) => Math.max(max, r.finishAtMs), 0)
-
-    const totalAnimMs = flightMs + Math.max(runnerMs, hitRunMs + 280, extraRunnersFinishMs, throwSegmentsFinishMs) + 1500
+    const relayChain = throwSegments.length >= 2 && throwSegments[0].out
+      ? [primary, ...throwSegments.map(s => s.receiver)].map(f => SCORE_NUMBER[f.code]) : []
     const start = performance.now()
     let lastRender = 0
 
     // Sounds on the play's own clock: gloves taking the ball, slides, the crowd
-    const sounds: number[] = []
-    const at = (ms: number, play: () => void) => void sounds.push(window.setTimeout(play, Math.max(0, ms)))
-    if (plan.kind !== "homer") at(flightMs, () => sfx("glove", grounder ? 76 : 80))
+    const sounds: { ms: number; play: () => void }[] = []
+    const at = (ms: number, play: () => void) => sounds.push({ ms, play })
+    if (!homer) at(flightMs, () => sfx("glove", grounder ? 76 : 80))
     for (const { receiver } of throwSegments) at(receiver.catchAt!, () => sfx("glove", 92))
-    // The umpire names the hit as its banner comes up
-    const banner = resultLabel(result ?? "", runnerAdvances.filter((a) => a.result === "out").length)?.main.text
+    const banner = resultLabel(result ?? "", runnerAdvances.filter(a => a.result === "out").length)?.main.text
     if (banner && banner in CALLS) at(350, () => sfx("call", undefined, CALLS[banner as keyof typeof CALLS]))
-    if (hitR.includes("home run")) at(airMs * 0.55, () => sfx("cheer", 1))
-    else if (hitRunPath.length === 3 || hitRunPath.length === 4) at(hitRunMs + 200, () => sfx("slide"))
-    for (const runner of extraRunners) {
-      const { advance } = runner
-      if (advance.result === "held" || runner.totalDist <= 0) continue
-      if (advance.to === "home" && advance.result !== "out") at(runner.finishAtMs, () => sfx("cheer", 0.45))
-      else if (advance.to !== "first") at(runner.finishAtMs - 120, () => sfx("slide"))
+    if (homer) at(airMs * 0.55, () => sfx("cheer", 1))
+    for (const r of runners) {
+      if (r.slide) at(r.finishAtMs - 180, () => sfx("slide"))
+      if (!homer && r.advance.result === "scored") at(r.finishAtMs, () => sfx("cheer", 0.45))
     }
-
+    sounds.sort((a, b) => a.ms - b.ms)
+    let soundIndex = 0
     const resize = () => {
       const rect = canvas.getBoundingClientRect()
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
@@ -383,7 +189,8 @@ export default function FieldView({
 
     const render = (now: number) => {
       animIdRef.current = requestAnimationFrame(render)
-      const elapsed = now - start
+      const elapsed = (now - start) * speed
+      while (soundIndex < sounds.length && sounds[soundIndex].ms <= elapsed) sounds[soundIndex++].play()
       const minInterval = elapsed > totalAnimMs ? 1000 : 15
       if (now - lastRender < minInterval) return
       lastRender = now
@@ -469,11 +276,21 @@ export default function FieldView({
       // after it comes down, a ball on the ground rolls on to the fielder
       const rolling = plan.pickup && rollMs > 0 && elapsed > airMs
       const ballPos = rolling
-        ? pointLerp(landPt, plan.pickup!, easeOutCubic((elapsed - airMs) / rollMs))
+        ? pointLerp(landPt, plan.pickup!, easeOutQuad((elapsed - airMs) / rollMs))
         : pointLerp(points[seg], points[Math.min(seg + 1, points.length - 1)], segT)
-      const activeFielderT = easeInOutCubic((elapsed / flightMs - 0.08) / 0.9)
+      const chase = Math.min(1, Math.max(0, (elapsed / flightMs - 0.08) / 0.9))
+      const activeFielderT = chase * chase * (3 - 2 * chase)
       const sizeOf = (f: Fielder) => Math.max(0.52, scale * (f.active || f.catchAt != null ? 1.1 : 1.02))
-      const facing = (f: Fielder) => f.face ?? (Math.sign(f.target.x - f.start.x) || 1)
+      const facing = (f: Fielder) => {
+        const travel = Math.sign(f.target.x - f.start.x) || 1
+        if (elapsed < (f.catchAt ?? Infinity) - 200) return travel
+        if (f.active && elapsed < flightMs + 55) return travel
+        if (!f.active && f.throwAt && elapsed < f.catchAt! + 55) {
+          const incoming = throwSegments.find(seg => seg.receiver === f)!
+          return Math.sign(incoming.thrower.target.x - f.target.x) || 1
+        }
+        return f.face ?? travel
+      }
       const progressOf = (f: Fielder) => f.active ? activeFielderT
         : f.catchAt == null ? activeFielderT * 0.68 : easeInOutCubic(elapsed / (f.catchAt - 150))
       const fielderNow = new Map<string, Point>()
@@ -498,50 +315,54 @@ export default function FieldView({
       ctx.lineWidth = 2
       ctx.stroke()
 
+      const joints = new Map<Fielder, ReturnType<typeof drawFielder>>()
       for (const f of fielders) {
         const p = project(fielderNow.get(f.code) ?? f.start)
         const t = progressOf(f)
         const moving = f.active || f.catchAt != null ? t : t / 0.68
         const stride = Math.sin(distance(f.start, f.target) * t * 0.44) * Math.sin(moving * Math.PI)
-        drawFielder(ctx, p.x, p.y, sizeOf(f), facing(f), stride,
+        joints.set(f, drawFielder(ctx, p.x, p.y, sizeOf(f), facing(f), stride,
           elapsed - (f.catchAt ?? Infinity), elapsed - (f.throwAt ?? Infinity),
           f === primary ? (caught ? "fly" : "ground") : "throw",
-          fielderColor, fielderSecondaryColor, fielderAccentColor,
-          { phase: distance(f.start, f.target) * t * 0.44, run: Math.sin(moving * Math.PI) })
+          fielderColor, fielderSecondaryColor, fielderAccentColor, {
+            distance: distance(f.start, f.target), cover: !!f.base, tag: elapsed - (f.tagAt ?? Infinity),
+            backhand: f.target.x < f.start.x - 13,
+            watching: f.active && homer ? t : 0, quick: !f.active || grounder, bare: f.active && grounder && exitVelo < 58,
+            phase: distance(f.start, f.target) * t * 0.44, run: Math.sin(moving * Math.PI),
+          }))
       }
 
-      for (const { base, occupied, pos } of [
-        { base: "first" as const, occupied: !!bases?.first, pos: firstBase },
-        { base: "second" as const, occupied: !!bases?.second, pos: secondBase },
-        { base: "third" as const, occupied: !!bases?.third, pos: thirdBase },
-      ]) {
-        if (!occupied) continue
-        // A runner who's advancing this play runs their own path once their
-        // start time comes up; otherwise (or before that) they sit at base.
-        const runner = extraRunners.find((r) => r.advance.from === base)
-        const runnerT = runner ? (elapsed - runner.startAtMs) / runner.durationMs : 0
-        const progress = runProgress(runnerT)
-        const at = (q: number) => runner ? pointAlongPath(runner.path, runner.lens, runner.totalDist, q) : pos
-        const moving = !!runner && runnerT > 0 && runnerT < 1 && runner.totalDist > 0
-        const p = project(moving || runnerT >= 1 ? at(progress) : pos)
-        // Stay in team colors while still in motion — the red/out or
-        // green/safe ring only appears once the runner has reached the base
-        // and the call is made. "held" means nothing happened, so no call.
-        const called = runner && runnerT >= 1 && runner.advance.result !== "held"
-        // Every base but first is slid into when the play there is close
-        const slides = !!runner && runner.totalDist > 0 && runner.advance.to !== "first" && runner.advance.result !== "held"
-        const arriving = runner ? progress > 1 - 16 / Math.max(16, runner.totalDist) : false
-        const ahead = project(at(Math.min(1, progress + 0.02)))
-        const behind = project(at(Math.max(0, progress - 0.02)))
-        drawRunner(
-          ctx, p.x, p.y, 1.18 * scale,
-          { x: ahead.x - behind.x, y: ahead.y - behind.y },
-          runner ? progress * runner.totalDist : 0,
-          slides && arriving ? "slide" : moving ? "run" : "stand",
-          runnerColor, runnerAccentColor,
-          called ? (runner.advance.result === "out" ? OUT_COLOR : SAFE_COLOR) : undefined,
-          runner ? elapsed - runner.finishAtMs : 0,
-        )
+      // A held runner can be absent from the advance list.
+      for (const base of ["first", "second", "third"] as const) {
+        if (!bases?.[base] || runners.some(r => r.advance.from === base)) continue
+        const p = project(bags[base])
+        drawRunner(ctx, p.x, p.y, 1.18 * scale, { x: 1, y: 0 }, 0, "stand", runnerColor, runnerAccentColor)
+      }
+      for (const r of runners) {
+        const { advance, totalDist, slide } = r
+        if (advance.from === "home" && elapsed < r.startAtMs) continue
+        const after = elapsed - r.finishAtMs
+        const out = advance.result === "out"
+        const t = (elapsed - r.startAtMs) / r.durationMs
+        const progress = runProgress(t)
+        const at = (q: number) => project(pointAlongPath(r.path, r.lens, totalDist, q))
+        const p = at(progress)
+        const ahead = at(progress + 0.04)
+        const behind = at(progress - 0.04)
+        const heading = { x: ahead.x - behind.x, y: ahead.y - behind.y }
+        const over = r.through ? 21 * easeOutQuad(after / 560) : 0
+        p.x += over * scale
+        p.y -= over * scale
+        const remaining = totalDist * (1 - progress)
+        const moving = totalDist > 0 && t > 0 && (t < 1 || (r.through && after < 485))
+        const called = elapsed >= r.callAt && advance.result !== "held"
+        ctx.save()
+        if (out || advance.to === "home") ctx.globalAlpha = 1 - easeInOutCubic((after - 330) / 390)
+        drawRunner(ctx, p.x, p.y, 1.18 * scale, heading, totalDist * progress + over * Math.SQRT2,
+          slide && remaining < 17 ? "slide" : moving ? "run" : "stand",
+          runnerColor, runnerAccentColor, called ? (out ? OUT_COLOR : SAFE_COLOR) : undefined, after,
+          { jog: homer, ready: caught && t < 0, slideT: 1 - remaining / 17 })
+        ctx.restore()
       }
 
       for (const f of fielders) {
@@ -549,9 +370,10 @@ export default function FieldView({
         ctx.font = `700 ${Math.max(9, 10 * scale)}px sans-serif`
         ctx.textAlign = "center"
         ctx.textBaseline = "middle"
-        const label = shortName(f.name || f.role).slice(0, 10)
+        const label = shortName(defenders[f.code] ?? f.code).slice(0, 10)
         const labelW = Math.min(70, Math.max(22, ctx.measureText(label).width + 10))
-        const above = p.y - 32 * sizeOf(f) - 10
+        const judging = f.base && elapsed > f.catchAt! - 400
+        const above = p.y - (judging ? 58 : 32) * sizeOf(f) - 10
         const labelY = above < 9 ? p.y + 14 : above
         ctx.fillStyle = "rgba(15,23,42,0.82)"
         ctx.beginPath()
@@ -587,8 +409,8 @@ export default function FieldView({
         ctx.beginPath()
         const approach = primary.catchAt == null ? 0 : Math.max(0, 1 - (flightMs - elapsed) / 160)
         const height = Math.min(42, ballHeight * scale * 0.26)
-        ctx.arc(ballScreen.x + approach * facing(primary) * sizeOf(primary) * (caught ? 9 : 12),
-          ballScreen.y - height * (1 - approach) - approach * sizeOf(primary) * (caught ? 29 : 2),
+        const glove = joints.get(primary)!.glove
+        ctx.arc(lerp(ballScreen.x, glove.x, approach), lerp(ballScreen.y - height, glove.y, approach),
           5 * scale, 0, Math.PI * 2)
         ctx.fillStyle = "#fef08a"
         ctx.shadowColor = "rgba(250,204,21,0.85)"
@@ -607,38 +429,20 @@ export default function FieldView({
         ctx.stroke()
       }
 
-      // the batter runs from contact, not from when the ball is fielded
-      if (grounder || elapsed > flightMs) {
+      if (elapsed >= flightMs) {
         const playElapsed = elapsed - flightMs
-
-        if (grounder) {
-          const runnerT = Math.min(1, elapsed / runnerMs)
-          const progress = runProgress(runnerT)
-          const runner = project(pointLerp(home, firstBase, progress))
-          const goal = project(firstBase)
-          const from = project(home)
-          drawRunner(
-            ctx, runner.x, runner.y, 1.18 * scale,
-            { x: goal.x - from.x, y: goal.y - from.y },
-            progress * distance(home, firstBase),
-            runnerT >= 1 ? "stand" : "run",
-            runnerColor, runnerAccentColor,
-            runnerT >= 1 ? (batterOutAtFirst ? OUT_COLOR : SAFE_COLOR) : undefined,
-          )
-        }
-
         // Throws that record an out — a routine single throw, a long
         // outfield assist relayed through a cutoff man, or the two legs of
         // a double play. Works the same whether the batted ball was a
         // grounder or a fly/liner caught for an out.
         for (const seg of throwSegments) {
           if (playElapsed < seg.startMs) continue
-          const t = easeInOutCubic(Math.min(1, Math.max(0, playElapsed - seg.startMs) / seg.durMs))
+          const t = Math.min(1, (playElapsed - seg.startMs) / seg.durMs)
           const release = project(seg.thrower.target)
           const glove = project(seg.receiver.target)
-          release.x += 13 * facing(seg.thrower) * sizeOf(seg.thrower)
+          release.x += 13 * seg.thrower.face! * sizeOf(seg.thrower)
           release.y -= 29 * sizeOf(seg.thrower)
-          glove.x += 9 * facing(seg.receiver) * sizeOf(seg.receiver)
+          glove.x += 9 * (Math.sign(seg.thrower.target.x - seg.receiver.target.x) || 1) * sizeOf(seg.receiver)
           glove.y -= 13 * sizeOf(seg.receiver)
           ctx.beginPath()
           ctx.moveTo(release.x, release.y)
@@ -647,7 +451,7 @@ export default function FieldView({
           ctx.lineWidth = t > 0 && t < 1 ? 2.5 : 2
           ctx.stroke()
           if (t >= 1) continue
-          const throwScreen = pointLerp(release, glove, t)
+          const throwScreen = pointLerp(release, joints.get(seg.receiver)!.glove, t)
           ctx.beginPath()
           ctx.arc(throwScreen.x, throwScreen.y - Math.sin(t * Math.PI) * 16 * scale, 4.5 * scale, 0, Math.PI * 2)
           ctx.fillStyle = "#fef08a"
@@ -661,30 +465,27 @@ export default function FieldView({
         const gap = 30 * scale
         if (base === "first") return { x: at.x + gap, y: at.y - 2 * scale }
         if (base === "third") return { x: at.x - gap, y: at.y - 2 * scale }
-        if (base === "second") return { x: at.x, y: at.y - gap * 0.9 }
-        return { x: at.x, y: at.y + gap * 0.5 }
+        if (base === "second") return { x: at.x - gap * 1.25, y: at.y - gap * 0.65 }
+        return { x: at.x + gap * 1.4, y: at.y - gap * 0.42 }
       }
-      // A batter beating the throw (infield hit, error, fielder's choice) is called safe at first
-      if (batterSafeAtFirst) {
-        const since = elapsed - runnerMs
-        if (since >= 0 && since <= 1300) {
-          const at = project(firstBase)
-          const spot = umpireSpot("first", at)
-          drawUmpire(ctx, spot.x, spot.y, umpireScale, "safe", since, true)
-        }
+      const judge = (base: BaseName, call: "safe" | "out", time: number) => {
+        const spot = umpireSpot(base, project(bags[base]))
+        drawUmpire(ctx, spot.x, spot.y, umpireScale, call, elapsed - time, true)
       }
-
-      // Each completed leg of the relay stamps an OUT on its base, and the chain of
-      // fielders (6-4-3) builds up along the top as the ball moves.
-      if (!tagUpThrow && (grounder || elapsed > flightMs)) {
+      for (const r of runners) {
+        if (grounder && r.through && r.advance.result !== "out") judge("first", "safe", r.callAt + 90)
+      }
+      {
         const playElapsed = elapsed - flightMs
         let outNo = 0
         for (const seg of throwSegments) {
           if (!seg.endsLeg) continue
+          judge(seg.base, seg.out ? "out" : "safe", seg.callAt)
+          if (!seg.out) continue
           outNo += 1
-          const since = playElapsed - (seg.startMs + seg.durMs)
+          const since = elapsed - seg.callAt
           if (since < 0 || since > 1500) continue
-          const at = project(basePoints[seg.base])
+          const at = project(bags[seg.base])
           const k = Math.min(1, since / 260)
           const fade = since < 1100 ? 1 : 1 - (since - 1100) / 400
           ctx.save()
@@ -696,7 +497,7 @@ export default function FieldView({
           ctx.globalAlpha = fade * (1 - k * 0.6)
           ctx.stroke()
           ctx.globalAlpha = fade
-          const label = outTargets.length >= 2 ? `OUT ${outNo}` : "OUT"
+          const label = throwSegments.filter(s => s.endsLeg).length >= 2 ? `OUT ${outNo}` : "OUT"
           ctx.font = `800 ${Math.round(13 * Math.max(1, scale * 1.1))}px "Barlow Condensed", sans-serif`
           const tw = ctx.measureText(label).width + 16
           const ty = at.y - 34 * scale * 1.1 - k * 6
@@ -709,8 +510,6 @@ export default function FieldView({
           ctx.textBaseline = "middle"
           ctx.fillText(label, at.x, ty + 1)
           ctx.restore()
-          const spot = umpireSpot(seg.base, at)
-          drawUmpire(ctx, spot.x, spot.y, umpireScale, "out", since, true)
         }
         if (relayChain.length) {
           const done = throwSegments.filter((seg) => playElapsed >= seg.startMs + seg.durMs).length
@@ -732,30 +531,6 @@ export default function FieldView({
         }
       }
 
-      if (!grounder && hitRunPath.length > 1) {
-        const runElapsed = Math.max(0, elapsed - 280)
-        if (runElapsed > 0) {
-          const runT = Math.min(1, runElapsed / hitRunMs)
-          const progress = runProgress(runT)
-          const at = (q: number) => pointAlongPath(hitRunPath, hitRunLens, totalHitRunLen, q)
-          const runner = project(at(progress))
-          const ahead = project(at(Math.min(1, progress + 0.01)))
-          const behind = project(at(Math.max(0, progress - 0.01)))
-          // Doubles and triples end in a slide; a single or a homer does not
-          const slides = hitRunPath.length === 3 || hitRunPath.length === 4
-          const arriving = progress > 1 - 16 / Math.max(16, totalHitRunLen)
-          drawRunner(
-            ctx, runner.x, runner.y, 1.18 * scale,
-            { x: ahead.x - behind.x, y: ahead.y - behind.y },
-            progress * totalHitRunLen,
-            slides && arriving ? "slide" : runT >= 1 ? "stand" : "run",
-            runnerColor, runnerAccentColor,
-            // A categorized hit (single/double/triple/HR) is always safe.
-            runT >= 1 ? SAFE_COLOR : undefined,
-            runElapsed - hitRunMs,
-          )
-        }
-      }
     }
 
     animIdRef.current = requestAnimationFrame(render)
@@ -763,9 +538,8 @@ export default function FieldView({
     return () => {
       cancelAnimationFrame(animIdRef.current)
       resizeObserver?.disconnect()
-      sounds.forEach(window.clearTimeout)
     }
-  }, [bases, defenders, fielderCode, launchAngle, result, traj, runnerAdvances, fielderColor, fielderSecondaryColor, fielderAccentColor, runnerColor, runnerAccentColor])
+  }, [speed, bases, defenders, exitVelo, fielderCode, launchAngle, result, traj, runnerAdvances, fielderColor, fielderSecondaryColor, fielderAccentColor, runnerColor, runnerAccentColor])
 
   const outsOnPlay = runnerAdvances.filter((a) => a.result === "out").length
   const rl = result ? resultLabel(result, outsOnPlay) : null

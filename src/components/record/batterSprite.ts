@@ -100,30 +100,33 @@ function blend(a: Pose, b: Pose, weight: number): Pose {
 function battingPose(t: number, motion: SwingMotion | undefined, mirror: number, style?: BatStyle) {
   const pose = splinePose(POSES, t)
   if (!motion) return pose
-  const { timing, follow, finish, launch, react, dodge, run, reset, miss, hold, settle } = motion
+  const { timing, follow, finish, launch, dodge, run, reset, miss, hold, settle, check, pitchHeight } = motion
+  if (motion.take) {
+    const out = reset ? blend(pose, POSES[0], reset) : pose
+    if (style) applyStyle(out, t, reset, style, motion.plant)
+    // Follow the pitch with the chin. Only a pitch near the body pulls the
+    // hips away. Keep the hands and elbows together near the back shoulder.
+    out.head[0] += 1.6 * hold - 10 * dodge
+    out.head[1] += (1.3 - 2.4 * pitchHeight) * hold + 2 * dodge
+    out.neck[0] -= 7 * dodge
+    out.hip[0] -= 3 * dodge
+    out.hip[1] += 1.4 * hold
+    out.neck[1] += hold + settle
+    out.chestTurn += 5 * hold + 10 * check - 8 * dodge
+    out.hipTurn += 2 * hold + 4 * check
+    const shift = 5 * check - 8 * dodge
+    out.hands[0] += shift
+    out.hands[1] += 2.5 * settle - 3 * dodge + 2 * check
+    out.elbowB[0] += shift
+    out.elbowF[0] += shift * 0.7
+    out.elbowB[1] += 2 * settle - 3 * dodge
+    out.elbowF[1] += 2 * settle - 2 * dodge
+    out.bat[0] += 0.38 * check - 0.12 * dodge
+    return out
+  }
   const turn = Math.sin(Math.PI * Math.max(0, (t - LOADED_AT) / (1 - LOADED_AT)))
   pose.hipTurn += timing * turn * 14
   pose.chestTurn += timing * turn * 18
-  pose.head[0] += react * 3 - dodge * 21
-  pose.neck[0] -= dodge * 13
-  pose.hip[0] -= dodge * 6
-  pose.head[1] += dodge * 6 + react * 2
-  pose.hands[0] -= dodge * 12
-  pose.hands[1] -= dodge * 8
-  pose.elbowF[0] -= dodge * 10
-  pose.elbowB[0] -= dodge * 10
-  pose.bat[0] -= dodge * 0.5
-  pose.hands[0] += motion.check * 7
-  pose.elbowB[0] += motion.check * 5
-  pose.bat[0] += motion.check * 1.04
-  pose.bat[1] -= motion.check * 0.14
-  // Taking a pitch: sink a little and turn the chest toward the mitt, hands quiet
-  pose.hip[1] += 2.5 * hold
-  pose.neck[1] += 2.5 * hold
-  pose.head[1] += 2.5 * hold
-  pose.head[0] += 3 * hold
-  pose.chestTurn += 7 * hold
-  pose.hipTurn += 3 * hold
   const wrap = follow * follow
   const short = (1 - finish) * Math.max(0, (follow - 0.4) / 0.6) ** 2
   pose.chestTurn += (miss ? 25 : 12) * wrap - 88 * short
@@ -137,7 +140,7 @@ function battingPose(t: number, motion: SwingMotion | undefined, mirror: number,
   pose.tuck *= finish ** 2
   pose.bat[0] += 1.8 * short
   pose.bat[1] -= short
-  const lean = (miss ? 10 : 4 * timing) * follow
+  const lean = (miss ? 10 : 4 * timing * (1 - motion.track)) * follow
   pose.head[0] += lean
   pose.neck[0] += lean * 0.8
   pose.footB[1] -= 5 * turn
@@ -166,13 +169,15 @@ function battingPose(t: number, motion: SwingMotion | undefined, mirror: number,
   }
   const out = reset ? blend(pose, POSES[0], reset) : pose
   if (style) applyStyle(out, t, reset, style)
-  // After the call the shoulders and bat settle a touch, and the head dips
-  out.neck[1] += 2.5 * settle
-  out.head[1] += 3 * settle
-  out.head[0] -= 2 * settle
-  out.hands[1] += 5 * settle
-  out.elbowF[1] += 3 * settle
-  out.elbowB[1] += 3 * settle
+  if (motion.foul) {
+    // Let the grip pass below the chin as the bat comes off the shoulder.
+    const relax = Math.sin(Math.PI * reset)
+    out.hands[0] -= 4 * relax
+    out.hands[1] += 9 * relax
+    out.elbowF[1] += 6 * relax
+    out.elbowB[1] += 5 * relax
+    out.bat[0] -= 0.18 * relax
+  }
   return out
 }
 
@@ -180,7 +185,7 @@ function battingPose(t: number, motion: SwingMotion | undefined, mirror: number,
  * This batter's own stance and swing, laid over the common one. The stance part holds while they wait and
  * comes back after the swing; the leg kick shows in the load; the swing type shows from the turn to the finish.
  */
-function applyStyle(pose: Pose, t: number, reset: number, style: BatStyle) {
+function applyStyle(pose: Pose, t: number, reset: number, style: BatStyle, planted = 0) {
   const [stance, crouch, hands, kickRaw, swing] = style
   const rest = Math.max(1 - ease((t - LOADED_AT) / 0.24), reset)
   const open = (stance / 100) * rest
@@ -199,12 +204,12 @@ function applyStyle(pose: Pose, t: number, reset: number, style: BatStyle) {
   pose.elbowB[1] -= 4 * high
   pose.bat[0] -= 0.12 * high
   // The kick: the front leg lifts through the load and is planted again by the turn
-  const kick = (kickRaw - 40) / 60 * ease(t / LOADED_AT) * (1 - ease((t - 0.3) / 0.14))
+  const kick = (1 - reset) * (1 - planted) * (kickRaw - 40) / 60 * ease(t / LOADED_AT) * (1 - ease((t - 0.3) / 0.14))
   pose.footF[1] -= 9 * kick
   pose.kneeF[1] -= 6 * kick
   pose.hip[0] -= 1.5 * kick
   // Swing type: an uppercut drops the hands into the turn, drives the hip and lifts the finish
-  const type = swing / 100
+  const type = (1 - reset) * swing / 100
   const into = Math.max(0, 1 - ((t - 0.52) / 0.24) ** 2)
   const finish = ease((t - 0.7) / 0.3)
   pose.hands[1] += 4 * type * into - 7 * type * finish
@@ -234,13 +239,34 @@ export function drawBatter(
 ) {
   const mirror = batHand === "L" ? -1 : 1
   const pose = battingPose(t, motion, mirror, style)
+  // Spray angles are in field coordinates (+x toward right field). Foul
+  // direction is relative to the batter, as in StrikeZoneView.
+  const track = motion?.track ?? 0
+  const look = (motion?.timing ?? 0) * (motion?.foul ? -0.52 : mirror)
+  const elevation = motion?.elevation ?? 0
+  const shoulders = motion?.shoulders ?? 0
+  pose.head[0] += (look * 6 - 4) * track * (motion?.foul ? 0.55 : 1)
+  pose.head[1] -= 4 * elevation * track
+  pose.neck[0] += (look * 3 - 1) * shoulders
+  pose.neck[1] -= 2 * elevation * shoulders
+  pose.chestTurn += (12 - 14 * look) * shoulders
+  pose.hipTurn += (5 - 6 * look) * shoulders
+  pose.hip[1] -= 1.5 * elevation * shoulders
+  // The wrists finish around the shoulder while the eyes stay on the ball.
+  pose.hands[1] += 4 * shoulders
+  pose.elbowF[0] -= 6 * shoulders
+  pose.elbowF[1] += 5 * shoulders
+  // Lower the belt slightly without moving the feet or the contact point.
+  pose.hip[1] += 2
+  pose.kneeF[1] += 1
+  pose.kneeB[1] += 1
   const run = motion?.run ?? 0
   const drop = motion?.drop ?? 0
   const skin = "#f5c5a3"
   const pants = "#1f2937"
   // Build: a taller or thicker player. The feet stay on the ground, and the barrel's aim is worked out in the same scale.
-  const wide = style ? 0.93 + 0.14 * style[6] / 100 : 1
-  const tall = style ? 0.94 + 0.1 * style[5] / 100 : 1
+  const wide = style ? 0.96 + 0.1 * style[6] / 100 : 1
+  const tall = style ? 0.96 + 0.07 * style[5] / 100 : 1
   const originY = y - 40 * scale * tall
 
   ctx.save()
@@ -279,20 +305,27 @@ export function drawBatter(
     const [fx, fy] = project(foot)
     dot([fx + 2, fy + 2], 8, 4.5, "#0b0f19")
   }
+  // Both hands follow the same grip until release. The release point is
+  // fixed in the box so the runner cannot drag the falling bat along.
+  const lower = ease(Math.min(1, drop / 0.35))
+  const falling = Math.max(0, (drop - 0.35) / 0.65)
+  const release: Point = [-14, -5]
   const arm = (shoulder: Joint, elbow: Joint) => {
     const side = shoulder === shoulderF ? 1 : -1
     const joint = project(elbow)
-    const hand = project(pose.hands)
+    const [sx, sy] = project(shoulder)
+    const hand: Point = falling ? [...release] : [...grip]
     if (drop) {
-      const [sx, sy] = project(shoulder)
-      joint[0] += (sx + side * mirror * 12 - joint[0]) * drop
-      joint[1] += (sy + 15 - joint[1]) * drop
-      hand[0] += (sx + side * mirror * 22 - hand[0]) * drop
-      hand[1] += (sy + 6 - hand[1]) * drop
+      const pump = ease(Math.min(1, falling * 1.6))
+      // Opposite elbows drive the first stride instead of lifting together.
+      const drive = side * mirror * Math.sin(Math.PI * run)
+      joint[0] += (sx - side * 3 - drive * mirror * 4 - joint[0]) * lower
+      joint[1] += (sy + 14 - 3 * drive - joint[1]) * lower
+      hand[0] += (sx - side * 10 + 4 * mirror - hand[0]) * pump
+      hand[1] += (sy + 4 + drive * 4 - hand[1]) * pump
     }
     // Share extra reach across both arm segments rather than stretching
     // just the forearm. Preserve the authored bend perpendicular to the arm.
-    const [sx, sy] = project(shoulder)
     const vx = hand[0] - sx
     const vy = hand[1] - sy
     const span = Math.hypot(vx, vy)
@@ -349,30 +382,30 @@ export function drawBatter(
     const lag = entering ? 0.29 * windowAt(0.49) : 0
     // The zone is drawn at a larger scale than the player. Match its
     // perspective through impact, then foreshorten as the barrel turns away.
-    const barrel = aim ? Math.max(40, Math.min(155, Math.hypot(toX, toY) * 1.08)) : 44
+    const barrel = aim ? Math.max(40, Math.hypot(toX, toY) * 1.08) : 44
     const length = 44 * (Math.hypot(...edge) - lag) * (1 - contact) + barrel * contact
     dx = Math.cos(angle) * length
     dy = Math.sin(angle) * length
   }
-  // The hands come down first; the bat leaves them once the arms are low.
-  const thrown = Math.max(0, Math.min(1, (drop - 0.35) / 0.65))
-  if (thrown) {
-    // The bat is let go, tossed a little up and away, spins, and lands flat behind the box.
-    const toss = Math.sin(Math.PI * thrown)
-    grip[0] += (-30 * mirror - grip[0]) * thrown
-    grip[1] += (39 - grip[1]) * thrown * thrown - 16 * toss
-    const angle = Math.atan2(dy, dx)
-    const ground = mirror === 1 ? -Math.PI : 0
-    const spin = -mirror * 1.5 * toss
-    dx = Math.cos(angle + (ground - angle) * thrown + spin) * 44
-    dy = Math.sin(angle + (ground - angle) * thrown + spin) * 44
+  // As the barrel wraps behind the batter, its projection shortens in depth.
+  dx *= 1 - 0.2 * ease((t - 0.76) / 0.24)
+  if (drop) {
+    grip[0] += (release[0] - grip[0]) * lower
+    grip[1] += (release[1] - grip[1]) * lower
+    dx += (-33 - dx) * lower
+    dy += (10 - dy) * lower
+    // Fall under gravity, then let the barrel settle against the dirt.
+    grip[0] -= 6 * falling
+    grip[1] += (37 - release[1]) * falling ** 2
+    dy = Math.min(dy, 37 - grip[1])
+    if (falling) dx = -Math.sqrt(33 ** 2 + 10 ** 2 - dy ** 2)
   }
   const along = (k: number): Point => [grip[0] + dx * k, grip[1] + dy * k]
   const bat = () => {
     line([along(-0.08), along(0.3)], "#2b1d0e", 4)
     line([along(0.3), along(0.6)], "#c99a52", 4.5)
     line([along(0.6), along(1)], "#c99a52", 6.5)
-    if (drop < 0.1) dot(grip, 4.5, 4.5, "#111827")
+    if (!falling) dot(grip, 4.5, 4.5, "#111827")
   }
 
   dot([run * mirror * 37, 40], 34, 8, "rgba(0,0,0,0.3)")
@@ -380,13 +413,10 @@ export function drawBatter(
   leg(hipF, pose.kneeF, pose.footF)
   leg(hipB, pose.kneeB, pose.footB)
 
-  const tucked = pose.tuck > 0.5 && drop < 0.01
+  const tucked = pose.tuck > 0.25 && lower < 0.25
   const behind = !tucked && (pose.hands[2] - chest[2]) > 4
   if (behind) bat()
-  if (tucked) {
-    arm(shoulderF, pose.elbowF)
-    arm(shoulderB, pose.elbowB)
-  }
+  if (tucked) arm(shoulderB, pose.elbowB)
 
   const torso = [shoulderF, shoulderB, hipB, hipF].map(project)
   ctx.fillStyle = uniformColor
@@ -398,18 +428,29 @@ export function drawBatter(
   line([...torso, torso[0]], uniformColor, 13)
   line([project(hipB), project(hipF)], accentColor, 4)
 
-  // Head from behind, helmet with the brim toward the pitcher
+  // Keep the lead forearm connected to the grip, behind the helmet.
+  if (tucked) {
+    arm(shoulderF, pose.elbowF)
+    bat()
+  }
+
+  // Turn the brim behind the crown when looking up the middle. As the
+  // batter accelerates both handednesses turn toward first (screen right).
   const [hx, hy] = project(pose.head)
+  const facing = 1 + (look - 1) * track + (mirror - 1) * ease(run)
+  const back = 1 - Math.abs(facing)
+  const tilt = elevation * track + (motion?.take ? motion.hold * (motion.pitchHeight * 0.42 - 0.26) : 0)
+  const brimY = hy - 2 - 5 * tilt - 3 * back
   dot([hx, hy], 11, 11.5, skin)
-  dot([hx - 1, hy - 4], 12.5, 10, uniformColor)
-  dot([hx + 9, hy - 2], 6, 2.6, uniformColor)
-  dot([hx - 1, hy + 1], 3, 4, uniformColor)
+  dot([hx + (9 + 2 * track) * facing, brimY], 6, 2.6, uniformColor)
+  dot([hx - facing, hy - 4 + 2.6 * back + 1.5 * tilt], 12.5, 10 + back, uniformColor)
+  dot([hx - facing, hy + 1 + 2 * back], 3, 4, uniformColor)
 
   // Both arms stay in view: the front one reaches back across to the grip
   if (!tucked) {
     arm(shoulderF, pose.elbowF)
     arm(shoulderB, pose.elbowB)
   }
-  if (!behind) bat()
+  if (!behind && !tucked) bat()
   ctx.restore()
 }

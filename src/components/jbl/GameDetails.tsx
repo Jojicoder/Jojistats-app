@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { useSearchParams } from "react-router-dom"
 import StrikeZoneView, { type PitchDot, type SwingInfo } from "../record/StrikeZoneView"
-import FieldView, { type BallTraj } from "../record/FieldView"
-import { isGrounder, playKind } from "../record/fieldPlay"
+import FieldView from "../record/FieldView"
+import { PITCH_INTERVAL_MS } from "../record/swingMotion"
+import { playKind } from "../record/fieldPlay"
+import { fieldTimeline } from "../record/fieldTimeline"
 import { teamBadge, teamColors } from "./teamTheme"
 import JBLScoreboard from "./JBLScoreboard"
 import FormReport from "./FormReport"
@@ -167,85 +169,17 @@ function AnimatedScore({
   )
 }
 
-function trajLengthFt(traj: BallTraj): number {
-  let len = 0
-  for (let i = 1; i < traj.length; i += 1) {
-    const [ax, ay, az] = traj[i - 1]
-    const [bx, by, bz] = traj[i]
-    const dx = bx - ax
-    const dy = by - ay
-    const dz = bz - az
-    len += Math.hypot(dx, dy, dz)
-  }
-  return len
-}
-
 function runsScoredCount(value: PlayEvent["runsScored"] | number[] | undefined): number {
   if (Array.isArray(value)) return value.length
   return value ?? 0
 }
 
-function baseRunDistanceFt(result: string): number {
-  const text = result.toLowerCase()
-  if (text.includes("home run")) return 360
-  if (text.includes("triple")) return 270
-  if (text.includes("double")) return 180
-  if (
-    text.includes("single") ||
-    text.includes("ground") ||
-    text.includes("error") ||
-    text.includes("fielder")
-  ) {
-    return 90
-  }
-  return 0
-}
-
-// Diamond-path distance in feet between two bases, following the edges
-// (never cutting across the infield) — matches how FieldView measures a
-// baserunner's path, close enough for timing purposes even though this
-// function only counts whole 90ft hops rather than exact coordinates.
-function baseHopDistanceFt(from: "home" | "first" | "second" | "third", to: "home" | "first" | "second" | "third"): number {
-  const order = ["home", "first", "second", "third"] as const
-  const fromIdx = order.indexOf(from)
-  const toIdx = to === "home" && from !== "home" ? 4 : order.indexOf(to)
-  return Math.max(0, toIdx - fromIdx) * 90
-}
-
-const EXTRA_RUNNER_SPEED_FT_PER_S = 26 // keep in sync with FieldView.tsx
-
-function playAnimationDelay(ev: PlayEvent): number {
-  if (!ev.hit) return 2400
-
-  const result = ev.result.toLowerCase()
-  const grounder = isGrounder(ev.result, ev.hit.la)
-  // extra time for a ball that rolls to the fielder
-  const rollMs = playKind(ev.result) === "hit" || playKind(ev.result) === "ground" ? 1100 : 0
-  const flightMs = Math.min(
-    grounder ? 900 : 1800,
-    Math.max(520, trajLengthFt(ev.hit.traj) * (grounder ? 4.2 : 3.5)),
-  )
-  const throwMs = grounder ? 760 : 0
-  const defenseMs = grounder ? flightMs + throwMs + 650 : flightMs + 1700
-  const runFeet = baseRunDistanceFt(ev.result)
-  const runnerMs = runFeet > 0 ? (runFeet / (result.includes("home run") ? 44 : 32)) * 1000 : 0
-
-  // Runners already on base (not the batter) get their own animation in
-  // FieldView, on their own clock — a safe runner from 2nd/3rd needs just
-  // as much time on screen to visibly complete that run as the batter
-  // does, or this event advances (and the play cuts to "CHANGE"/the next
-  // batter) before they've actually arrived.
-  const isHitPlay = /home run|triple|double|single|beats out|error|fielder's choice/.test(result)
-  const extraRunnerStartMs = grounder ? Math.max(0, flightMs - 150) : !isHitPlay ? flightMs + 150 : 280
-  const extraRunnerFinishMs = ev.runnerAdvances
-    .filter((a) => a.from !== "home")
-    .reduce((max, a) => {
-      const distFt = baseHopDistanceFt(a.from, a.to)
-      const durMs = Math.max(260, (distFt / EXTRA_RUNNER_SPEED_FT_PER_S) * 1000)
-      return Math.max(max, extraRunnerStartMs + durMs)
-    }, 0)
-
-  return Math.min(9800, Math.max(defenseMs, flightMs + runnerMs, extraRunnerFinishMs) + rollMs + 900)
+function playAnimationDelay(ev: PlayEvent, game?: GameData): number {
+  if (!ev.hit || ev.hit.traj.length < 2) return 2400
+  const defenders = game ? defenseNames(game, ev) : {}
+  const code = Object.keys(defenders).find(key => defenders[key] === ev.fielder)
+  return fieldTimeline(ev.hit.traj.map(([x, y, z]) => ({ x, y, z })),
+    ev.result, ev.hit.la, ev.hit.ev, ev.runnerAdvances, code).totalAnimMs
 }
 
 function chanceLabel(bases: PitchEvent["bases"]) {
@@ -259,14 +193,14 @@ function chanceLabel(bases: PitchEvent["bases"]) {
   return "Bases Empty"
 }
 
-function eventDelay(ev: GameEvent, speed: number): number {
+function eventDelay(ev: GameEvent, speed: number, game?: GameData): number {
   const base =
     ev.type === "half_inning"  ? 700 :
-    ev.type === "pitch"        ? 1450 :
+    ev.type === "pitch"        ? PITCH_INTERVAL_MS :
     ev.type === "stolen_base"  ? 1800 :
     ev.type === "pickoff"      ? 1400 :
     ev.type === "substitution" ? 2200 :
-    ev.type === "play"         ? playAnimationDelay(ev) :
+    ev.type === "play"         ? playAnimationDelay(ev, game) :
     1200
   return Math.max(50, base / speed)
 }
@@ -283,10 +217,12 @@ function swingStatus(pitch?: PitchEvent, nextPlay?: PlayEvent): SwingInfo | null
   if (!pitch) return null
   if (pitch.outcome === "in play") {
     const contact = contactGrade(nextPlay?.hit?.ev)
-    const breaksFromSecond = nextPlay?.runnerAdvances.some(a =>
-      a.from === "second" && a.to !== "second" && a.result !== "held"
-    )
-    return { label: "MEET", ...contact, breaksFromSecond, ev: nextPlay?.hit?.ev }
+    const breaks = (base: "first" | "second" | "third") =>
+      !!nextPlay && playKind(nextPlay.result) !== "caught" && nextPlay.runnerAdvances.some(a =>
+        a.from === base && a.to !== base && a.result !== "held")
+    return { label: "MEET", ...contact,
+      breaksFromFirst: breaks("first"), breaksFromSecond: breaks("second"), breaksFromThird: breaks("third"),
+      ev: nextPlay?.hit?.ev, la: nextPlay?.hit?.la, sa: nextPlay?.hit?.sa }
   }
   if (pitch.outcome === "foul") {
     return { label: "SWING", detail: "FOUL", tone: "bg-amber-500 text-white", color: "#f59e0b" }
@@ -301,10 +237,6 @@ type PlayOutMeta = PlayEvent & {
   outsBefore?: number
   outsAfter?: number
   outRunners?: string[]
-}
-
-type PitchingSubEvent = SubstitutionEvent & {
-  team: string
 }
 
 type PitcherMiniLine = {
@@ -474,6 +406,8 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
   const [soundOn, toggleSound] = useBallSound()
   const [announcement, setAnnouncement] = useState<{ label: string; sub: string; color: string } | null>(null)
   const logRef = useRef<HTMLDivElement>(null)
+  const orderRef = useRef<HTMLDivElement>(null)
+  const momentumRef = useRef<HTMLDivElement>(null)
   const liveViewRef = useRef<HTMLDivElement>(null)
 
   // Announcements are otherwise only cleared by whatever event happens to
@@ -526,10 +460,12 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
   const currentEvent = idx > 0 ? events[idx - 1] : null
   const previousEvent = idx > 1 ? events[idx - 2] : null
   const eventState = currentEvent?.type === "stolen_base" || currentEvent?.type === "pickoff"
+    || currentEvent?.type === "advance" || currentEvent?.type === "pitch" || currentEvent?.type === "play"
+    || (currentEvent?.type === "substitution" && currentEvent.subType === "running")
     ? currentEvent
     : null
   const currentScore  = eventState?.score ?? lastPlay?.score ?? lastPitch?.score ?? lastHalf?.score ?? { away: 0, home: 0 }
-  // A half-inning always starts bases-empty with 0 outs — if the half_inning
+  // Extra innings may start with an automatic runner. If the half_inning
   // marker is the most recent event (i.e. we just landed at the top of an
   // inning, whether by normal advance or by jumping to it in the
   // scoreboard), bases/outs must reset here rather than falling through to
@@ -538,9 +474,9 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
     () => eventState
       ? eventState.bases
       : halfIsMostRecent
-        ? { first: null, second: null, third: null }
+        ? lastHalf?.bases ?? { first: null, second: null, third: null }
         : lastPitch?.bases ?? lastPlay?.bases ?? { first: null, second: null, third: null },
-    [eventState, halfIsMostRecent, lastPitch, lastPlay]
+    [eventState, halfIsMostRecent, lastPitch, lastPlay, lastHalf]
   )
   const currentOuts   = eventState
     ? eventState.outs
@@ -574,18 +510,13 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
   const scoreboardFinalScore = revealed ? game.finalScore : currentScore
   const scoreboardEvents = revealed ? events : events.slice(0, idx)
 
-  const pitcher       = lastPitch?.pitcher ?? lastPlay?.pitcher ?? ""
-  const batter        = lastPitch?.batter  ?? lastPlay?.batter  ?? ""
+  const pitcher       = currentEvent?.type === "play" ? currentEvent.pitcher : lastPitch?.pitcher ?? lastPlay?.pitcher ?? ""
+  const batter        = currentEvent?.type === "play" ? currentEvent.batter : lastPitch?.batter ?? lastPlay?.batter ?? ""
   const balls         = lastPitch?.balls   ?? 0
   const strikes       = lastPitch?.strikes ?? 0
   const pickoffEvent = currentEvent?.type === "pickoff" ? currentEvent : null
-  // Steals and pickoffs are called by the plate umpire: safe, or out
-  const umpireSignal = currentEvent?.type === "stolen_base"
-    ? { call: (currentEvent.success ? "safe" : "out") as "safe" | "out", id: idx }
-    : currentEvent?.type === "pickoff"
-      ? { call: (currentEvent.out ? "out" : "safe") as "safe" | "out", id: idx }
-      : null
-  const scoringSide = currentEvent?.type === "play" && currentEvent.runsScored > 0
+  const scoringSide = (currentEvent?.type === "play" && currentEvent.runsScored > 0)
+    || (currentEvent?.type === "advance" && currentEvent.base === "home")
     ? currentEvent.isTop ? "away" : "home"
     : null
 
@@ -600,7 +531,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
     const searchEnd = currentEvent?.type === "play" ? idx - 1 : idx
     let lastPlayIdx = -1
     for (let i = searchEnd - 1; i >= 0; i--) {
-      if (events[i].type === "play") { lastPlayIdx = i; break }
+      if (events[i].type === "play" || events[i].type === "half_inning") { lastPlayIdx = i; break }
     }
     const atBatPitches = events.slice(lastPlayIdx + 1, idx).filter(
       (e): e is PitchEvent => e.type === "pitch" && (e as PitchEvent).px !== undefined
@@ -613,8 +544,12 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
   // useMemo on lastP object identity: same pitch event → same incoming reference → no re-animation
   const pitchIncoming = useMemo<PitchDot | undefined>(() => {
     if (!lastP) return undefined
-    return { px: lastP.px!, pz: lastP.pz!, pitchType: lastP.pitchType, outcome: lastP.outcome, mx: lastP.mx, mz: lastP.mz, velo: lastP.velo }
-  }, [lastP])
+    // An escape can advance several runners. Attach only the first signal
+    // to its pitch, retaining the same object through all subsequent advances.
+    const next = events[events.indexOf(lastP) + 1]
+    const escape = next?.type === "advance" && next.reason !== "balk" ? next.reason : undefined
+    return { escape, px: lastP.px!, pz: lastP.pz!, pitchType: lastP.pitchType, outcome: lastP.outcome, mx: lastP.mx, mz: lastP.mz, velo: lastP.velo }
+  }, [lastP, events])
   const batHand: "L" | "R" = lastP?.batHand ?? "R"
   const pitchHand: "L" | "R" = lastP?.pitchHand ?? "R"
 
@@ -632,7 +567,20 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
     previousEvent.outcome === "in play" &&
     currentEvent.hit !== undefined
   const fieldHit = showField && currentEvent.type === "play" ? currentEvent.hit! : null
-  const defenders = defenseNames(game, currentEvent?.type === "play" ? currentEvent : lastP ?? null)
+  const defenseEvent = currentEvent?.type === "play" ? currentEvent : lastP ?? null
+  const lineups = useMemo(() => {
+    const order = { away: [...game.awayLineup], home: [...game.homeLineup] }
+    for (const event of events.slice(0, idx)) {
+      if (event.type !== "substitution" || event.subType === "pitching") continue
+      const side = order[event.team]
+      const slot = side.indexOf(event.playerOut)
+      if (slot >= 0) side[slot] = event.playerIn
+    }
+    return order
+  }, [events, idx, game.awayLineup, game.homeLineup])
+  const defenders = useMemo(() => defenseNames({
+    ...game, awayLineup: lineups.away, homeLineup: lineups.home,
+  }, defenseEvent), [game, defenseEvent, lineups])
 
   // ── 投手の球数・三振数、バッターの打席履歴 ───────────────────────────────
   const batterResults = useMemo(() => {
@@ -710,7 +658,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
       if (
         ev.type === "substitution" &&
         ev.subType === "pitching" &&
-        (ev as PitchingSubEvent).team === defendingTeamName &&
+        ev.team === (currentTop ? "home" : "away") &&
         !seen.has(ev.playerIn)
       ) {
         seen.add(ev.playerIn)
@@ -737,7 +685,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
     }
 
     return staff
-  }, [currentTop, defendingTeamName, events, idx, pitcher])
+  }, [currentTop, events, idx, pitcher])
   const momentum = useMemo(() => {
     const battingScore = currentTop ? currentScore.away : currentScore.home
     const fieldingScore = currentTop ? currentScore.home : currentScore.away
@@ -770,11 +718,11 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
     // A play's own delay is how long its animation needs on screen, so it
     // belongs after the play is shown. Before a hit appears, wait only for the
     // pitch that put the ball in play.
-    const delay = currentEvent?.type === "play"
-      ? eventDelay(currentEvent, speed)
-      : ev.type === "play" && ev.hit && currentEvent?.type === "pitch"
+    const delay = currentEvent?.type === "play" || currentEvent?.type === "pickoff" || currentEvent?.type === "stolen_base"
+      ? eventDelay(currentEvent, speed, game)
+      : currentEvent?.type === "pitch" && (ev.type === "pickoff" || ev.type === "stolen_base" || (ev.type === "play" && ev.hit))
         ? eventDelay(currentEvent, speed)
-        : eventDelay(ev, speed)
+        : eventDelay(ev, speed, game)
     const timer = setTimeout(() => {
       if (ev.type === "half_inning") {
         setAnnouncement(idx > 0 ? { label: "CHANGE", sub: halfLabel(ev.inning, ev.isTop), color: "#94a3b8" } : null)
@@ -802,23 +750,17 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
           emoji: resultEmoji(ev.result),
           runs: ev.runsScored,
         }])
-      } else if (ev.type === "stolen_base") {
-        const a = ev.success
-          ? { label: "STOLEN BASE", sub: `${ev.runner} → ${ev.base}`, color: "#22c55e" }
-          : { label: "CAUGHT STEALING", sub: ev.runner, color: "#ef4444" }
-        setAnnouncement(a)
-        sfx("call", undefined, ev.success ? CALLS["STOLEN BASE"] : CALLS["GROUND OUT"])
-        setLog(l => [...l, announceLogEntry(ev)])
-      } else if (ev.type === "pickoff") {
-        const a = ev.out
-          ? { label: "PICKOFF OUT", sub: `${ev.runner} at ${ev.base}`, color: "#f97316" }
-          : { label: "PICKOFF", sub: `${ev.runner} safe`, color: "#94a3b8" }
-        setAnnouncement(a)
-        sfx("call", undefined, ev.out ? CALLS["GROUND OUT"] : CALLS.PICKOFF)
+      } else if (ev.type === "advance" || ev.type === "stolen_base" || ev.type === "pickoff") {
+        setAnnouncement(ev.type === "advance" ? {
+          label: ev.reason.replace("_", " ").toUpperCase(),
+          sub: `${ev.runner} to ${ev.base}`,
+          color: "#fbbf24",
+        } : null)
         setLog(l => [...l, announceLogEntry(ev)])
       } else if (ev.type === "substitution") {
         const label = ev.subType === "pitching" ? "PITCHING CHANGE"
           : ev.subType === "batting" ? "PINCH HITTER"
+          : ev.subType === "running" ? "PINCH RUNNER"
           : "SUBSTITUTION"
         setAnnouncement({ label, sub: `${ev.playerIn} for ${ev.playerOut}`, color: "#818cf8" })
         if (ev.subType === "pitching") sfx("call", undefined, CALLS["PITCHING CHANGE"])
@@ -827,7 +769,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
       setIdx(i => i + 1)
     }, delay)
     return () => clearTimeout(timer)
-  }, [idx, events, isDone, speed, currentEvent, isVisible, paused])
+  }, [idx, events, game, isDone, speed, currentEvent, isVisible, paused])
 
   useEffect(() => {
     if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight
@@ -878,6 +820,9 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
   const awayColor = teamColors(game.away).primary
   const homeColor = teamColors(game.home).primary
   const scoreFlashColor = scoringSide === "away" ? awayColor : scoringSide === "home" ? homeColor : "transparent"
+  // The side panels stay full size in every view so the score never changes size between the pitch view and the field.
+  const leftPanelScale = ""
+  const rightPanelScale = ""
   const scoreFlashStyle = {
     "--jbl-score-flash": `color-mix(in srgb, ${scoreFlashColor} 24%, transparent)`,
   } as CSSProperties & Record<"--jbl-score-flash", string>
@@ -1042,6 +987,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
             {fieldHit ? (
               <FieldView
                 key={`field-${idx}`}
+                speed={speed}
                 traj={fieldHit.traj}
                 exitVelo={fieldHit.ev}
                 launchAngle={fieldHit.la}
@@ -1075,9 +1021,14 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                 playResult={displayedPlay?.result}
                 swing={swing}
                 runnerOnSecond={!!currentBases.second}
+                hasRunners={!!(currentBases.first || currentBases.second || currentBases.third)}
                 runnerColor={offenseColors.primary}
                 pickoff={pickoffEvent}
-                umpireSignal={umpireSignal}
+                steal={currentEvent?.type === "stolen_base" ? currentEvent : null}
+                orderRef={orderRef}
+                momentumRef={momentumRef}
+                runnerOnFirst={currentBases.first}
+                runnerOnThird={currentBases.third}
                 hideOverlay={!!announcement}
                 speed={speed}
               />
@@ -1119,15 +1070,13 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
               </div>
             )}
 
-            {/* Batting order for the team currently up. JBL lineups are
-                8 hitters — no DH, and pitchers never bat — so there's no
-                9th slot to show. */}
-            <div className="absolute top-4 left-4 hidden pointer-events-none select-none overflow-hidden rounded-2xl bg-black/75 text-white md:block" style={{ minWidth: 260 }}>
+            {/* Batting order with substitutions through the current event. */}
+            <div ref={orderRef} className={`absolute top-4 left-4 hidden pointer-events-none select-none overflow-hidden rounded-2xl bg-black/75 text-white md:block origin-top-left ${leftPanelScale}`} style={{ minWidth: 260 }}>
               <div className="bg-white/10 px-5 py-2.5 text-center text-sm font-black tracking-[0.18em] text-gray-300 uppercase">
                 {currentTop ? awayShort : homeShort} Order
               </div>
               <div className="px-3 py-3 space-y-1">
-                {(currentTop ? game.awayLineup : game.homeLineup).map((name, i) => {
+                {(currentTop ? lineups.away : lineups.home).map((name, i) => {
                   const isCurrent = name === batter
                   return (
                     <div
@@ -1160,7 +1109,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
               </div>
             </div>
 
-            <div className="absolute bottom-4 left-4 hidden w-[260px] pointer-events-none select-none overflow-hidden rounded-2xl bg-black/75 text-white md:block">
+            <div ref={momentumRef} className={`absolute bottom-4 left-4 hidden w-[260px] pointer-events-none select-none overflow-hidden rounded-2xl bg-black/75 text-white md:block origin-bottom-left ${leftPanelScale}`}>
               <div className="flex items-center justify-between bg-white/10 px-4 py-2">
                 <span className="text-xs font-black uppercase tracking-[0.18em] text-gray-300">Momentum</span>
                 <span className="text-xs font-black" style={{ color: onDark(offenseColors.primary) }}>{momentum.label}</span>
@@ -1255,7 +1204,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
               )}
             </div>
 
-            <div className="absolute right-4 top-4 hidden w-[340px] lg:w-[400px] pointer-events-none select-none flex-col gap-3 text-white md:flex">
+            <div className={`absolute right-4 top-4 hidden w-[340px] lg:w-[400px] pointer-events-none select-none flex-col gap-3 text-white md:flex origin-top-right ${rightPanelScale}`}>
               <div
                 className={`overflow-hidden rounded-2xl bg-black/75 ${scoringSide ? "jbl-score-flash" : ""}`}
                 style={scoreFlashStyle}

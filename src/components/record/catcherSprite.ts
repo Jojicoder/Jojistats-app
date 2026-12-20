@@ -12,6 +12,8 @@ export type CatchPlan = {
   /** Milliseconds since the ball arrived, negative before that. */
   sinceArrival: number
   /** False when the bat meets the ball. */
+  velo?: number
+  escape?: "wild_pitch" | "passed_ball"
   low?: boolean
   foul?: boolean
   catches: boolean
@@ -40,7 +42,7 @@ export function drawCatcher(
   const reach = plan.target && plan.catches
     ? smooth((plan.flight - 0.35) / 0.65) * (1 - smooth((plan.sinceArrival - 620) / 360))
     : 0
-  const give = plan.catches && plan.sinceArrival >= 0
+  const give = plan.catches && !plan.escape && plan.sinceArrival >= 0
     ? Math.sin(Math.PI * Math.min(1, plan.sinceArrival / 240))
     : 0
   // A foul or a ball in play only makes the mitt flinch
@@ -50,6 +52,11 @@ export function drawCatcher(
   const mitt = {
     x: set.x + ((plan.target?.x ?? set.x) - set.x) * reach,
     y: set.y + ((plan.target?.y ?? set.y) - set.y) * reach + 4 * flinch * s,
+  }
+  // A wild pitch beats the reach. A passed ball gets to the pocket first.
+  if (plan.escape === "wild_pitch") {
+    mitt.x += (set.x - mitt.x) * 0.38 * reach
+    mitt.y -= 6 * s * reach
   }
   const block = plan.low ? reach : 0
   const frame = plan.catches && !plan.low ? smooth(plan.sinceArrival / 145) * reach : 0
@@ -74,7 +81,7 @@ export function drawCatcher(
   const bone = 19 * s
   const factor = Math.min(1, 1.94 * bone / (Math.hypot(aimX, aimY) || 1))
   const dx = aimX * factor
-  const dy = aimY * factor + (give * 5 - frame * 2) * s
+  const dy = aimY * factor + (give * 5 * ((plan.velo ?? 90) / 90) ** 2 - frame * 2) * s
   const wrist = { x: shoulder.x + dx, y: shoulder.y + dy }
   mitt.x = wrist.x + 2 * s
   mitt.y = wrist.y - 7 * s
@@ -117,6 +124,7 @@ export function drawCatcher(
     }
   }
   kit.head(head, 0, -1, "mask", secondary)
-  kit.mitt(point(mitt), -0.25, true, plan.catches && plan.sinceArrival >= 0 && reach > 0.5)
+  kit.mitt(point(mitt), -0.25, true, !plan.escape && plan.catches && plan.sinceArrival >= 0 && reach > 0.5)
   ctx.restore()
+  return mitt
 }
