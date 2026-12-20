@@ -13,16 +13,16 @@ export function runProgress(t: number) {
 // The body is jointed in three dimensions: a forward, b to the runner's right, h up.
 // It is posed in its own frame and projected onto the heading, so a runner coming
 // straight at the camera keeps two legs and two shoulders instead of one stick.
-type V = [number, number, number]
-type Body = {
+export type V = [number, number, number]
+export type Body = {
   hip: V; neck: V; head: V
   knee: [V, V]; foot: [V, V]; elbow: [V, V]; hand: [V, V]
   /** Shoulder line turned against the hips, radians */
   twist: number
 }
 
-const HIP_HALF = 2.4
-const SHOULDER_HALF = 3.4
+export const HIP_HALF = 2.4
+export const SHOULDER_HALF = 3.4
 const THIGH = 6
 const SHIN = 6.3
 const UPPER_ARM = 4.2
@@ -45,11 +45,11 @@ const ease = (v: number) => {
   const t = Math.max(0, Math.min(1, v))
   return t * t * (3 - 2 * t)
 }
-const across = (center: V, half: number, turn: number, side: number): V =>
+export const across = (center: V, half: number, turn: number, side: number): V =>
   [center[0] + side * half * Math.sin(turn), center[1] + side * half * Math.cos(turn), center[2]]
 
 /** Standing, jogging, sprinting or set to go, from the stride phase. */
-function uprightBody(phase: number, mode: "run" | "jog" | "stand" | "ready", covered: number): Body {
+export function uprightBody(phase: number, mode: "run" | "jog" | "stand" | "ready", covered: number): Body {
   const running = mode === "run" || mode === "jog"
   const swing = mode === "run" ? 0.8 : 0.5
   const tilt = mode === "run" ? 0.26 + 0.14 * Math.max(0, 1 - covered / 18)
@@ -112,9 +112,35 @@ const DIVE: Body = {
   elbow: [[-0.5, -3.2, 2.4], [-0.5, 3.2, 2.4]], hand: [[5.5, -3, 1.4], [5.5, 3, 1.4]],
 }
 
+/** Knee or elbow for a two-bone limb from `from` to `to`, bending toward `side` (+1 forward, -1 down/back). */
+export function bend(from: V, to: V, upper: number, lower: number, side: number): V {
+  const dx = to[0] - from[0], dh = to[2] - from[2]
+  const dist = Math.max(0.001, Math.hypot(dx, dh))
+  const reach = Math.min(dist, upper + lower - 0.01)
+  const along = (upper * upper - lower * lower + reach * reach) / (2 * reach)
+  const out = Math.sqrt(Math.max(0, upper * upper - along * along))
+  const ux = dx / dist, uh = dh / dist
+  const px = -uh * side, ph = ux * side
+  return [from[0] + ux * along + px * out, from[1] + (to[1] - from[1]) * (along / upper) * 0.5, from[2] + uh * along + ph * out]
+}
+
+export function reachArm(shoulder: V, hand: V): V {
+  const dist = Math.hypot(hand[0] - shoulder[0], hand[2] - shoulder[2])
+  const half = Math.max(4.2, dist / 2 + 0.1)
+  const a = bend(shoulder, hand, half, half, 1)
+  const b = bend(shoulder, hand, half, half, -1)
+  return a[2] < b[2] ? a : b
+}
+
 /** Draws a posed body at the origin, turned to face `(ux, uy)` on the screen. */
-function paintBody(
+export function paintBody(
   ctx: CanvasRenderingContext2D, body: Body, reach: number, ux: number, uy: number, color: string, accent: string,
+  /** A fielder: cap colour apart from the jersey, and which hand wears the glove (0 far, 1 near) */
+  gear: {
+    cap?: string; mitt?: number; mittTilt?: number
+    /** An umpire: trousers colour, sleeves to the wrist, fists, and no legs when only the top shows */
+    pants?: string; sleeves?: boolean; fist?: number; upperOnly?: boolean
+  } = {},
 ) {
   const skin = "#f5c5a3"
   const limb = (ax: number, ay: number, bx: number, by: number, cx: number, cy: number, stroke: string, width: number) => {
@@ -148,9 +174,9 @@ function paintBody(
   for (const k of [0, 1]) {
     const hp = at(hips[k]), kn = at(body.knee[k]), ft = at(body.foot[k])
     const legDepth = depth(mid(body.knee[k], body.foot[k]))
-    parts.push({
+    if (!gear.upperOnly) parts.push({
       depth: legDepth, draw: () => {
-        limb(hp[0], hp[1], kn[0], kn[1], ft[0], ft[1], legDepth > torsoDepth ? "#f1f5f9" : "#cbd5e1", 3.6)
+        limb(hp[0], hp[1], kn[0], kn[1], ft[0], ft[1], gear.pants ?? (legDepth > torsoDepth ? "#f1f5f9" : "#cbd5e1"), 3.6)
         // Spikes point the way the runner is going
         const toe = at([body.foot[k][0] + 2.8, body.foot[k][1], body.foot[k][2] + 0.2])
         limb(ft[0], ft[1], (ft[0] + toe[0]) / 2, (ft[1] + toe[1]) / 2, toe[0], toe[1], "#1e293b", 2.6)
@@ -160,8 +186,26 @@ function paintBody(
     const armDepth = depth(mid(body.elbow[k], body.hand[k]))
     parts.push({
       depth: armDepth, draw: () => {
-        limb(el[0], el[1], (el[0] + hd[0]) / 2, (el[1] + hd[1]) / 2, hd[0], hd[1], skin, 2.4)
+        limb(el[0], el[1], (el[0] + hd[0]) / 2, (el[1] + hd[1]) / 2, hd[0], hd[1], gear.sleeves ? color : skin, gear.sleeves ? 3.2 : 2.4)
         limb(sh[0], sh[1], (sh[0] + el[0]) / 2, (sh[1] + el[1]) / 2, el[0], el[1], color, 3.4)
+        if (gear.fist) {
+          ctx.beginPath()
+          ctx.arc(hd[0], hd[1], gear.fist, 0, Math.PI * 2)
+          ctx.fillStyle = skin
+          ctx.fill()
+          ctx.lineWidth = 0.9
+          ctx.strokeStyle = "#0f172a"
+          ctx.stroke()
+        }
+        if (gear.mitt === k) {
+          ctx.beginPath()
+          ctx.ellipse(hd[0], hd[1], 3.6, 4, -0.5 + (gear.mittTilt ?? 0), 0, Math.PI * 2)
+          ctx.fillStyle = "#bf7738"
+          ctx.fill()
+          ctx.lineWidth = 1.4
+          ctx.strokeStyle = "#0f172a"
+          ctx.stroke()
+        }
       },
     })
   }
@@ -199,7 +243,7 @@ function paintBody(
   ctx.beginPath()
   ctx.arc(hx, hy, 4.1, 0, Math.PI * 2)
   ctx.fill()
-  ctx.fillStyle = color
+  ctx.fillStyle = gear.cap ?? color
   ctx.beginPath()
   if (facing) ctx.arc(hx, hy - 0.5, 4.6, Math.PI, Math.PI * 2)
   else ctx.arc(hx, hy - 0.2, 4.6, Math.PI * 0.86, Math.PI * 2.14)
@@ -214,11 +258,12 @@ function paintBody(
     ctx.stroke()
   }
   if (facing) {
-    ctx.fillStyle = color
+    ctx.fillStyle = gear.cap ?? color
     ctx.strokeStyle = "#0f172a"
     ctx.lineWidth = 0.9
     ctx.beginPath()
-    ctx.ellipse(hx + ux * 3.4, hy - 0.4 + Math.max(0, uy) * 2.4, 2.2 + (1 - Math.abs(ux)) * 1.8, 1.3, 0, 0, Math.PI * 2)
+    ctx.ellipse(hx + ux * (3.4 + 1.6 * Math.abs(ux)), hy - 0.9 + Math.max(0, uy) * 2.4 + 0.5 * (1 - Math.abs(ux)),
+      2.2 + (1 - Math.abs(ux)) * 1.8 + Math.abs(ux) * 1.1, 1.3 - 0.4 * Math.abs(ux), 0, 0, Math.PI * 2)
     ctx.fill()
     ctx.fillStyle = "rgba(0,0,0,0.28)"
     ctx.fill()

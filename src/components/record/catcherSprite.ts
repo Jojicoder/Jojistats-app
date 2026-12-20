@@ -11,6 +11,8 @@ export type CatchPlan = {
   /** Milliseconds since the ball arrived, negative before that. */
   sinceArrival: number
   /** False when the bat meets the ball. */
+  low?: boolean
+  foul?: boolean
   catches: boolean
 }
 
@@ -33,7 +35,7 @@ export function drawCatcher(
   const s = scale
   // The mitt waits just under the zone, reaches as the ball comes in, gives a
   // little on the catch, then returns
-  const set = { x: x - 7 * s, y: plateY - 17 * s }
+  const set = { x: x - 16 * s, y: Math.max(plateY - 17 * s, bottom - 53 * s) }
   const reach = plan.target && plan.catches
     ? smooth((plan.flight - 0.35) / 0.65) * (1 - smooth((plan.sinceArrival - 620) / 360))
     : 0
@@ -46,28 +48,36 @@ export function drawCatcher(
     : 0
   const mitt = {
     x: set.x + ((plan.target?.x ?? set.x) - set.x) * reach,
-    y: set.y + ((plan.target?.y ?? set.y) - set.y) * reach + (5 * give + 4 * flinch) * s,
+    y: set.y + ((plan.target?.y ?? set.y) - set.y) * reach + 4 * flinch * s,
   }
+  const block = plan.low ? reach : 0
+  const frame = plan.catches && !plan.low ? smooth(plan.sinceArrival / 145) * reach : 0
+  mitt.x += (set.x - mitt.x) * 0.075 * frame
   const hips = bottom + 4 * s
-  const shoulderY = bottom - 17 * s
+  const shoulderY = bottom - (17 + 12 * reach - 18 * block + (plan.foul ? 9 : 3) * flinch) * s
   const headY = shoulderY - 9 * s
   // The body shifts a little toward a wide pitch
-  const lean = (mitt.x - set.x) * 0.18
+  const lean = Math.max(-20 * s, Math.min(20 * s, (mitt.x - set.x) * (0.26 + block * 0.24))) + flinch * 5 * s
 
   ctx.save()
   ctx.lineCap = "round"
   ctx.lineJoin = "round"
 
-  // Glove arm: two bones of fixed length, the elbow bent outward. The pitch is
-  // plotted well above the crouch, so out of reach only the glove travels.
+  // Keep the elbow visible as the mitt reaches into the magnified zone.
   // Drawn before the body: seen from behind, the arm reaches out beyond it
   const shoulder = { x: x + lean - 14 * s, y: shoulderY + 2 * s }
-  const wrist = { x: mitt.x - 2 * s, y: mitt.y + 7 * s }
-  const dx = wrist.x - shoulder.x
-  const dy = wrist.y - shoulder.y
+  // The strike-zone overlay is much taller than the catcher. Project
+  // its target into the catcher's reach, leaving the pitch marker intact.
+  const aimX = mitt.x - 2 * s - shoulder.x
+  const aimY = mitt.y + 7 * s - shoulder.y
+  const bone = 19 * s
+  const factor = Math.min(1, 1.94 * bone / (Math.hypot(aimX, aimY) || 1))
+  const dx = aimX * factor
+  const dy = aimY * factor + (give * 5 - frame * 2) * s
+  const wrist = { x: shoulder.x + dx, y: shoulder.y + dy }
+  mitt.x = wrist.x + 2 * s
+  mitt.y = wrist.y - 7 * s
   const span = Math.hypot(dx, dy) || 1
-  // Longer bones for a longer reach keep the elbow from folding up
-  const bone = Math.max(17 * s, span * 0.56)
   const bend = Math.sqrt(Math.max(0, bone * bone - (span * span) / 4))
   // Perpendicular to the reach, on the side away from the body
   const out = dy > 0 ? -1 : 1
@@ -75,38 +85,34 @@ export function drawCatcher(
     x: shoulder.x + dx / 2 + (out * dy / span) * bend,
     y: shoulder.y + dy / 2 - (out * dx / span) * bend,
   }
-  const armAlpha = 1 - smooth((span - 38 * s) / (8 * s))
-  const limb = (from: Point, to: Point, width: number, fill: string) => {
-    for (const [style, w] of [["#0f172a", width + 1.6 * s], [fill, width]] as const) {
+  for (const [style, width] of [["#0f172a", 8.4 * s], [color, 6.8 * s]] as const) {
+    ctx.strokeStyle = style
+    ctx.lineWidth = width
+    ctx.beginPath()
+    ctx.moveTo(shoulder.x, shoulder.y)
+    ctx.lineTo(elbow.x, elbow.y)
+    ctx.lineTo(wrist.x, wrist.y)
+    ctx.stroke()
+  }
+
+  // The bare hand rests on the thigh behind the mitt arm, ready to take the ball out of the glove
+  {
+    const top = { x: x + lean + 14 * s, y: shoulderY + 2 * s }
+    const hand = { x: x + 21 * s + lean * 0.5 + 3 * s * give, y: hips - 8 * s - 3 * s * reach }
+    const elbowOff = { x: top.x + 15 * s + 2 * s * reach, y: (top.y + hand.y) / 2 }
+    for (const [style, width] of [["#0f172a", 8 * s], [color, 6.4 * s]] as const) {
       ctx.strokeStyle = style
-      ctx.lineWidth = w
+      ctx.lineWidth = width
       ctx.beginPath()
-      ctx.moveTo(from.x, from.y)
-      ctx.lineTo(to.x, to.y)
+      ctx.moveTo(top.x, top.y)
+      ctx.lineTo(elbowOff.x, elbowOff.y)
+      ctx.lineTo(hand.x, hand.y)
       ctx.stroke()
     }
-  }
-  const skin = "#f5c5a3"
-  if (armAlpha > 0) {
-    // A long sleeve the whole way, one even width; only the wrist shows
-    ctx.save()
-    ctx.globalAlpha *= armAlpha
-    for (const [style, w] of [["#0f172a", 8.4 * s], [color, 6.8 * s]] as const) {
-      ctx.strokeStyle = style
-      ctx.lineWidth = w
-      ctx.beginPath()
-      ctx.moveTo(shoulder.x, shoulder.y)
-      ctx.lineTo(elbow.x, elbow.y)
-      ctx.lineTo(wrist.x, wrist.y)
-      ctx.stroke()
-    }
-    ctx.restore()
-  }
-  if (armAlpha < 1) {
-    ctx.save()
-    ctx.globalAlpha *= 1 - armAlpha
-    limb(wrist, { x: wrist.x - (dx / span) * 8 * s, y: wrist.y - (dy / span) * 8 * s }, 5 * s, skin)
-    ctx.restore()
+    ctx.fillStyle = "#e5b48f"
+    ctx.beginPath()
+    ctx.arc(hand.x, hand.y, 3.6 * s, 0, Math.PI * 2)
+    ctx.fill()
   }
 
   // Jersey back
@@ -117,6 +123,9 @@ export function drawCatcher(
   ctx.quadraticCurveTo(x + lean, shoulderY - 9 * s, x + lean + 14 * s, shoulderY - 4 * s)
   ctx.quadraticCurveTo(x + lean + 29 * s, shoulderY, x + 17 * s, hips)
   ctx.fill()
+  ctx.strokeStyle = "#0f172a"
+  ctx.lineWidth = 1.6 * s
+  ctx.stroke()
   // Protector straps
   ctx.strokeStyle = secondary
   ctx.lineWidth = 3 * s
@@ -127,7 +136,9 @@ export function drawCatcher(
     ctx.stroke()
   }
 
-  // Helmet with the mask straps at the sides
+  // Neck, then the helmet with the mask straps at the sides
+  ctx.fillStyle = "#e5b48f"
+  ctx.fillRect(x + lean - 4 * s, headY + 5 * s, 8 * s, 8 * s)
   ctx.fillStyle = secondary
   ctx.beginPath()
   ctx.arc(x + lean, headY, 9.5 * s, 0, Math.PI * 2)
@@ -137,6 +148,18 @@ export function drawCatcher(
   ctx.beginPath()
   ctx.arc(x + lean, headY, 9.5 * s, Math.PI * 0.12, Math.PI * 0.88)
   ctx.stroke()
+  // Back plate of the mask frame and the ear flaps
+  ctx.strokeStyle = "#0f172a"
+  ctx.lineWidth = 1.2 * s
+  ctx.beginPath()
+  ctx.arc(x + lean, headY, 9.5 * s, 0, Math.PI * 2)
+  ctx.stroke()
+  ctx.fillStyle = "rgba(0,0,0,0.22)"
+  for (const side of [-1, 1]) {
+    ctx.beginPath()
+    ctx.ellipse(x + lean + side * 9 * s, headY + 2 * s, 2.6 * s, 4.6 * s, 0, 0, Math.PI * 2)
+    ctx.fill()
+  }
 
   // Mitt: the back of the glove, thumb toward the body
   ctx.fillStyle = "#6b3f1e"
