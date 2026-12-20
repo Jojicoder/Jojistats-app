@@ -337,6 +337,8 @@ function announceLogEntry(ev: AdvanceEvent | StolenBaseEvent | PickoffEvent | Su
   return { kind: "announce", text: `${label}: ${ev.playerIn} for ${ev.playerOut}`, emoji: "🔄" }
 }
 
+const CHALLENGE_MS = 1500
+
 function challengeText(ch: NonNullable<PitchEvent["challenge"]>): string {
   const who = { batter: "Batter", pitcher: "Pitcher", catcher: "Catcher" }[ch.by]
   const to = ch.call === "strike" ? "ball" : "strike"
@@ -725,11 +727,13 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
     // A play's own delay is how long its animation needs on screen, so it
     // belongs after the play is shown. Before a hit appears, wait only for the
     // pitch that put the ball in play.
-    const delay = currentEvent?.type === "play" || currentEvent?.type === "pickoff" || currentEvent?.type === "stolen_base"
+    const baseDelay = currentEvent?.type === "play" || currentEvent?.type === "pickoff" || currentEvent?.type === "stolen_base"
       ? eventDelay(currentEvent, speed, game)
       : currentEvent?.type === "pitch" && (ev.type === "pickoff" || ev.type === "stolen_base" || (ev.type === "play" && ev.hit))
         ? eventDelay(currentEvent, speed)
         : eventDelay(ev, speed, game)
+    // An ABS challenge gets a moment on screen before play moves on.
+    const delay = baseDelay + (currentEvent?.type === "pitch" && currentEvent.challenge ? CHALLENGE_MS / speed : 0)
     const timer = setTimeout(() => {
       if (ev.type === "half_inning") {
         setAnnouncement(idx > 0 ? { label: "CHANGE", sub: halfLabel(ev.inning, ev.isTop), color: "#94a3b8" } : null)
@@ -1078,6 +1082,31 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
               </div>
             )}
 
+            {/* ABS challenge on the pitch just thrown: who asked, and whether the call changed. */}
+            {currentEvent?.type === "pitch" && currentEvent.challenge && !announcement && (
+              <div
+                className="absolute top-[31%] left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 pointer-events-none select-none"
+                style={{ animation: "fadeInPop 0.18s ease-out forwards" }}
+              >
+                <span
+                  className="font-black tracking-widest whitespace-nowrap"
+                  style={{
+                    fontSize: "clamp(1rem, 5vw, 1.6rem)",
+                    color: currentEvent.challenge.overturned ? "#22c55e" : "#f87171",
+                    textShadow: "0 2px 8px rgba(0,0,0,0.95)",
+                  }}
+                >
+                  ABS CHALLENGE · {currentEvent.challenge.overturned ? "OVERTURNED" : "CALL STANDS"}
+                </span>
+                <span
+                  className="font-bold uppercase tracking-widest"
+                  style={{ fontSize: "clamp(0.75rem, 3.4vw, 1.05rem)", color: "#e2e8f0", textShadow: "0 2px 6px rgba(0,0,0,0.9)" }}
+                >
+                  {{ batter: "Batter", pitcher: "Pitcher", catcher: "Catcher" }[currentEvent.challenge.by]} · was {currentEvent.challenge.call} · {currentEvent.challenge.left} left
+                </span>
+              </div>
+            )}
+
             {/* Batting order with substitutions through the current event. */}
             <div ref={orderRef} className={`absolute top-4 left-4 hidden pointer-events-none select-none overflow-hidden rounded-2xl bg-black/75 text-white md:block origin-top-left ${leftPanelScale}`} style={{ minWidth: 260 }}>
               <div className="bg-white/10 px-5 py-2.5 text-center text-sm font-black tracking-[0.18em] text-gray-300 uppercase">
@@ -1114,6 +1143,11 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                     </div>
                   )
                 })}
+                {!!game.injuredList?.length && (
+                  <div className="mt-2 border-t border-white/10 px-3 pt-2 text-[11px] leading-snug text-gray-400">
+                    <span className="font-black tracking-widest text-red-300">IL</span> {game.injuredList.join(" · ")}
+                  </div>
+                )}
               </div>
             </div>
 

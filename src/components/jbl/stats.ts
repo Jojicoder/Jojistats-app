@@ -14,6 +14,7 @@ export function normalizeGame(game: JblGameJson): GameData {
   return {
     gameId: game.gameId,
     rainShortened: game.rainShortened,
+    injuredList: game.injuredList,
     date: game.date,
     away: game.away,
     home: game.home,

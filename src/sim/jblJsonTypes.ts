@@ -178,6 +178,8 @@ export type JblStyles = Record<string, { pitch?: number[]; bat?: number[] }>
 
 export type JblGameJson = {
   rainShortened?: boolean
+  /** Players on the injured list that day, both teams. */
+  injuredList?: string[]
   schemaVersion: 1
   gameId: string
   season: number

@@ -171,6 +171,7 @@ export type GameEvent =
 
 export type GameData = {
   rainShortened?: boolean
+  injuredList?: string[]
   gameId?: string
   date: string
   away: string
