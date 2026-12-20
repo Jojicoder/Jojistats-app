@@ -100,16 +100,13 @@ export function drawCatcher(
   kit.collar(neck, head)
   kit.torso([x, hips], neck, -1)
   // Shoulder pads and crossed harness on the back of the protector.
-  ctx.lineWidth = 1.6 * s
   for (const side of [-1, 1]) {
     ctx.beginPath()
     ctx.ellipse(x + lean + side * 13 * s, shoulderY + 2 * s, 6.5 * s, 5.5 * s, side * 0.42, 0, Math.PI * 2)
     ctx.fillStyle = secondary
     ctx.fill()
-    ctx.strokeStyle = "#101c2e"
-    ctx.stroke()
   }
-  for (const [stroke, width] of [["#101c2e", 4.3], [secondary, 3], [accent, 0.65]] as const) {
+  for (const [stroke, width] of [[secondary, 3.6], [accent, 0.85]] as const) {
     ctx.strokeStyle = stroke
     ctx.lineWidth = width * s
     for (const side of [-1, 1]) {
