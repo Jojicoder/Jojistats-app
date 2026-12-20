@@ -1,4 +1,4 @@
-import { drawPitchBall, flightMs, receiveDelay } from "./pitchBall"
+import { drawPitchBall, drawReturnThrow, flightMs, receiveDelay, returnPose } from "./pitchBall"
 import { baseTiming, drawBasePlay, type BasePlay } from "./basePlay"
 import { drawRunnerCameras } from "./runnerCamera"
 import { drawLeadOff } from "./runnerSprite"
@@ -565,6 +565,7 @@ export default function StrikeZoneView({
         low: (anim.target?.pz ?? 2) < 1.1,
         foul: anim.pendingSwing?.detail === "FOUL",
         catches: !anim.pendingSwing || anim.pendingSwing.detail === "MISS",
+        throwBack: anim.target ? returnPose(anim.target, anim.pendingSwing, afterPlate) : 0,
       })
 
       for (const dot of historyRef.current) {
@@ -591,6 +592,12 @@ export default function StrikeZoneView({
           from: releasePoint, plate: crossing, mitt, zone, w, h, scale: boxScale,
           hand: pitchHand === "R" ? 1 : -1,
           foulDirection: pullsFoul(anim.target.px, anim.target.pz) ? pull : -pull,
+        })
+      }
+
+      if (anim.target && crossing) {
+        drawReturnThrow(ctx, anim.target, anim.pendingSwing, afterPlate, {
+          from: releasePoint, mitt, hand: mitt.hand, scale: boxScale, side: pitchHand === "R" ? 1 : -1,
         })
       }
 

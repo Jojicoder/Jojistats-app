@@ -407,6 +407,26 @@ export async function getJblDraft(year?: number): Promise<JblDraftFiles | null> 
   return null
 }
 
+/** Pregame preview of one game: probable starters and the engine's win probability. */
+export type JblPreviewGame = {
+  gameId: string
+  date: string
+  away: string
+  home: string
+  venue: string
+  awayStarter: { name: string; hand: "L" | "R"; overall: number }
+  homeStarter: { name: string; hand: "L" | "R"; overall: number }
+  winProbability: { away: number; home: number }
+  moneyline: { away: number; home: number }
+}
+
+/** previews/<date>.json for the day's games (empty when none were published). */
+export async function getJblPreviews(date: string, year?: number): Promise<JblPreviewGame[]> {
+  const root = await seasonRoot(year)
+  const json = (await fetchJsonOrNull(`${root}/previews/${date}.json`)) as { games?: JblPreviewGame[] } | null
+  return json?.games ?? []
+}
+
 /** Engine-published postseason (null until playoffs.json exists for the season). */
 export async function getJblPlayoffs(year?: number): Promise<unknown | null> {
   const root = await seasonRoot(year)

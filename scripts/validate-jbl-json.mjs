@@ -99,6 +99,27 @@ for (const fileName of gameIndex) {
   }
 }
 
+// Pregame previews (optional): previews/<date>.json, one per previewed day.
+const previewsDir = path.join(root, "previews")
+if (fs.existsSync(previewsDir)) {
+  const scheduled = new Set(seasonJson.schedule.map((game) => game.gameId))
+  let previewed = 0
+  for (const name of fs.readdirSync(previewsDir).filter((file) => file.endsWith(".json"))) {
+    const preview = readJson(path.join(previewsDir, name))
+    assertArray(preview.games, `previews/${name} games`)
+    for (const game of preview.games) {
+      assertString(game.gameId, `previews/${name} gameId`)
+      if (!scheduled.has(game.gameId)) fail(`previews/${name} lists unknown game ${game.gameId}`)
+      assertString(game.awayStarter?.name, `previews/${name} ${game.gameId} awayStarter`)
+      assertString(game.homeStarter?.name, `previews/${name} ${game.gameId} homeStarter`)
+      const sum = Number(game.winProbability?.away) + Number(game.winProbability?.home)
+      if (!(Math.abs(sum - 1) < 0.01)) fail(`previews/${name} ${game.gameId} win probabilities do not sum to 1`)
+      previewed += 1
+    }
+  }
+  console.log(`Validated JBL previews: ${previewed} games.`)
+}
+
 // Postseason (optional): playoffs.json plus its game files.
 const playoffsFile = path.join(root, "playoffs.json")
 if (fs.existsSync(playoffsFile)) {

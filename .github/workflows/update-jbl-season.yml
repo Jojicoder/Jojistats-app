@@ -131,6 +131,12 @@ jobs:
 
           engine/build/JojiGameExport --season "${SEASON}" "${DRAFT_ARGS[@]}" --incremental --out-dir "${OUT_DIR}" "${THROUGH_ARGS[@]}"
 
+          # From 2027, a preview (probable starters and win probability) of the next playing day's
+          # games, written to previews/<date>.json and kept so it can be set against the result.
+          if [ "${SEASON}" -ge 2027 ]; then
+            engine/build/JojiGameExport --season "${SEASON}" "${DRAFT_ARGS[@]}" --previews --out-dir "${OUT_DIR}" "${THROUGH_ARGS[@]}"
+          fi
+
           # From 2027 the postseason follows the regular season and is published day by day
           # (only games up to today/THROUGH). Before the last regular-season game it does nothing.
           if [ "${SEASON}" -ge 2027 ]; then

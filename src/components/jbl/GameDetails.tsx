@@ -339,6 +339,44 @@ function announceLogEntry(ev: AdvanceEvent | StolenBaseEvent | PickoffEvent | Su
 
 const CHALLENGE_MS = 1500
 
+// Broadcast pace: the game itself is unchanged, but there is room to breathe between pitches,
+// after a result, between batters and innings. Normal-speed milliseconds added on top of the
+// usual delay (divided by the replay speed like everything else).
+const PACE_KEY = "jbl-pace"
+
+function broadcastPause(current: GameEvent | null, next: GameEvent | undefined): number {
+  if (!current) return 1200
+  if (current.type === "pitch") {
+    if (current.outcome === "in play") return 0
+    let ms = 700
+    if (current.strikes === 2 || current.balls === 3) ms += 350
+    if (next?.type === "pitch" && next.batter !== current.batter) ms += 600
+    return ms
+  }
+  if (current.type === "play") {
+    let ms = 1500
+    if (current.runsScored > 0) ms += 1500
+    if (/strikeout|walk/i.test(current.result)) ms += 500
+    return ms
+  }
+  if (current.type === "half_inning") return 1000
+  return 900
+}
+
+// ABS challenges a team has left: a two-segment bar under the team name.
+function AbsBar({ left, color, align }: { left: number; color: string; align: "left" | "right" }) {
+  return (
+    <span
+      className={`mt-1 flex h-1 w-full max-w-[84px] gap-1 ${align === "right" ? "ml-auto" : ""}`}
+      title={`ABS challenges left: ${left}`}
+    >
+      {[0, 1].map(i => (
+        <span key={i} className="h-full flex-1 rounded-full" style={{ background: i < left ? color : "rgba(255,255,255,0.18)" }} />
+      ))}
+    </span>
+  )
+}
+
 function challengeText(ch: NonNullable<PitchEvent["challenge"]>): string {
   const who = { batter: "Batter", pitcher: "Pitcher", catcher: "Catcher" }[ch.by]
   const to = ch.call === "strike" ? "ball" : "strike"
@@ -410,6 +448,17 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
   })
   const [log, setLog] = useState<LogEntry[]>(() => buildLog(events, idx))
   const [speed, setSpeed] = useState(GAME_SPEED)
+  // Broadcast pace is the default. ?pace=fast (or broadcast) decides for this visit;
+  // otherwise the last choice made here is kept.
+  const [broadcast, setBroadcast] = useState(() => {
+    const asked = new URLSearchParams(window.location.search).get("pace")
+    if (asked) return asked !== "fast"
+    try { return localStorage.getItem(PACE_KEY) !== "fast" } catch { return true }
+  })
+  const toggleBroadcast = () => setBroadcast(on => {
+    try { localStorage.setItem(PACE_KEY, on ? "fast" : "broadcast") } catch { /* private mode */ }
+    return !on
+  })
   const [paused, setPaused] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [soundOn, toggleSound] = useBallSound()
@@ -418,6 +467,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
   const orderRef = useRef<HTMLDivElement>(null)
   const momentumRef = useRef<HTMLDivElement>(null)
   const liveViewRef = useRef<HTMLDivElement>(null)
+  const staffRef = useRef<HTMLDivElement>(null)
 
   // Announcements are otherwise only cleared by whatever event happens to
   // come next in the stream, which left some (pickoffs, substitutions late
@@ -695,6 +745,16 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
 
     return staff
   }, [currentTop, events, idx, pitcher])
+  // Keep the pitcher on the mound in view when the staff list is taller than its box.
+  useEffect(() => {
+    const box = staffRef.current
+    const now = box?.querySelector<HTMLElement>('[data-current="true"]')
+    if (!box || !now) return
+    const top = now.offsetTop - box.offsetTop
+    if (top < box.scrollTop || top + now.offsetHeight > box.scrollTop + box.clientHeight) {
+      box.scrollTop = Math.max(0, top - 8)
+    }
+  }, [pitchingStaff])
   const momentum = useMemo(() => {
     const battingScore = currentTop ? currentScore.away : currentScore.home
     const fieldingScore = currentTop ? currentScore.home : currentScore.away
@@ -733,7 +793,8 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
         ? eventDelay(currentEvent, speed)
         : eventDelay(ev, speed, game)
     // An ABS challenge gets a moment on screen before play moves on.
-    const delay = baseDelay + (currentEvent?.type === "pitch" && currentEvent.challenge ? CHALLENGE_MS / speed : 0)
+    const pause = broadcast ? broadcastPause(currentEvent, ev) / speed : 0
+    const delay = baseDelay + pause + (currentEvent?.type === "pitch" && currentEvent.challenge ? CHALLENGE_MS / speed : 0)
     const timer = setTimeout(() => {
       if (ev.type === "half_inning") {
         setAnnouncement(idx > 0 ? { label: "CHANGE", sub: halfLabel(ev.inning, ev.isTop), color: "#94a3b8" } : null)
@@ -781,7 +842,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
       setIdx(i => i + 1)
     }, delay)
     return () => clearTimeout(timer)
-  }, [idx, events, game, isDone, speed, currentEvent, isVisible, paused])
+  }, [idx, events, game, isDone, speed, currentEvent, isVisible, paused, broadcast])
 
   useEffect(() => {
     if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight
@@ -821,6 +882,18 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
     setAnnouncement(null)
   }
 
+  // From 2027 each team may challenge a ball/strike call twice; every challenge records what is left.
+  const absLeft = useMemo(() => {
+    if (game.date < "2027") return null
+    const left = { away: 2, home: 2 }
+    for (const event of events.slice(0, idx)) {
+      if (event.type !== "pitch" || !event.challenge) continue
+      const battingSide = event.isTop ? "away" : "home"
+      const fieldingSide = event.isTop ? "home" : "away"
+      left[event.challenge.by === "batter" ? battingSide : fieldingSide] = event.challenge.left
+    }
+    return left
+  }, [game.date, events, idx])
   const awayShort = game.away.split(" ").slice(-1)[0].toUpperCase()
   const homeShort = game.home.split(" ").slice(-1)[0].toUpperCase()
   const awayUniformColors = teamColors(game.away, "away")
@@ -915,6 +988,15 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
             >
               <FullscreenIcon active={isFullscreen} />
               {isFullscreen ? "Exit" : "Full"}
+            </button>
+            <button
+              type="button"
+              onClick={toggleBroadcast}
+              aria-pressed={broadcast}
+              title="Broadcast pace: more room between pitches, batters and innings"
+              className={`h-7 rounded-lg border px-2 text-xs font-bold transition ${broadcast ? "border-green-700 bg-green-700 text-white" : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"}`}
+            >
+              Broadcast
             </button>
             <div className="flex rounded-lg bg-gray-100 p-0.5">
               {[0.5, 1, 2, 5].map(s => (
@@ -1191,13 +1273,13 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
               </div>
               {/* Score */}
               <div className="relative z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-white/10 px-3 py-3 sm:gap-3 sm:px-5">
-                <span className="min-w-0 truncate text-sm font-black tracking-wide sm:text-base" style={{ color: onDark(awayColor), textDecoration: currentTop ? "underline" : "none", textUnderlineOffset: "4px" }}>{awayShort}</span>
+                <span className="min-w-0 flex flex-col" style={{ opacity: currentTop || !absLeft ? 1 : 0.45 }}><span className="truncate text-sm font-black tracking-wide sm:text-base" style={{ color: onDark(awayColor) }}>{awayShort}</span>{currentTop && absLeft && <span className="text-[9px] font-black tracking-[0.2em] text-white/80">AT BAT</span>}{absLeft ? <AbsBar left={absLeft.away} color={onDark(awayColor)} align="left" /> : currentTop && <span className="mt-1 h-0.5 w-full max-w-[84px]" style={{ background: onDark(awayColor) }} />}</span>
                 <span className="whitespace-nowrap font-mono text-4xl font-black leading-none text-white tabular-nums">
                   <AnimatedScore value={currentScore.away} color={onDark(awayColor)} active={scoringSide === "away"} label="away-hud" />
                   <span className="text-gray-500 mx-2 text-3xl">-</span>
                   <AnimatedScore value={currentScore.home} color={onDark(homeColor)} active={scoringSide === "home"} label="home-hud" />
                 </span>
-                <span className="min-w-0 truncate text-right text-sm font-black tracking-wide sm:text-base" style={{ color: onDark(homeColor), textDecoration: !currentTop ? "underline" : "none", textUnderlineOffset: "4px" }}>{homeShort}</span>
+                <span className="min-w-0 flex flex-col" style={{ opacity: !currentTop || !absLeft ? 1 : 0.45 }}><span className="truncate text-right text-sm font-black tracking-wide sm:text-base" style={{ color: onDark(homeColor) }}>{homeShort}</span>{!currentTop && absLeft && <span className="self-end text-[9px] font-black tracking-[0.2em] text-white/80">AT BAT</span>}{absLeft ? <AbsBar left={absLeft.home} color={onDark(homeColor)} align="right" /> : !currentTop && <span className="mt-1 h-0.5 w-full max-w-[84px] ml-auto" style={{ background: onDark(homeColor) }} />}</span>
               </div>
               {/* Diamond + Count */}
               <div className="relative z-10 flex items-center gap-4 px-3 py-3 sm:gap-6 sm:px-5 sm:py-4">
@@ -1255,13 +1337,13 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                   {halfLabel(currentInning, currentTop)}
                 </div>
                 <div className="relative z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-white/10 px-3 py-3 sm:gap-3 sm:px-5">
-                  <span className="min-w-0 truncate text-base font-black tracking-wide sm:text-base" style={{ color: onDark(awayColor), textDecoration: currentTop ? "underline" : "none", textUnderlineOffset: "4px" }}>{awayShort}</span>
+                  <span className="min-w-0 flex flex-col" style={{ opacity: currentTop || !absLeft ? 1 : 0.45 }}><span className="truncate text-base font-black tracking-wide sm:text-base" style={{ color: onDark(awayColor) }}>{awayShort}</span>{currentTop && absLeft && <span className="text-[9px] font-black tracking-[0.2em] text-white/80">AT BAT</span>}{absLeft ? <AbsBar left={absLeft.away} color={onDark(awayColor)} align="left" /> : currentTop && <span className="mt-1 h-0.5 w-full max-w-[84px]" style={{ background: onDark(awayColor) }} />}</span>
                   <span className="whitespace-nowrap font-mono text-5xl font-black leading-none text-white tabular-nums">
                     <AnimatedScore value={currentScore.away} color={onDark(awayColor)} active={scoringSide === "away"} label="away-hud-md" />
                     <span className="text-gray-500 mx-2 text-3xl">-</span>
                     <AnimatedScore value={currentScore.home} color={onDark(homeColor)} active={scoringSide === "home"} label="home-hud-md" />
                   </span>
-                  <span className="min-w-0 truncate text-right text-base font-black tracking-wide sm:text-base" style={{ color: onDark(homeColor), textDecoration: !currentTop ? "underline" : "none", textUnderlineOffset: "4px" }}>{homeShort}</span>
+                  <span className="min-w-0 flex flex-col" style={{ opacity: !currentTop || !absLeft ? 1 : 0.45 }}><span className="truncate text-right text-base font-black tracking-wide sm:text-base" style={{ color: onDark(homeColor) }}>{homeShort}</span>{!currentTop && absLeft && <span className="self-end text-[9px] font-black tracking-[0.2em] text-white/80">AT BAT</span>}{absLeft ? <AbsBar left={absLeft.home} color={onDark(homeColor)} align="right" /> : !currentTop && <span className="mt-1 h-0.5 w-full max-w-[84px] ml-auto" style={{ background: onDark(homeColor) }} />}</span>
                 </div>
                 <div className="relative z-10 flex items-center gap-4 px-3 py-3 sm:gap-6 sm:px-5 sm:py-4">
                   <div className="grid grid-cols-3 grid-rows-2 gap-1.5 w-20 shrink-0">
@@ -1394,13 +1476,14 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                     {defendingTeamName.split(" ").slice(-1)[0]}
                   </span>
                 </div>
-                <div className="max-h-44 space-y-2 overflow-y-auto px-4 py-3">
+                <div ref={staffRef} className="max-h-72 space-y-2 overflow-y-auto px-4 py-3">
                   {pitchingStaff.length === 0 ? (
                     <div className="py-2 text-center text-sm font-bold text-gray-600">No pitchers yet</div>
                   ) : (
                     pitchingStaff.map(member => (
                       <div
                         key={`${member.note}-${member.name}`}
+                        data-current={member.current ? "true" : undefined}
                         className={`rounded-lg px-3 py-2 ${member.current ? "bg-white/10 ring-1 ring-white/20" : "bg-white/5"}`}
                       >
                         <div className="flex items-center justify-between gap-2">

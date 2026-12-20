@@ -17,6 +17,8 @@ export type CatchPlan = {
   low?: boolean
   foul?: boolean
   catches: boolean
+  /** Progress of the throw back to the pitcher, 0 when not throwing. */
+  throwBack?: number
 }
 
 const smooth = (v: number) => {
@@ -106,8 +108,33 @@ export function drawCatcher(
   if (armAlpha > 0.02) kit.arm(point(shoulder), point(elbow), point(wrist), true)
   ctx.restore()
   const top: Point = { x: x + lean + 14 * s, y: shoulderY + 2 * s }
-  const hand: Point = { x: x + 21 * s + lean * 0.5 + 3 * s * give, y: hips - 8 * s - 3 * s * reach }
-  const elbowOff = { x: top.x + 15 * s + 2 * s * reach, y: (top.y + hand.y) / 2 }
+  const handRest: Point = { x: x + 21 * s + lean * 0.5 + 3 * s * give, y: hips - 8 * s - 3 * s * reach }
+  const elbowRest: Point = { x: top.x + 15 * s + 2 * s * reach, y: (top.y + handRest.y) / 2 }
+  // A throw back to the pitcher, seen from behind. The upper arm goes out to the side, the
+  // forearm stands up beside the head, the hand whips up and away at the release, then the
+  // arm swings down across the body and settles. Positions are from the shoulder, in sprite
+  // units; each bone stays about 15 long so the arm never stretches.
+  const rel = (p: Point) => ({ x: (p.x - top.x) / s, y: (p.y - top.y) / s })
+  const keys = [
+    { t: 0, e: rel(elbowRest), h: rel(handRest) },
+    { t: 0.22, e: { x: 15, y: 3 }, h: { x: 13, y: -12 } },   // cocked
+    { t: 0.4, e: { x: 12, y: -6 }, h: { x: 7, y: -20 } },    // release
+    { t: 0.7, e: { x: 9, y: 7 }, h: { x: -1, y: 13 } },      // follow-through
+    { t: 1, e: rel(elbowRest), h: rel(handRest) },
+  ]
+  const tb = plan.throwBack ?? 0
+  let elbowOff = elbowRest
+  let hand = handRest
+  if (tb > 0 && tb < 1) {
+    let k = 0
+    while (k < keys.length - 2 && tb > keys[k + 1].t) k++
+    const a = keys[k]
+    const b = keys[k + 1]
+    const u = smooth((tb - a.t) / (b.t - a.t))
+    const lerp = (p: Point, q: Point): Point => ({ x: top.x + (p.x + (q.x - p.x) * u) * s, y: top.y + (p.y + (q.y - p.y) * u) * s })
+    elbowOff = lerp(a.e, b.e)
+    hand = lerp(a.h, b.h)
+  }
   kit.arm(point(top), point(elbowOff), point(hand), true)
   kit.palm(point(hand))
 
@@ -135,5 +162,6 @@ export function drawCatcher(
   kit.head(head, 0, -1, "mask", secondary)
   kit.mitt(point(mitt), -0.25, true, !plan.escape && plan.catches && plan.sinceArrival >= 0 && reach > 0.5)
   ctx.restore()
-  return mitt
+  // The throwing hand is reported too, for a ball that leaves it.
+  return Object.assign(mitt, { hand: { x: hand.x, y: hand.y } as Point })
 }

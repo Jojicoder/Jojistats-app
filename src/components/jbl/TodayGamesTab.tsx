@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
-import { getJblScheduleForDate, JBL_SEASONS, jblTeamSlug, type JblScheduleGame } from "../../api/jbl"
+import { getJblPreviews, getJblScheduleForDate, JBL_SEASONS, jblTeamSlug, type JblPreviewGame, type JblScheduleGame } from "../../api/jbl"
 import { teamBadge, teamColors } from "./teamTheme"
 import { gameStorageKey, isGameRevealed } from "./gameReveal"
 import { useKeepJblSeason } from "../../hooks/useKeepJblSeason"
@@ -67,6 +67,7 @@ export default function TodayGamesTab({
   // Other seasons start on their opening day
   const selectedDate = hasRequestedDate ? requestedDate! : season === current ? today : openingDay ?? today
   const [games, setGames] = useState<JblScheduleGame[] | null>(null)
+  const [previews, setPreviews] = useState<Map<string, JblPreviewGame>>(new Map())
   const [error, setError] = useState("")
 
   /** Picking a day in another JBL season also moves the header to it. */
@@ -84,6 +85,7 @@ export default function TodayGamesTab({
 
   useResetOnChange([selectedDate], () => {
     setGames(null)
+    setPreviews(new Map())
     setError("")
   })
 
@@ -101,6 +103,12 @@ export default function TodayGamesTab({
     }
 
     loadGames()
+    // Starters and win probabilities are optional: they only exist from 2027.
+    getJblPreviews(selectedDate, season)
+      .then((list) => {
+        if (!cancelled) setPreviews(new Map(list.map((preview) => [preview.gameId, preview])))
+      })
+      .catch(() => {})
     return () => {
       cancelled = true
     }
@@ -244,6 +252,10 @@ export default function TodayGamesTab({
             const homeWon = Boolean(isFinal && game.finalScore && game.finalScore.home > game.finalScore.away)
             const statusLabel = isFinal ? "Final" : isActuallyFinal ? "Live" : "Scheduled"
             const winnerColor = awayWon ? awayColor : homeWon ? homeColor : "#14532d"
+            const preview = previews.get(game.gameId)
+            // Set the pregame odds against the result once it may be shown.
+            const favorite = preview ? (preview.winProbability.away >= 0.5 ? "away" : "home") : null
+            const upset = Boolean(preview && isFinal && favorite && (favorite === "away" ? homeWon : awayWon))
 
             return (
               <div
@@ -311,6 +323,32 @@ export default function TodayGamesTab({
                     {game.winPitcher && <p><span className="font-bold text-green-800">W</span> {game.winPitcher}</p>}
                     {game.lossPitcher && <p><span className="font-bold text-red-600">L</span> {game.lossPitcher}</p>}
                     {game.savePitcher && <p><span className="font-bold text-blue-700">SV</span> {game.savePitcher}</p>}
+                  </div>
+                )}
+                {preview && (
+                  <div className="mt-4 border-t border-gray-100 pt-3 text-xs text-gray-600">
+                    <div className="mb-1.5 flex items-center justify-between">
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-gray-400">Pregame</span>
+                      {upset && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-amber-800">Upset</span>}
+                    </div>
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="min-w-0 flex-1 truncate" title={preview.awayStarter.name}>
+                        <span className="font-semibold text-gray-800">{preview.awayStarter.name}</span>{" "}
+                        <span className="text-gray-400">{preview.awayStarter.hand}HP</span>
+                      </p>
+                      <p className="min-w-0 flex-1 truncate text-right" title={preview.homeStarter.name}>
+                        <span className="font-semibold text-gray-800">{preview.homeStarter.name}</span>{" "}
+                        <span className="text-gray-400">{preview.homeStarter.hand}HP</span>
+                      </p>
+                    </div>
+                    <div className="mt-2 flex h-2 overflow-hidden rounded-full bg-gray-100">
+                      <div style={{ width: `${preview.winProbability.away * 100}%`, background: awayColor }} />
+                      <div className="flex-1" style={{ background: homeColor, opacity: 0.55 }} />
+                    </div>
+                    <div className="mt-1 flex justify-between font-mono text-[11px] font-bold tabular-nums text-gray-500">
+                      <span>{Math.round(preview.winProbability.away * 100)}% · {preview.moneyline.away > 0 ? "+" : ""}{preview.moneyline.away}</span>
+                      <span>{preview.moneyline.home > 0 ? "+" : ""}{preview.moneyline.home} · {Math.round(preview.winProbability.home * 100)}%</span>
+                    </div>
                   </div>
                 )}
                 <div className="mt-4 space-y-1 border-t border-gray-100 pt-3 text-xs text-gray-600">

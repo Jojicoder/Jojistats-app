@@ -225,7 +225,7 @@ try {
   const key = `jbl-game-idx-${gameId}`
   const openAt = async (index) => {
     await evaluate(`localStorage.setItem(${JSON.stringify(key)}, "${index}")`)
-    await send("Page.navigate", { url: `http://localhost:${PREVIEW_PORT}/jbl/games/${gameId}` })
+    await send("Page.navigate", { url: `http://localhost:${PREVIEW_PORT}/jbl/games/${gameId}?pace=fast` })
     let ready = false
     for (let i = 0; i < 200 && !ready; i++) {
       await sleep(100)
