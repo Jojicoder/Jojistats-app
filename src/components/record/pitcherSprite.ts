@@ -31,7 +31,7 @@ export const RELEASE_AT = 0.68
 const SET: Omit<Pose, "at"> = {
   chestTurn: 0, hipTurn: 0,
   hip: [0, 8, 0], neck: [0, -24, 0], head: [0, -41, 0],
-  kneeT: [9, 24, 0], footT: [10, 40, 0], kneeG: [-9, 24, 0], footG: [-10, 40, 0],
+  kneeT: [9, 24, 0], footT: [6, 40, -6], kneeG: [-9, 24, 0], footG: [-10, 40, 0],
   elbowT: [18, -9, 2], handT: [4, -12, 10], elbowG: [-18, -9, 2], handG: [-3, -12, 10],
 }
 
@@ -80,7 +80,7 @@ const POSES: Pose[] = [
   // Front foot down, arm cocked, hips opening first
   {
     at: 0.59,
-    chestTurn: 80, hipTurn: 45,
+    chestTurn: 70, hipTurn: 42,
     hip: [0, 15, 14], neck: [0, -17, 12], head: [-2, -34, 15],
     kneeT: [10, 30, 3], footT: [7, 40, -7], kneeG: [-12, 29, 30], footG: [-12, 40, 36],
     elbowT: [23, -22, -24], handT: [22, -43, -26], elbowG: [-22, -12, 24], handG: [-19, -20, 28],
@@ -88,10 +88,10 @@ const POSES: Pose[] = [
   // Hips open first; the chest stays closed until just before the release
   {
     at: 0.64,
-    chestTurn: 65, hipTurn: 15,
+    chestTurn: 39, hipTurn: 15,
     hip: [-1, 15, 16], neck: [-2, -15, 17], head: [-4, -31, 20],
     kneeT: [9, 30, 6], footT: [9, 40, -5], kneeG: [-13, 29, 30], footG: [-13, 40, 36],
-    elbowT: [22, -27, 0], handT: [20, -50, 2], elbowG: [-18, -7, 25], handG: [-10, -14, 30],
+    elbowT: [22, -27, 0], handT: [28, -46, -10], elbowG: [-18, -7, 25], handG: [-10, -14, 30],
   },
   // Release, chest to the plate
   {
@@ -99,11 +99,11 @@ const POSES: Pose[] = [
     chestTurn: 8, hipTurn: 0,
     hip: [-1, 15, 17], neck: [-3, -13, 22], head: [-7, -28, 24],
     kneeT: [9, 30, 9], footT: [11, 39, -3], kneeG: [-14, 29, 31], footG: [-14, 40, 36],
-    elbowT: [22, -30, 22], handT: [19, -55, 28], elbowG: [-23, -2, 22], handG: [-13, -8, 28],
+    elbowT: [22, -30, 22], handT: [19, -50, 30], elbowG: [-23, -2, 22], handG: [-13, -8, 28],
   },
   // Arm comes across the body, back leg leaves the rubber
   {
-    at: 0.84,
+    at: 0.81,
     chestTurn: -40, hipTurn: -20,
     hip: [-3, 15, 19], neck: [-6, -8, 28], head: [-8, -23, 30],
     kneeT: [15, 23, 24], footT: [21, 24, 20], kneeG: [-15, 30, 32], footG: [-14, 40, 36],
@@ -114,7 +114,7 @@ const POSES: Pose[] = [
     at: 1,
     chestTurn: -20, hipTurn: -10,
     hip: [-3, 14, 17], neck: [-4, -10, 22], head: [-5, -26, 24],
-    kneeT: [13, 29, 36], footT: [13, 42, 52], kneeG: [-15, 30, 32], footG: [-14, 40, 36],
+    kneeT: [13, 29, 36], footT: [16, 40, 33], kneeG: [-15, 30, 32], footG: [-14, 40, 36],
     elbowT: [6, -3, 33], handT: [-13, 7, 33], elbowG: [-22, 0, 22], handG: [-18, -11, 26],
   },
 ]
@@ -134,11 +134,82 @@ function mix(a: Pose, b: Pose, t: number): Pose {
   return out
 }
 
-const poseAt = (t: number) => splinePose(POSES, t)
+type Delivery = { pitchType: string; velo?: number; stretch: boolean }
+
+const READY: Pose = {
+  at: 1, chestTurn: 0, hipTurn: 0,
+  hip: [0, 14, 28], neck: [0, -16, 34], head: [0, -32, 36],
+  kneeT: [14, 27, 39], footT: [16, 40, 33], kneeG: [-13, 27, 40], footG: [-14, 40, 36],
+  elbowT: [18, -2, 39], handT: [6, 6, 48], elbowG: [-18, -2, 39], handG: [-3, 6, 48],
+}
+
+const phase = (t: number, start: number, end: number) =>
+  smooth(Math.max(0, Math.min(1, (t - start) / (end - start))))
+
+// Keep the ball clock fixed. Vary the acceleration into release and the
+// carry of the arm after it, using the same pose for the ball and the sprite.
+function poseAt(t: number, delivery?: Delivery) {
+  const kind = delivery?.pitchType.toLowerCase()
+  const speed = Math.max(-1, Math.min(1, ((delivery?.velo ?? 90) - 90) / 12))
+  const snap = speed * 0.32 + (kind === "fastball" ? 0.18 : kind === "changeup" ? 0.22 : 0)
+  const slot = kind === "curveball" ? -7 : kind === "slider" ? 10
+    : kind === "sinker" ? 7 : kind === "cutter" ? 4 : kind === "changeup" ? 3 : 0
+  const stretch = delivery?.stretch
+  const start = stretch ? 0.13 : 0
+  const stride = 0.48
+  const base = t < stride ? stride * Math.max(0, t - start) / (stride - start) : t
+  const delta = base - RELEASE_AT
+  const u = base + snap * delta * Math.max(0, 1 - Math.abs(delta) / 0.19) ** 2
+  // Copy endpoint joints too, since splinePose can return the original key.
+  const key = splinePose(POSES, u)
+  const pose = u <= 0 || u >= 1 ? structuredClone(key) : key
+  if (stretch) {
+    const hold = 1 - phase(u, 0, 0.16)
+    pose.chestTurn += (90 - pose.chestTurn) * 0.58 * hold
+    pose.hipTurn += (90 - pose.hipTurn) * 0.61 * hold
+    pose.handT[1] -= 6 * hold
+    pose.handG[1] -= 6 * hold
+    const low = phase(u, 0, 0.22) * (1 - phase(u, 0.32, 0.49))
+    pose.kneeG[1] += 21 * low
+    pose.footG[1] += 19 * low
+    pose.kneeG[0] -= 13 * low
+    pose.footG[0] -= 16 * low
+  }
+  // Lock the pivot until push-off, then brace on the stride foot.
+  pose.footT[0] = 6 + (pose.footT[0] - 6) * phase(u, 0.59, RELEASE_AT)
+  pose.footG[0] += (-14 - pose.footG[0]) * phase(u, stride, 0.59)
+  const arm = phase(u, 0.48, RELEASE_AT) * (1 - phase(u, RELEASE_AT, 0.81))
+  pose.handT[0] += slot * arm
+  pose.handT[1] += slot * arm * 0.75
+  pose.elbowT[0] += slot * arm * 0.55
+  pose.elbowT[1] += slot * arm * 0.65
+  const drive = phase(u, 0.46, 0.73) * (1 - phase(u, 0.81, 1))
+  const effort = kind === "changeup" ? -0.8 : kind === "splitter" ? 0.85 : speed
+  pose.neck[1] += effort * drive * 3
+  pose.head[1] += effort * drive * 3
+  pose.chestTurn -= (kind === "slider" ? 13 : effort * 7) * drive
+  pose.footT[1] -= effort * drive * 5
+  pose.handT[0] -= effort * phase(u, RELEASE_AT, 0.81) * 5
+  return t > 0.84 ? mix(pose, READY, phase(t, 0.84, 1)) : pose
+}
+
+function recoverPose(pose: Pose, t: number, delivery?: Delivery) {
+  const set = poseAt(0, delivery)
+  const out = mix(pose, set, smooth(t))
+  // Step back one foot at a time.
+  for (const side of ["T", "G"] as const) {
+    const step = phase(t, side === "T" ? 0 : 0.45, side === "T" ? 0.55 : 1)
+    const leg = mix(pose, set, step)
+    out[`foot${side}`] = leg[`foot${side}`]
+    out[`knee${side}`] = leg[`knee${side}`]
+    out[`foot${side}`][1] -= 7 * Math.sin(Math.PI * step)
+  }
+  return out
+}
 
 /** Throwing hand at a point in the delivery, in canvas coordinates. */
-export function throwingHand(x: number, y: number, scale: number, pitchHand: "L" | "R", t: number) {
-  const [hx, hy] = project(poseAt(t).handT)
+export function throwingHand(x: number, y: number, scale: number, pitchHand: "L" | "R", t: number, delivery?: Delivery) {
+  const [hx, hy] = project(poseAt(t, delivery).handT)
   return { x: x + hx * scale * (pitchHand === "R" ? -1 : 1), y: y + hy * scale }
 }
 
@@ -157,9 +228,11 @@ export function drawPitcher(
   uniformColor = "#1e3a8a",
   uniformSecondaryColor = "#1e293b",
   uniformAccentColor = "#ffffff",
+  delivery?: Delivery,
 ) {
-  const pose = recover > 0 ? mix(poseAt(t), POSES[0], smooth(Math.min(1, recover))) : poseAt(t)
-  const holdsBall = recover > 0 || t < RELEASE_AT
+  const current = poseAt(t, delivery)
+  const pose = recover > 0 ? recoverPose(current, Math.min(1, recover), delivery) : current
+  const holdsBall = recover >= 0.95 || t < RELEASE_AT
   const skin = "#f5c5a3"
 
   ctx.save()

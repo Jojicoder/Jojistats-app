@@ -6,7 +6,8 @@ import PlayResult from "./PlayResult"
 import { useEffect, useRef, useState } from "react"
 import { useResetOnChange } from "../../hooks/useResetOnChange"
 import { drawPitcher, RELEASE_AT, throwingHand } from "./pitcherSprite"
-import { CONTACT_AT, drawBatter, LOADED_AT } from "./batterSprite"
+import { pullsFoul, swingMotion } from "./swingMotion"
+import { drawBatter, LOADED_AT } from "./batterSprite"
 
 const PITCH_COLOR: Record<string, string> = {
   fastball: "#ff4444",
@@ -45,6 +46,8 @@ export type SwingInfo = {
   metric?: string
   /** Exit velocity of a ball in play, for the sound of contact. */
   ev?: number
+  la?: number
+  sa?: number
   breaksFromSecond?: boolean
 }
 
@@ -226,6 +229,7 @@ export default function StrikeZoneView({
   batterColor = "#1e293b",
   batterAccentColor = "#ffffff",
   runnerOnSecond,
+  hasRunners = runnerOnSecond,
   runnerColor = "#dc2626",
   pickoff,
   umpireSignal,
@@ -245,6 +249,7 @@ export default function StrikeZoneView({
   batterColor?: string
   batterAccentColor?: string
   runnerOnSecond?: boolean
+  hasRunners?: boolean
   runnerColor?: string
   pickoff?: PickoffInfo | null
   /** A call the plate umpire signals for a steal or pickoff; `id` changes for each new one. */
@@ -412,9 +417,10 @@ export default function StrikeZoneView({
       const flightT = anim.active ? clamp01((elapsed - anim.windup) / anim.duration) : 0
       // The body keeps following through after the release, holds, then resets
       const delivery = anim.windup / RELEASE_AT
-      const delivering = anim.startTime > 0 && elapsed < delivery + 550
+      const pace = 600 / anim.windup
+      const delivering = anim.startTime > 0 && elapsed < delivery + 550 / pace
       const deliveryT = delivering ? clamp01(elapsed / delivery) : 0
-      const recover = delivering ? clamp01((elapsed - delivery - 250) / 300) : 0
+      const recover = delivering ? clamp01(((elapsed - delivery) * pace - 250) / 300) : 0
 
       drawSecondBasePlate(ctx, secondBasePoint.x, secondBasePoint.y, boxScale)
 
@@ -429,7 +435,8 @@ export default function StrikeZoneView({
       }
 
       const pitcherSpot = { x: mound.x, y: mound.y + 23 * boxScale, scale: 0.34 * boxScale }
-      const releasePoint = throwingHand(pitcherSpot.x, pitcherSpot.y, pitcherSpot.scale, pitchHand, RELEASE_AT)
+      const motion = { pitchType: anim.target?.pitchType ?? "", velo: anim.target?.velo, stretch: !!hasRunners }
+      const releasePoint = throwingHand(pitcherSpot.x, pitcherSpot.y, pitcherSpot.scale, pitchHand, RELEASE_AT, motion)
       drawPitcher(
         ctx,
         pitcherSpot.x,
@@ -441,6 +448,7 @@ export default function StrikeZoneView({
         pitcherColor,
         pitcherSecondaryColor,
         pitcherAccentColor,
+        motion,
       )
 
       ctx.fillStyle = "rgba(0,0,0,0.18)"
@@ -553,39 +561,26 @@ export default function StrikeZoneView({
 
       // The batter strides as the pitcher winds up. A swing is timed so the
       // bat is through the zone as the ball arrives; then they reset.
-      const swingMs = anim.windup * 0.5
       const sinceArrival = elapsed - anim.windup - anim.duration
-      let swingT = 0
-      if (anim.startTime > 0) {
-        const load = LOADED_AT * clamp01(elapsed / anim.windup)
-        if (anim.pendingSwing) {
-          const before = swingMs * 0.45
-          swingT = sinceArrival < -before ? load
-            : sinceArrival < 0 ? lerp(LOADED_AT, CONTACT_AT, 1 + sinceArrival / before)
-            : lerp(CONTACT_AT, 1, clamp01(sinceArrival / (swingMs * 0.55)))
-          // Hold the finish, then ease back into the stance
-          swingT *= 1 - clamp01((sinceArrival - swingMs * 0.55 - 350) / 300)
-        } else {
-          swingT = load * (1 - clamp01(sinceArrival / 300))
-        }
-      }
+      const load = anim.startTime > 0 ? LOADED_AT * clamp01(elapsed / anim.windup) : 0
+      const batting = swingMotion(anim.target, anim.target ? anim.pendingSwing : null, load, sinceArrival * pace)
       const batterX = flip ? plateX - 96 * boxScale : plateX + 96 * boxScale
       const batterFeet = Math.min(plateY + 14 * boxScale, h - 16 * boxScale)
-      // Point the barrel at the ball; a miss passes under it
+      // The sprite offsets the barrel above or below the target for a miss.
       const crossing = anim.startTime > 0 && anim.target
         ? mapPitchToCamera(anim.target, zone, flip)
         : undefined
-      const missed = anim.pendingSwing?.detail === "MISS"
       drawBatter(
         ctx,
         batterX,
         batterFeet,
         1.05 * boxScale,
         batHand,
-        swingT,
+        batting.t,
         batterColor,
         batterAccentColor,
-        crossing ? { x: crossing.x, y: crossing.y + (missed ? 28 * boxScale : 0) } : undefined,
+        crossing,
+        batting,
       )
       drawBatterName(ctx, batterX, batterFeet + 9 * boxScale, batterDisplayName(batterName, batHand), boxScale, batterColor)
 
@@ -724,7 +719,7 @@ export default function StrikeZoneView({
               // Early swings pull the ball foul, late ones push it the other way; the
               // location of the pitch decides which, so a replay always looks the same.
               const pull = batterX >= plateX ? 1 : -1
-              const early = (Math.round(Math.abs(anim.pendingDot.px) * 100) + Math.round(Math.abs(anim.pendingDot.pz) * 100)) % 2 === 0
+              const early = pullsFoul(anim.pendingDot.px, anim.pendingDot.pz)
               foulStart = now
               foulFrom = mapPitchToCamera(anim.pendingDot, zone, flip)
               foulDir = early ? pull : -pull
@@ -832,7 +827,7 @@ export default function StrikeZoneView({
       cancelAnimationFrame(rafRef.current)
       resizeObserver?.disconnect()
     }
-  }, [batHand, batterName, pitchHand, pitcherColor, pitcherSecondaryColor, pitcherAccentColor, batterColor, batterAccentColor])
+  }, [batHand, batterName, pitchHand, hasRunners, pitcherColor, pitcherSecondaryColor, pitcherAccentColor, batterColor, batterAccentColor])
 
   useEffect(() => {
     if (!incoming) return
