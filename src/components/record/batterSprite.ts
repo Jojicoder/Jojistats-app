@@ -356,14 +356,18 @@ export function drawBatter(
     dx = Math.cos(angle) * length
     dy = Math.sin(angle) * length
   }
-  if (drop) {
-    // Leave the bat in the box as the runner moves away.
-    grip[0] += (-17 * mirror - grip[0]) * drop
-    grip[1] += (39 - grip[1]) * drop * drop
+  // The hands come down first; the bat leaves them once the arms are low.
+  const thrown = Math.max(0, Math.min(1, (drop - 0.35) / 0.65))
+  if (thrown) {
+    // The bat is let go, tossed a little up and away, spins, and lands flat behind the box.
+    const toss = Math.sin(Math.PI * thrown)
+    grip[0] += (-30 * mirror - grip[0]) * thrown
+    grip[1] += (39 - grip[1]) * thrown * thrown - 16 * toss
     const angle = Math.atan2(dy, dx)
     const ground = mirror === 1 ? -Math.PI : 0
-    dx = Math.cos(angle + (ground - angle) * drop) * 44
-    dy = Math.sin(angle + (ground - angle) * drop) * 44
+    const spin = -mirror * 1.5 * toss
+    dx = Math.cos(angle + (ground - angle) * thrown + spin) * 44
+    dy = Math.sin(angle + (ground - angle) * thrown + spin) * 44
   }
   const along = (k: number): Point => [grip[0] + dx * k, grip[1] + dy * k]
   const bat = () => {

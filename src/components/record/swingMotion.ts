@@ -46,7 +46,7 @@ export function swingMotion(dot: Target | null, swing: Swing | null, load: numbe
     t, hold, settle, check: check ? react : 0, timing, finish, launch, miss, follow, react: swing ? 0 : react, dodge: dodge * react,
     reset: live ? 0 : smooth((ms - (swing ? 340 : 90)) / 280),
     run: live ? smooth((ms - firstStep) / 235) : 0,
-    drop: live ? clamp((ms - Math.max(155, firstStep - 35)) / 155) : 0,
+    drop: live ? clamp((ms - Math.max(130, firstStep - 60)) / 230) : 0,
   }
 }
 

@@ -368,25 +368,28 @@ export default function StrikeZoneView({
       // center line so they align with the extended foul lines.
       const flip = batHand === "R"
       const plateY = h - Math.max(66, h * 0.1)
-      const zoneW = Math.min(w * 0.68, h * 0.6)
+      // Sprites keep the scale of the full-size frame; only the drawn zone is smaller.
+      const frameW = Math.min(w * 0.56, h * 0.5)
+      const zoneW = frameW * 0.52
       const zoneH = zoneW * 1.08
+      const frameY = Math.max(64, h * 0.27)
       const zone = {
         x: w / 2 - zoneW / 2,
-        y: Math.max(64, h * 0.15),
+        y: frameY + (frameW * 1.08 - zoneH) / 2 + h * 0.13,
         w: zoneW,
         h: zoneH,
       }
       const plateX = zone.x + zone.w / 2
       const mound = {
         x: plateX,
-        y: zone.y + zone.h * 0.16,
+        y: frameY - frameW * 1.08 * 0.04,
       }
-      const boxScale = zone.w / 158
+      const boxScale = frameW / 158
       const secondBasePoint = { x: mound.x, y: mound.y - 48 * boxScale }
       const pickoffTargets = {
-        first: { x: plateX + zone.w * 0.62, y: zone.y + zone.h * 0.54 },
+        first: { x: plateX + frameW * 0.62, y: frameY + frameW * 1.08 * 0.54 },
         second: secondBasePoint,
-        third: { x: plateX - zone.w * 0.62, y: zone.y + zone.h * 0.54 },
+        third: { x: plateX - frameW * 0.62, y: frameY + frameW * 1.08 * 0.54 },
       }
 
       ctx.clearRect(0, 0, w, h)
@@ -404,11 +407,17 @@ export default function StrikeZoneView({
       ctx.fillStyle = glow
       ctx.fillRect(0, 0, w, h)
 
-      // Infield dirt, widening toward the camera.
+      // The dirt circle around home plate.
       ctx.fillStyle = "rgba(120,53,15,0.78)"
       ctx.beginPath()
-      ctx.ellipse(w / 2, h + 18, w * 0.74, h * 0.46, 0, Math.PI, Math.PI * 2)
+      ctx.ellipse(plateX, plateY + 6 * boxScale, 190 * boxScale, 82 * boxScale, 0, 0, Math.PI * 2)
       ctx.fill()
+      // The edge of the circle is chalked
+      ctx.strokeStyle = "rgba(255,255,255,0.5)"
+      ctx.lineWidth = Math.max(1.5, 1.4 * boxScale)
+      ctx.beginPath()
+      ctx.ellipse(plateX, plateY + 6 * boxScale, 190 * boxScale, 82 * boxScale, 0, Math.PI * 1.03, Math.PI * 1.97)
+      ctx.stroke()
 
       ctx.fillStyle = "rgba(92,51,23,0.95)"
       ctx.beginPath()
@@ -485,9 +494,9 @@ export default function StrikeZoneView({
       ctx.lineWidth = 2
       ctx.beginPath()
       ctx.moveTo(plateX, plateY)
-      ctx.lineTo(-w * 0.08, zone.y + zone.h * 0.36)
+      ctx.lineTo(-w * 0.08, frameY + frameW * 1.08 * 0.36)
       ctx.moveTo(plateX, plateY)
-      ctx.lineTo(w * 1.08, zone.y + zone.h * 0.36)
+      ctx.lineTo(w * 1.08, frameY + frameW * 1.08 * 0.36)
       ctx.stroke()
 
       if (pickoffRef.current) {
@@ -579,7 +588,7 @@ export default function StrikeZoneView({
         ctx,
         batterX,
         batterFeet,
-        1.05 * boxScale,
+        1.25 * boxScale,
         batHand,
         batting.t,
         batterColor,
@@ -591,7 +600,7 @@ export default function StrikeZoneView({
       drawBatterName(ctx, batterX, batterFeet + 9 * boxScale, batterDisplayName(batterName, batHand), boxScale, batterColor)
 
       const thrown = anim.startTime > 0 && anim.target && sinceArrival < 1200
-      drawCatcher(ctx, plateX, plateY, h, boxScale, pitcherColor ?? "#475569", pitcherSecondaryColor, pitcherAccentColor, {
+      drawCatcher(ctx, plateX, plateY, h, 1.25 * boxScale * 0.95, pitcherColor ?? "#475569", pitcherSecondaryColor, pitcherAccentColor, {
         target: thrown ? crossing : undefined,
         flight: flightT > 0 || sinceArrival >= 0 ? clamp01((elapsed - anim.windup) / anim.duration) : 0,
         sinceArrival: thrown ? sinceArrival : -1,
@@ -823,8 +832,8 @@ export default function StrikeZoneView({
 
       // The plate umpire, at the edge of the frame opposite the batter
       if (now - callStart < UMPIRE_CALL_MS) {
-        const umpX = flip ? plateX + zone.w * 0.4 : plateX - zone.w * 0.4
-        drawUmpire(ctx, umpX, h + 6 * boxScale, boxScale * 0.85, callKind, now - callStart)
+        const umpX = flip ? plateX + frameW * 0.4 : plateX - frameW * 0.4
+        drawUmpire(ctx, umpX, h + 6 * boxScale, 1.25 * boxScale * 0.95 * 0.55, callKind, now - callStart)
       }
     }
 
