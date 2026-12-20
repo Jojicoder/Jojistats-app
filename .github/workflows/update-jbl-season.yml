@@ -131,6 +131,12 @@ jobs:
 
           engine/build/JojiGameExport --season "${SEASON}" "${DRAFT_ARGS[@]}" --incremental --out-dir "${OUT_DIR}" "${THROUGH_ARGS[@]}"
 
+          # From 2027 the postseason follows the regular season and is published day by day
+          # (only games up to today/THROUGH). Before the last regular-season game it does nothing.
+          if [ "${SEASON}" -ge 2027 ]; then
+            engine/build/JojiGameExport --season "${SEASON}" "${DRAFT_ARGS[@]}" --playoffs --out-dir "${OUT_DIR}" "${THROUGH_ARGS[@]}"
+          fi
+
           # Game files are committed gzip-compressed (~11x smaller). The script verifies each
           # file round-trips before removing the plain copy, and skips already-compressed ones.
           node scripts/compress-jbl-json.mjs "${SEASON}"

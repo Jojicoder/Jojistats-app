@@ -119,8 +119,14 @@ if (fs.existsSync(playoffsFile)) {
   }
   for (const series of playoffs.series) {
     const wins = Object.values(series.wins ?? {})
-    if (!series.winner || !needed[series.bestOf]) fail(`playoffs series ${series.id} is incomplete`)
-    if (Math.max(...wins) !== needed[series.bestOf]) fail(`playoffs series ${series.id} winner does not have ${needed[series.bestOf]} wins`)
+    if (!needed[series.bestOf]) fail(`playoffs series ${series.id} has an unknown length`)
+    // A series still being played has no winner yet (the postseason is published day by day).
+    if (series.winner) {
+      if (Math.max(...wins) !== needed[series.bestOf]) fail(`playoffs series ${series.id} winner does not have ${needed[series.bestOf]} wins`)
+    } else if (Math.max(...wins) >= needed[series.bestOf]) {
+      fail(`playoffs series ${series.id} has ${needed[series.bestOf]} wins but no winner`)
+    }
+    if (wins.reduce((a, b) => a + b, 0) !== series.games.length) fail(`playoffs series ${series.id} wins do not match its games`)
     for (const gameId of series.games) if (!playoffGameIds.has(gameId)) fail(`playoffs series ${series.id} lists unknown game ${gameId}`)
   }
   console.log(`Validated JBL playoffs: ${playoffs.series.length} series, ${playoffs.games.length} games.`)
