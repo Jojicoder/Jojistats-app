@@ -53,15 +53,15 @@ function uprightBody(phase: number, mode: "run" | "jog" | "stand" | "ready", cov
   const running = mode === "run" || mode === "jog"
   const swing = mode === "run" ? 0.8 : 0.5
   const tilt = mode === "run" ? 0.26 + 0.14 * Math.max(0, 1 - covered / 18)
-    : mode === "jog" ? 0.12 : mode === "ready" ? 0.38 : 0.04
+    : mode === "jog" ? 0.12 : mode === "ready" ? 0.34 : 0.09
   const twist = running ? 0.34 * Math.sin(phase) * (mode === "run" ? 1 : 0.6) : 0
   const stance = mode === "ready" ? 3.4 : running ? 2.5 : 2.6
   const knee: V[] = [], foot: V[] = []
   for (const k of [0, 1]) {
     const side = k ? 1 : -1
     const th = phase + (k ? Math.PI : 0)
-    const thigh = running ? swing * Math.sin(th + 0.6) + 0.1 : mode === "ready" ? 0.5 : 0.04 * side
-    const flex = running ? 0.3 + 1.3 * Math.max(0, Math.cos(th - 0.4)) : mode === "ready" ? 1.0 : 0.08
+    const thigh = running ? swing * Math.sin(th + 0.6) + 0.1 : mode === "ready" ? 0.55 : 0.16 + 0.04 * side
+    const flex = running ? 0.3 + 1.3 * Math.max(0, Math.cos(th - 0.4)) : mode === "ready" ? 1.05 : 0.24
     const shin = thigh - flex
     const kb = side * (HIP_HALF + (stance - HIP_HALF) * 0.5)
     const kx = THIGH * Math.sin(thigh), kh = -THIGH * Math.cos(thigh)
@@ -80,9 +80,9 @@ function uprightBody(phase: number, mode: "run" | "jog" | "stand" | "ready", cov
     const shoulder = across(neck, SHOULDER_HALF, twist, side)
     const opposite = phase + (k ? 0 : Math.PI)
     const swingA = mode === "run" ? 0.95 : mode === "jog" ? 0.55 : 0
-    const upper = running ? swingA * Math.sin(opposite) + tilt * 0.5 : mode === "ready" ? 0.45 : 0.03
-    const bend = mode === "run" ? 1.55 : mode === "jog" ? 1.3 : mode === "ready" ? 0.9 : 0.25
-    const e: V = [shoulder[0] + UPPER_ARM * Math.sin(upper), shoulder[1] + side * 0.9, shoulder[2] - UPPER_ARM * Math.cos(upper)]
+    const upper = running ? swingA * Math.sin(opposite) + tilt * 0.5 : mode === "ready" ? 0.22 : 0.1
+    const bend = mode === "run" ? 1.55 : mode === "jog" ? 1.3 : mode === "ready" ? 0.5 : 0.45
+    const e: V = [shoulder[0] + UPPER_ARM * Math.sin(upper), shoulder[1] + side * 1.7, shoulder[2] - UPPER_ARM * Math.cos(upper)]
     elbow.push(e)
     hand.push([e[0] + FOREARM * Math.sin(upper + bend), e[1] - side * 0.5, e[2] - FOREARM * Math.cos(upper + bend)])
   }
@@ -256,14 +256,8 @@ export function drawRunner(
   ctx.fill()
   ctx.fillStyle = color
   ctx.beginPath()
-  ctx.arc(hx, hy - 0.5, 4.6, Math.PI, Math.PI * 2)
+  ctx.arc(hx, hy - (facing ? 0.5 : 0.1), 4.6, Math.PI, Math.PI * 2)
   ctx.fill()
-  if (!facing) {
-    ctx.beginPath()
-    ctx.arc(hx, hy - 0.5, 4.6, 0, Math.PI * 0.45)
-    ctx.arc(hx, hy - 0.5, 4.6, Math.PI * 0.55, Math.PI)
-    ctx.fill()
-  }
   if (facing) {
     ctx.fillStyle = color
     ctx.strokeStyle = "#0f172a"
