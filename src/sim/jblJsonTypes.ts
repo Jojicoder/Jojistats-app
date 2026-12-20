@@ -97,8 +97,13 @@ export type JblPickoffEvent = {
   outs: number
 }
 
+export type JblAdvanceEvent = Omit<JblStolenBaseEvent, "type" | "success"> & {
+  type: "wild_pitch" | "passed_ball" | "balk"
+}
+
 export type JblGameEvent =
-  | { type: "half_inning"; inning: number; half: JblHalf; score: { away: number; home: number } }
+  | JblAdvanceEvent
+  | { type: "half_inning"; bases?: JblBases; inning: number; half: JblHalf; score: { away: number; home: number } }
   | JblPitchEvent
   | JblPlayEvent
   | JblStolenBaseEvent
@@ -108,7 +113,10 @@ export type JblGameEvent =
       inning: number
       half: JblHalf
       team: string
-      subType: "pitching" | "batting" | "defensive"
+      subType: "pitching" | "batting" | "defensive" | "running"
+      bases?: JblBases
+      outs?: number
+      score?: { away: number; home: number }
       playerOut: string
       playerIn: string
       position?: string
@@ -120,6 +128,10 @@ export type JblPlayerBoxScore = {
   age: number
   jerseyNumber?: number
   position?: string
+  hbp?: number
+  sf?: number
+  sh?: number
+  sb?: number
   ab: number
   r: number
   h: number
@@ -137,6 +149,7 @@ export type JblPitcherBoxScore = {
   jerseyNumber?: number
   gamesStarted?: number
   role?: "SP" | "LR" | "MR" | "SU" | "CL"
+  outsRecorded?: number
   ip: number
   h: number
   r: number
@@ -163,6 +176,7 @@ export type JblTeamForm = {
 export type JblStyles = Record<string, { pitch?: number[]; bat?: number[] }>
 
 export type JblGameJson = {
+  rainShortened?: boolean
   schemaVersion: 1
   gameId: string
   season: number

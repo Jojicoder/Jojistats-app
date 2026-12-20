@@ -72,6 +72,7 @@ export type SimPlayerMode = "batting" | "pitching"
 
 export type HalfInningEvent = {
   type: "half_inning"
+  bases?: StolenBaseEvent["bases"]
   inning: number
   isTop: boolean
   score: { away: number; home: number }
@@ -146,7 +147,7 @@ export type SubstitutionEvent = {
   type: "substitution"
   inning: number
   isTop: boolean
-  subType: "pitching" | "batting" | "defensive"
+  subType: "pitching" | "batting" | "defensive" | "running"
   playerOut: string
   playerIn: string
   team: "away" | "home"
@@ -154,7 +155,12 @@ export type SubstitutionEvent = {
   bases: { first: string | null; second: string | null; third: string | null }
   outs: number
 }
+export type AdvanceEvent = Omit<StolenBaseEvent, "type" | "success"> & {
+  type: "advance"
+  reason: "wild_pitch" | "passed_ball" | "balk"
+}
 export type GameEvent =
+  | AdvanceEvent
   | HalfInningEvent
   | PitchEvent
   | PlayEvent
@@ -163,6 +169,7 @@ export type GameEvent =
   | SubstitutionEvent
 
 export type GameData = {
+  rainShortened?: boolean
   gameId?: string
   date: string
   away: string

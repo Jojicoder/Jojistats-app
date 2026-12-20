@@ -13,6 +13,7 @@ export function fmtAvg(value: number, decimals = 3): string {
 export function normalizeGame(game: JblGameJson): GameData {
   return {
     gameId: game.gameId,
+    rainShortened: game.rainShortened,
     date: game.date,
     away: game.away,
     home: game.home,
@@ -35,6 +36,7 @@ export function normalizeGame(game: JblGameJson): GameData {
       if (event.type === "half_inning") {
         return {
           type: "half_inning",
+          bases: event.bases,
           inning: event.inning,
           isTop,
           score: event.score,
@@ -96,6 +98,9 @@ export function normalizeGame(game: JblGameJson): GameData {
           throwTo: event.throwTo === "pitcher" || event.throwTo === "catcher" ? undefined : event.throwTo,
         }
       }
+      if (event.type === "wild_pitch" || event.type === "passed_ball" || event.type === "balk") {
+        return { ...event, type: "advance", isTop, reason: event.type }
+      }
       if (event.type === "stolen_base") {
         return {
           type: "stolen_base",
@@ -130,9 +135,9 @@ export function normalizeGame(game: JblGameJson): GameData {
         playerOut: "playerOut" in event ? event.playerOut : "",
         playerIn: "playerIn" in event ? event.playerIn : "",
         team: "team" in event && event.team === game.away ? "away" : "home",
-        score: { away: 0, home: 0 },
-        bases: { first: null, second: null, third: null },
-        outs: 0,
+        score: event.score ?? { away: 0, home: 0 },
+        bases: event.bases ?? { first: null, second: null, third: null },
+        outs: event.outs ?? 0,
       }
     }),
   }
@@ -144,6 +149,10 @@ export function battingFromGames(games: JblGameJson[]): SimBatter[] {
     team: string
     jerseyNumber: number | null
     games: number
+    hbp: number
+    sf: number
+    sh: number
+    sb: number
     ab: number
     r: number
     h: number
@@ -164,6 +173,10 @@ export function battingFromGames(games: JblGameJson[]): SimBatter[] {
         team: player.team,
         jerseyNumber: null,
         games: 0,
+        hbp: 0,
+        sf: 0,
+        sh: 0,
+        sb: 0,
         ab: 0,
         r: 0,
         h: 0,
@@ -176,6 +189,10 @@ export function battingFromGames(games: JblGameJson[]): SimBatter[] {
         positionCounts: new Map<string, number>(),
       }
       row.games += 1
+      row.hbp += player.hbp ?? 0
+      row.sf += player.sf ?? 0
+      row.sh += player.sh ?? 0
+      row.sb += player.sb ?? 0
       row.ab += player.ab
       row.r += player.runs ?? player.r ?? 0
       row.h += player.h
@@ -196,13 +213,14 @@ export function battingFromGames(games: JblGameJson[]): SimBatter[] {
 
   return [...byName.values()]
     .map((row) => {
-      const pa = row.ab + row.bb
+      const obpDenominator = row.ab + row.bb + row.hbp + row.sf
+      const pa = obpDenominator + row.sh
       const singles = Math.max(0, row.h - row.doubles - row.triples - row.hr)
       const totalBases = singles + row.doubles * 2 + row.triples * 3 + row.hr * 4
       const avg = row.ab > 0 ? row.h / row.ab : 0
-      const obp = pa > 0 ? (row.h + row.bb) / pa : 0
+      const obp = obpDenominator > 0 ? (row.h + row.bb + row.hbp) / obpDenominator : 0
       const slg = row.ab > 0 ? totalBases / row.ab : 0
-      const bip = row.ab - row.so - row.hr
+      const bip = row.ab - row.so - row.hr + row.sf
       const position = [...row.positionCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? ""
       return {
         name: row.name,
@@ -222,7 +240,7 @@ export function battingFromGames(games: JblGameJson[]): SimBatter[] {
         babip: bip > 0 ? (row.h - row.hr) / bip : 0,
         rbi: row.rbi,
         hr: row.hr,
-        sb: 0,
+        sb: row.sb,
       }
     })
     .sort((a, b) => b.ops - a.ops)
@@ -329,7 +347,7 @@ export function pitchingFromGames(games: JblGameJson[]): SimPitcher[] {
         games: 0,
         gamesStarted: 0,
       }
-      row.ip = (toOuts(row.ip) + toOuts(player.ip)) / 3
+      row.ip = (toOuts(row.ip) + (player.outsRecorded ?? toOuts(player.ip))) / 3
       row.h += player.h
       row.r += player.r
       row.er += player.er

@@ -12,6 +12,7 @@ import { onDark } from "./onDark"
 import { CALLS, sfx, useBallSound } from "../record/ballSound"
 import { gameStorageKey, isGameRevealed, markGameWatched } from "./gameReveal"
 import type {
+  AdvanceEvent,
   GameData,
   GameEvent,
   HalfInningEvent,
@@ -382,7 +383,11 @@ const GAME_SPEED = 1
 // which every team is constructed from.
 const LINEUP_POSITIONS = ["CF", "LF", "1B", "RF", "3B", "SS", "2B", "C", "DH"]
 
-function announceLogEntry(ev: StolenBaseEvent | PickoffEvent | SubstitutionEvent): Extract<LogEntry, { kind: "announce" }> {
+function announceLogEntry(ev: AdvanceEvent | StolenBaseEvent | PickoffEvent | SubstitutionEvent): Extract<LogEntry, { kind: "announce" }> {
+  if (ev.type === "advance") {
+    const label = { wild_pitch: "Wild pitch", passed_ball: "Passed ball", balk: "Balk" }[ev.reason]
+    return { kind: "announce", text: `${label} — ${ev.runner} to ${ev.base}`, emoji: "⚾" }
+  }
   if (ev.type === "stolen_base") {
     return ev.success
       ? { kind: "announce", text: `${ev.runner} steals ${ev.base}`, emoji: "💨" }
@@ -395,6 +400,7 @@ function announceLogEntry(ev: StolenBaseEvent | PickoffEvent | SubstitutionEvent
   }
   const label = ev.subType === "pitching" ? "Pitching change"
     : ev.subType === "batting" ? "Pinch hitter"
+    : ev.subType === "running" ? "Pinch runner"
     : "Substitution"
   return { kind: "announce", text: `${label}: ${ev.playerIn} for ${ev.playerOut}`, emoji: "🔄" }
 }
@@ -409,7 +415,7 @@ function buildLog(events: GameEvent[], upTo: number): LogEntry[] {
       log.push({ kind: "pitch", text: `${ev.pitchType[0].toUpperCase() + ev.pitchType.slice(1)} — ${pitchOutcomeLabel(ev.outcome)}`, isInPlay: false })
     } else if (ev.type === "play") {
       log.push({ kind: "play", text: `${ev.batter} — ${ev.result}${ev.runsScored > 0 ? ` (${ev.runsScored}R)` : ""}`, emoji: resultEmoji(ev.result), runs: ev.runsScored })
-    } else if (ev.type === "stolen_base" || ev.type === "pickoff" || ev.type === "substitution") {
+    } else if (ev.type === "advance" || ev.type === "stolen_base" || ev.type === "pickoff" || ev.type === "substitution") {
       const { text, emoji } = announceLogEntry(ev)
       log.push({ kind: "announce", text, emoji })
     }
@@ -895,7 +901,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
           </span>
           <div className="flex flex-wrap items-center gap-2">
             {isDone
-              ? <span className="text-xs font-bold text-white/85 uppercase tracking-widest">Final</span>
+              ? <span className="text-xs font-bold text-white/85 uppercase tracking-widest">{game.rainShortened ? "Final · Rain" : "Final"}</span>
               : <span className="flex items-center gap-1.5 rounded-full bg-white px-2 py-1 text-xs font-bold text-red-600 uppercase tracking-widest">
                   <span className={`inline-block h-1.5 w-1.5 rounded-full bg-red-500 ${paused ? "" : "animate-pulse"}`} />
                   {paused ? "Paused" : "Live"}
