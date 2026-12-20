@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: December 17, 2026
+Last updated: December 19, 2026
 
 JojiStats ("the Site") is a personally run website for recording and viewing baseball team statistics. This policy explains what information the Site handles and how it is used.
 
@@ -45,6 +45,7 @@ We do not share your information with third parties without your consent, except
 | Vercel | Hosting the Site |
 | GitHub | Source code management (no user information is stored there) |
 | Google Drive | Storage of encrypted backups |
+| YouTube Data API (Google) | Uploading videos to the operator's own YouTube channel (section 11) |
 | MLB Stats API, Baseball Savant and MLB image servers | Data and images on the MLB pages. Opening these pages sends your IP address to them |
 
 As a result, your information may be stored or processed outside your country.
@@ -82,3 +83,13 @@ If this policy changes, we will post the new version on this page with the updat
 ## 10. Unofficial site
 
 The Site is an unofficial, personally run website. It is not affiliated with MLB, its clubs or any other organization. Names and logos belong to their respective owners.
+
+## 11. Posting videos to YouTube
+
+The operator runs a small personal tool that uses the YouTube Data API to upload highlight videos of "JBL", a fictional baseball league, to the operator's own YouTube channel.
+
+- The tool is used only with the operator's own Google account. It does not access the Google accounts or data of the Site's users.
+- The only permission it requests is uploading videos (`youtube.upload`).
+- The sign-in token is stored only on the operator's computer and is not shared with anyone.
+- The videos contain no personal information of the Site's users. All JBL players and games are fictional and simulated.
+- The tool's use of Google APIs follows the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including its Limited Use requirements.
