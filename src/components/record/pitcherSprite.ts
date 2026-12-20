@@ -167,9 +167,7 @@ function poseAt(t: number, delivery?: Delivery) {
   const base = eased > 0 && eased < RELEASE_AT ? RELEASE_AT * (eased / RELEASE_AT) ** (1 + 0.45 * tempo) : eased
   const delta = base - RELEASE_AT
   const u = base + snap * delta * Math.max(0, 1 - Math.abs(delta) / 0.19) ** 2
-  // Copy endpoint joints too, since splinePose can return the original key.
-  const key = splinePose(POSES, u)
-  const pose = u <= 0 || u >= 1 ? structuredClone(key) : key
+  const pose = splinePose(POSES, u)
   if (stretch) {
     const hold = 1 - phase(u, 0, 0.16)
     pose.chestTurn += (90 - pose.chestTurn) * 0.58 * hold

@@ -98,9 +98,7 @@ function blend(a: Pose, b: Pose, weight: number): Pose {
 }
 
 function battingPose(t: number, motion: SwingMotion | undefined, mirror: number, style?: BatStyle) {
-  // The spline endpoints are shared keyframes. Never modify them in place.
-  const key = splinePose(POSES, t)
-  const pose = t <= 0 || t >= 1 ? structuredClone(key) : key
+  const pose = splinePose(POSES, t)
   if (!motion) return pose
   const { timing, follow, finish, launch, react, dodge, run, reset, miss, hold, settle } = motion
   const turn = Math.sin(Math.PI * Math.max(0, (t - LOADED_AT) / (1 - LOADED_AT)))

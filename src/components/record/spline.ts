@@ -25,8 +25,10 @@ function channel(times: number[], values: number[], i: number, t: number) {
 
 /** The pose at time `t`; every field but `at` is a number or a list of them. */
 export function splinePose<P extends { at: number }>(poses: P[], t: number): P {
-  if (t <= poses[0].at) return poses[0]
-  if (t >= poses[poses.length - 1].at) return poses[poses.length - 1]
+  // Callers adjust joints in place. Even an exact endpoint must own its
+  // arrays, including when the key was made with a shallow object spread.
+  if (t <= poses[0].at) return structuredClone(poses[0])
+  if (t >= poses[poses.length - 1].at) return structuredClone(poses[poses.length - 1])
   const i = poses.findIndex((p) => p.at > t) - 1
   const times = poses.map((p) => p.at)
   const out = { at: t } as Record<string, unknown>
