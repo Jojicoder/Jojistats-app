@@ -63,6 +63,7 @@ export function normalizeGame(game: JblGameJson): GameData {
           mz: event.mz,
           batHand: event.batHand,
           pitchHand: event.pitchHand,
+          challenge: event.challenge,
         }
       }
       if (event.type === "play") {

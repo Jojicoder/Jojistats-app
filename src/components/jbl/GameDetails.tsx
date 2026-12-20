@@ -337,6 +337,12 @@ function announceLogEntry(ev: AdvanceEvent | StolenBaseEvent | PickoffEvent | Su
   return { kind: "announce", text: `${label}: ${ev.playerIn} for ${ev.playerOut}`, emoji: "🔄" }
 }
 
+function challengeText(ch: NonNullable<PitchEvent["challenge"]>): string {
+  const who = { batter: "Batter", pitcher: "Pitcher", catcher: "Catcher" }[ch.by]
+  const to = ch.call === "strike" ? "ball" : "strike"
+  return `ABS challenge by ${who}: ${ch.overturned ? `${ch.call} → ${to}, overturned` : `${ch.call} stands`}`
+}
+
 function buildLog(events: GameEvent[], upTo: number): LogEntry[] {
   const log: LogEntry[] = []
   for (let i = 0; i < upTo; i++) {
@@ -345,6 +351,7 @@ function buildLog(events: GameEvent[], upTo: number): LogEntry[] {
       log.push({ kind: "inning", label: halfLabel(ev.inning, ev.isTop) })
     } else if (ev.type === "pitch" && ev.outcome !== "in play") {
       log.push({ kind: "pitch", text: `${ev.pitchType[0].toUpperCase() + ev.pitchType.slice(1)} — ${pitchOutcomeLabel(ev.outcome)}`, isInPlay: false })
+      if (ev.challenge) log.push({ kind: "announce", text: challengeText(ev.challenge), emoji: "🎯" })
     } else if (ev.type === "play") {
       log.push({ kind: "play", text: `${ev.batter} — ${ev.result}${ev.runsScored > 0 ? ` (${ev.runsScored}R)` : ""}`, emoji: resultEmoji(ev.result), runs: ev.runsScored })
     } else if (ev.type === "advance" || ev.type === "stolen_base" || ev.type === "pickoff" || ev.type === "substitution") {
@@ -734,11 +741,12 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
         // StrikeZoneView shows at the same spot for the next pitch.
         setAnnouncement(null)
         if (ev.outcome !== "in play") {
+          const challenge = ev.challenge
           setLog(l => [...l, {
             kind: "pitch",
             text: `${ev.pitchType[0].toUpperCase() + ev.pitchType.slice(1)} — ${pitchOutcomeLabel(ev.outcome)}`,
             isInPlay: false,
-          }])
+          }, ...(challenge ? [{ kind: "announce" as const, text: challengeText(challenge), emoji: "🎯" }] : [])])
         }
       } else if (ev.type === "play") {
         // Hit plays already get their own result banner from FieldView;

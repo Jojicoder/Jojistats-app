@@ -34,6 +34,7 @@ export type JblPitchEvent = {
   mz?: number
   batHand?: "L" | "R"
   pitchHand?: "L" | "R"
+  challenge?: { by: "batter" | "pitcher" | "catcher"; call: "ball" | "strike"; overturned: boolean; left: number }
 }
 
 export type JblRunnerAdvance = {

@@ -97,6 +97,7 @@ export type PitchEvent = {
   mz?: number
   batHand?: "L" | "R"
   pitchHand?: "L" | "R"
+  challenge?: { by: "batter" | "pitcher" | "catcher"; call: "ball" | "strike"; overturned: boolean; left: number }
 }
 export type BaseName = "home" | "first" | "second" | "third"
 export type RunnerAdvance = {
