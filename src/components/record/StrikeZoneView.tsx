@@ -221,6 +221,8 @@ export default function StrikeZoneView({
   batHand = "R",
   batterName = "",
   pitchHand = "R",
+  pitcherStyle,
+  batterStyle,
   playResult,
   swing,
   pitcherColor,
@@ -241,6 +243,9 @@ export default function StrikeZoneView({
   batHand?: "L" | "R"
   batterName?: string
   pitchHand?: "L" | "R"
+  /** How this pitcher and batter look (from the simulator); without it the common motion is drawn */
+  pitcherStyle?: number[]
+  batterStyle?: number[]
   playResult?: string
   swing?: SwingInfo | null
   pitcherColor?: string
@@ -435,7 +440,7 @@ export default function StrikeZoneView({
       }
 
       const pitcherSpot = { x: mound.x, y: mound.y + 23 * boxScale, scale: 0.34 * boxScale }
-      const motion = { pitchType: anim.target?.pitchType ?? "", velo: anim.target?.velo, stretch: !!hasRunners }
+      const motion = { pitchType: anim.target?.pitchType ?? "", velo: anim.target?.velo, stretch: !!hasRunners, style: pitcherStyle }
       const releasePoint = throwingHand(pitcherSpot.x, pitcherSpot.y, pitcherSpot.scale, pitchHand, RELEASE_AT, motion)
       drawPitcher(
         ctx,
@@ -581,6 +586,7 @@ export default function StrikeZoneView({
         batterAccentColor,
         crossing,
         batting,
+        batterStyle,
       )
       drawBatterName(ctx, batterX, batterFeet + 9 * boxScale, batterDisplayName(batterName, batHand), boxScale, batterColor)
 
@@ -827,7 +833,7 @@ export default function StrikeZoneView({
       cancelAnimationFrame(rafRef.current)
       resizeObserver?.disconnect()
     }
-  }, [batHand, batterName, pitchHand, hasRunners, pitcherColor, pitcherSecondaryColor, pitcherAccentColor, batterColor, batterAccentColor])
+  }, [batHand, batterName, pitchHand, pitcherStyle, batterStyle, hasRunners, pitcherColor, pitcherSecondaryColor, pitcherAccentColor, batterColor, batterAccentColor])
 
   useEffect(() => {
     if (!incoming) return

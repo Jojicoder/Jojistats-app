@@ -134,7 +134,10 @@ function mix(a: Pose, b: Pose, t: number): Pose {
   return out
 }
 
-type Delivery = { pitchType: string; velo?: number; stretch: boolean }
+/** [arm, tempo, kick, stride] as the simulator exports them (see PlayerStyle.h in the engine) */
+export type PitchStyle = readonly number[]
+
+type Delivery = { pitchType: string; velo?: number; stretch: boolean; style?: PitchStyle }
 
 const READY: Pose = {
   at: 1, chestTurn: 0, hipTurn: 0,
@@ -157,7 +160,11 @@ function poseAt(t: number, delivery?: Delivery) {
   const stretch = delivery?.stretch
   const start = stretch ? 0.13 : 0
   const stride = 0.48
-  const base = t < stride ? stride * Math.max(0, t - start) / (stride - start) : t
+  const eased = t < stride ? stride * Math.max(0, t - start) / (stride - start) : t
+  // Tempo only moves the middle of the delivery: a slow pitcher hangs back and then snaps through, a quick
+  // one gets going early. Release stays at RELEASE_AT, so the ball and the sound still line up.
+  const tempo = (delivery?.style?.[1] ?? 0) / 100
+  const base = eased > 0 && eased < RELEASE_AT ? RELEASE_AT * (eased / RELEASE_AT) ** (1 + 0.45 * tempo) : eased
   const delta = base - RELEASE_AT
   const u = base + snap * delta * Math.max(0, 1 - Math.abs(delta) / 0.19) ** 2
   // Copy endpoint joints too, since splinePose can return the original key.
@@ -183,6 +190,27 @@ function poseAt(t: number, delivery?: Delivery) {
   pose.handT[1] += slot * arm * 0.75
   pose.elbowT[0] += slot * arm * 0.55
   pose.elbowT[1] += slot * arm * 0.65
+  // The arm slot: sidearmers bring the hand out and low, overhand pitchers bring it high and close
+  if (delivery?.style) {
+    const [armSlot, , kick, reach] = delivery.style
+    const low = (60 - armSlot) / 60
+    const cock = arm + 0.35 * phase(u, 0.4, 0.48) * (1 - phase(u, RELEASE_AT, 0.81))
+    pose.handT[0] += low * 14 * cock
+    pose.handT[1] += low * 20 * cock
+    pose.elbowT[0] += low * 9 * cock
+    pose.elbowT[1] += low * 12 * cock
+    pose.neck[0] -= low * 5 * arm
+    pose.head[0] -= low * 5 * arm
+    // The leg lift, and how far the front foot lands toward the plate
+    const lift = phase(u, 0.1, 0.22) * (1 - phase(u, 0.36, 0.47))
+    const up = (kick - 50) / 50
+    pose.kneeG[1] -= up * 7 * lift
+    pose.footG[1] -= up * 6 * lift
+    const long = ((reach - 50) / 50) * phase(u, 0.45, 0.59)
+    pose.footG[2] += long * 6
+    pose.kneeG[2] += long * 5
+    pose.hip[2] += long * 2
+  }
   const drive = phase(u, 0.46, 0.73) * (1 - phase(u, 0.81, 1))
   const effort = kind === "changeup" ? -0.8 : kind === "splitter" ? 0.85 : speed
   pose.neck[1] += effort * drive * 3

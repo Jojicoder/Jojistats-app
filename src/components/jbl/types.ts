@@ -174,6 +174,7 @@ export type GameData = {
   awayDefense?: Record<string, string>
   homeDefense?: Record<string, string>
   form?: JblGameJson["form"]
+  styles?: JblGameJson["styles"]
   events: GameEvent[]
   winPitcher?: string | null
   lossPitcher?: string | null

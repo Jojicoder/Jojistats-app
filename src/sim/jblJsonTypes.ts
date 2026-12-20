@@ -158,6 +158,10 @@ export type JblTeamForm = {
   pitchers: JblFormEntry[] // starter first
 }
 
+// How each player who appeared looks (2027+). pitch: [arm, tempo, kick, stride];
+// bat: [stance, crouch, hands, kick, swing, height, bulk]. See PlayerStyle.h in the engine.
+export type JblStyles = Record<string, { pitch?: number[]; bat?: number[] }>
+
 export type JblGameJson = {
   schemaVersion: 1
   gameId: string
@@ -173,6 +177,7 @@ export type JblGameJson = {
   awayDefense?: Record<string, string>
   homeDefense?: Record<string, string>
   form?: { away: JblTeamForm; home: JblTeamForm } // 2027+
+  styles?: JblStyles // 2027+
   winPitcher?: string | null
   lossPitcher?: string | null
   savePitcher?: string | null

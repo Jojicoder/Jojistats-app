@@ -28,6 +28,14 @@ type Pose = {
   tuck: number
 }
 
+/** [stance, crouch, hands, kick, swing, height, bulk] as the simulator exports them (see PlayerStyle.h in the engine) */
+export type BatStyle = readonly number[]
+
+const ease = (v: number) => {
+  const t = Math.max(0, Math.min(1, v))
+  return t * t * (3 - 2 * t)
+}
+
 /** Where in the swing the bat meets the ball, and where the stride ends. */
 export const CONTACT_AT = 0.6
 export const LOADED_AT = 0.2
@@ -89,12 +97,12 @@ function blend(a: Pose, b: Pose, weight: number): Pose {
   return splinePose([{ ...a, at: 0 }, { ...b, at: 1 }], weight)
 }
 
-function battingPose(t: number, motion: SwingMotion | undefined, mirror: number) {
+function battingPose(t: number, motion: SwingMotion | undefined, mirror: number, style?: BatStyle) {
   // The spline endpoints are shared keyframes. Never modify them in place.
   const key = splinePose(POSES, t)
   const pose = t <= 0 || t >= 1 ? structuredClone(key) : key
   if (!motion) return pose
-  const { timing, follow, finish, launch, react, dodge, run, reset, miss } = motion
+  const { timing, follow, finish, launch, react, dodge, run, reset, miss, hold, settle } = motion
   const turn = Math.sin(Math.PI * Math.max(0, (t - LOADED_AT) / (1 - LOADED_AT)))
   pose.hipTurn += timing * turn * 14
   pose.chestTurn += timing * turn * 18
@@ -111,6 +119,13 @@ function battingPose(t: number, motion: SwingMotion | undefined, mirror: number)
   pose.elbowB[0] += motion.check * 5
   pose.bat[0] += motion.check * 1.04
   pose.bat[1] -= motion.check * 0.14
+  // Taking a pitch: sink a little and turn the chest toward the mitt, hands quiet
+  pose.hip[1] += 2.5 * hold
+  pose.neck[1] += 2.5 * hold
+  pose.head[1] += 2.5 * hold
+  pose.head[0] += 3 * hold
+  pose.chestTurn += 7 * hold
+  pose.hipTurn += 3 * hold
   const wrap = follow * follow
   const short = (1 - finish) * Math.max(0, (follow - 0.4) / 0.6) ** 2
   pose.chestTurn += (miss ? 25 : 12) * wrap - 88 * short
@@ -151,7 +166,54 @@ function battingPose(t: number, motion: SwingMotion | undefined, mirror: number)
     pose.elbowB[0] += step
     pose.hands[0] += step
   }
-  return reset ? blend(pose, POSES[0], reset) : pose
+  const out = reset ? blend(pose, POSES[0], reset) : pose
+  if (style) applyStyle(out, t, reset, style)
+  // After the call the shoulders and bat settle a touch, and the head dips
+  out.neck[1] += 2.5 * settle
+  out.head[1] += 3 * settle
+  out.head[0] -= 2 * settle
+  out.hands[1] += 5 * settle
+  out.elbowF[1] += 3 * settle
+  out.elbowB[1] += 3 * settle
+  return out
+}
+
+/**
+ * This batter's own stance and swing, laid over the common one. The stance part holds while they wait and
+ * comes back after the swing; the leg kick shows in the load; the swing type shows from the turn to the finish.
+ */
+function applyStyle(pose: Pose, t: number, reset: number, style: BatStyle) {
+  const [stance, crouch, hands, kickRaw, swing] = style
+  const rest = Math.max(1 - ease((t - LOADED_AT) / 0.24), reset)
+  const open = (stance / 100) * rest
+  pose.chestTurn += 14 * open
+  pose.hipTurn += 10 * open
+  pose.footF[0] -= 5 * open
+  pose.kneeF[0] -= 3 * open
+  const low = ((crouch - 50) / 50) * rest
+  pose.hip[1] += 5 * low
+  pose.neck[1] += 5 * low
+  pose.head[1] += 5 * low
+  pose.kneeF[0] += 2 * low
+  pose.kneeB[0] += 2 * low
+  const high = ((hands - 50) / 50) * rest
+  pose.hands[1] -= 6 * high
+  pose.elbowB[1] -= 4 * high
+  pose.bat[0] -= 0.12 * high
+  // The kick: the front leg lifts through the load and is planted again by the turn
+  const kick = (kickRaw - 40) / 60 * ease(t / LOADED_AT) * (1 - ease((t - 0.3) / 0.14))
+  pose.footF[1] -= 9 * kick
+  pose.kneeF[1] -= 6 * kick
+  pose.hip[0] -= 1.5 * kick
+  // Swing type: an uppercut drops the hands into the turn, drives the hip and lifts the finish
+  const type = swing / 100
+  const into = Math.max(0, 1 - ((t - 0.52) / 0.24) ** 2)
+  const finish = ease((t - 0.7) / 0.3)
+  pose.hands[1] += 4 * type * into - 7 * type * finish
+  pose.elbowF[1] += 3 * type * into
+  pose.elbowB[1] += 3 * type * into
+  pose.hip[1] += 2 * type * into
+  pose.neck[0] -= 1.5 * type * into
 }
 
 /**
@@ -170,18 +232,22 @@ export function drawBatter(
   accentColor = "#ffffff",
   aim?: { x: number; y: number },
   motion?: SwingMotion,
+  style?: BatStyle,
 ) {
   const mirror = batHand === "L" ? -1 : 1
-  const pose = battingPose(t, motion, mirror)
+  const pose = battingPose(t, motion, mirror, style)
   const run = motion?.run ?? 0
   const drop = motion?.drop ?? 0
   const skin = "#f5c5a3"
   const pants = "#1f2937"
-  const originY = y - 40 * scale
+  // Build: a taller or thicker player. The feet stay on the ground, and the barrel's aim is worked out in the same scale.
+  const wide = style ? 0.93 + 0.14 * style[6] / 100 : 1
+  const tall = style ? 0.94 + 0.1 * style[5] / 100 : 1
+  const originY = y - 40 * scale * tall
 
   ctx.save()
   ctx.translate(x, originY)
-  ctx.scale(mirror * scale, scale)
+  ctx.scale(mirror * scale * wide, scale * tall)
   ctx.lineCap = "round"
   ctx.lineJoin = "round"
 
@@ -252,8 +318,8 @@ export function drawBatter(
   }
   const contact = windowAt(CONTACT_AT)
   const reach = windowAt(0.64)
-  const targetX = aim ? (aim.x - x) / (mirror * scale) : 0
-  const targetY = aim ? (aim.y - originY) / scale : 0
+  const targetX = aim ? (aim.x - x) / (mirror * scale * wide) : 0
+  const targetY = aim ? (aim.y - originY) / (scale * tall) : 0
   const missOffset = motion?.miss ? (targetY < -15 ? 30 : -28) : 0
   if (contact > 0) {
     const lift = aim ? Math.max(-11, Math.min(6, (targetY + 8) * 0.25)) : 0

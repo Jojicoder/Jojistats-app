@@ -1064,6 +1064,8 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                 batHand={batHand}
                 batterName={batter}
                 pitchHand={pitchHand}
+                pitcherStyle={game.styles?.[pitcher]?.pitch}
+                batterStyle={game.styles?.[batter]?.bat}
                 playResult={displayedPlay?.result}
                 swing={swing}
                 runnerOnSecond={!!currentBases.second}

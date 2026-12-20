@@ -26,6 +26,11 @@ export function swingMotion(dot: Target | null, swing: Swing | null, load: numbe
   const react = smooth((ms + 185) / 205) * (1 - smooth((ms - 90) / 300))
   // A checked take on a borderline outside ball keeps the recorded call and catch.
   const check = !swing && dot?.outcome === "ball" && px < -0.83 && px > -1.06 && pz > 1.5 && pz < 3.5
+  // A pitch taken: the eyes follow it in, the body sinks and stays still as it reaches the mitt, then the
+  // shoulders let go when the call comes. Calls on strikes show most; balls only a little.
+  const taken = !swing ? (dot?.outcome === "ball" ? 0.45 : 1) * (1 - dodge) * (1 - (check ? 1 : 0)) : 0
+  const hold = taken * smooth((ms + 170) / 170) * (1 - smooth((ms - 140) / 200))
+  const settle = taken * smooth((ms - 60) / 180) * (1 - smooth((ms - 420) / 360))
   const before = 145 + timing * 26
   const finish = miss ? 1 : foul ? 0.72 : 0.62 + power * 0.38
   // Ease away from impact so the first 30 fps frame after arrival still
@@ -38,7 +43,7 @@ export function swingMotion(dot: Target | null, swing: Swing | null, load: numbe
     : load + (check ? 0.21 * react : 0)
   const firstStep = 145 + 45 * power + Math.max(0, launch) * 55
   return {
-    t, check: check ? react : 0, timing, finish, launch, miss, follow, react: swing ? 0 : react, dodge: dodge * react,
+    t, hold, settle, check: check ? react : 0, timing, finish, launch, miss, follow, react: swing ? 0 : react, dodge: dodge * react,
     reset: live ? 0 : smooth((ms - (swing ? 340 : 90)) / 280),
     run: live ? smooth((ms - firstStep) / 235) : 0,
     drop: live ? clamp((ms - Math.max(155, firstStep - 35)) / 155) : 0,
