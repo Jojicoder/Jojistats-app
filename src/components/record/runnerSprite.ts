@@ -1,3 +1,4 @@
+import { spriteKit } from "./spriteKit.ts"
 // A base runner on the field view: a small figure that leans and pumps its legs
 // the way it is heading, and slides into a base.
 
@@ -13,24 +14,6 @@ export function runProgress(t: number) {
 // The body is jointed in three dimensions: a forward, b to the runner's right, h up.
 // It is posed in its own frame and projected onto the heading, so a runner coming
 // straight at the camera keeps two legs and two shoulders instead of one stick.
-/** `color` mixed toward a dark navy by `k` (0 to 1); anything that is not a hex colour is returned as is. */
-function shade(color: string, k: number) {
-  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color.trim())
-  if (!m) return color
-  const hex = m[1].length === 3 ? m[1].split("").map((c) => c + c).join("") : m[1]
-  const dark = [15, 23, 42]
-  const out = [0, 1, 2].map((i) => Math.round(parseInt(hex.slice(i * 2, i * 2 + 2), 16) * (1 - k) + dark[i] * k))
-  return `rgb(${out[0]},${out[1]},${out[2]})`
-}
-/** A white or pale uniform loses its shape against the field unless the shading is stronger. */
-function paleness(color: string) {
-  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color.trim())
-  if (!m) return 0
-  const hex = m[1].length === 3 ? m[1].split("").map((c) => c + c).join("") : m[1]
-  const [R, G, B] = [0, 1, 2].map((i) => parseInt(hex.slice(i * 2, i * 2 + 2), 16))
-  return Math.max(0, Math.min(1, ((0.299 * R + 0.587 * G + 0.114 * B) / 255 - 0.6) / 0.35))
-}
-
 export type V = [number, number, number]
 export type Body = {
   hip: V; neck: V; head: V
@@ -160,21 +143,8 @@ export function paintBody(
     pants?: string; sleeves?: boolean; fist?: number; upperOnly?: boolean
   } = {},
 ) {
-  const skin = "#f5c5a3"
-  const pale = paleness(color)
-  const limb = (ax: number, ay: number, bx: number, by: number, cx: number, cy: number, stroke: string, width: number) => {
-    // A dark edge keeps the figure readable against the grass
-    for (const [style, w] of [["#0f172a", width + 1.8], [stroke, width]] as const) {
-      ctx.strokeStyle = style
-      ctx.lineWidth = w
-      ctx.beginPath()
-      ctx.moveTo(ax, ay)
-      ctx.lineTo(bx, by)
-      ctx.lineTo(cx, cy)
-      ctx.stroke()
-    }
-  }
-
+  const kit = spriteKit(ctx, 1, color, accent)
+  const umpire = !!gear.sleeves
   // Project the body frame onto the screen along the heading (the ground is foreshortened)
   const at = (v: V): [number, number] => [
     (v[0] + reach) * ux - v[1] * uy,
@@ -191,114 +161,33 @@ export function paintBody(
 
   const parts: { depth: number; draw: () => void }[] = []
   for (const k of [0, 1]) {
-    const hp = at(hips[k]), kn = at(body.knee[k]), ft = at(body.foot[k])
     const legDepth = depth(mid(body.knee[k], body.foot[k]))
     if (!gear.upperOnly) parts.push({
-      depth: legDepth, draw: () => {
-        limb(hp[0], hp[1], kn[0], kn[1], ft[0], ft[1], gear.pants ?? (legDepth > torsoDepth ? "#eef2f7" : "#b4c0cf"), 3.6)
-        // Spikes point the way the runner is going
-        const toe = at([body.foot[k][0] + 2.8, body.foot[k][1], body.foot[k][2] + 0.2])
-        limb(ft[0], ft[1], (ft[0] + toe[0]) / 2, (ft[1] + toe[1]) / 2, toe[0], toe[1], "#1e293b", 2.6)
-      },
+      depth: legDepth,
+      draw: () => kit.leg(at(hips[k]), at(body.knee[k]), at(body.foot[k]), ux,
+        gear.pants ?? "#e5eaf1", legDepth < torsoDepth),
     })
-    const sh = at(shoulders[k]), el = at(body.elbow[k]), hd = at(body.hand[k])
-    const armDepth = depth(mid(body.elbow[k], body.hand[k]))
+    const hand = at(body.hand[k])
+    // The field camera attaches the ball directly to these screen coordinates.
+    if (gear.mitt !== undefined) hand[1] = -body.hand[k][2]
     parts.push({
-      depth: armDepth, draw: () => {
-        limb(el[0], el[1], (el[0] + hd[0]) / 2, (el[1] + hd[1]) / 2, hd[0], hd[1], gear.sleeves ? color : skin, gear.sleeves ? 3.2 : 2.4)
-        limb(sh[0], sh[1], (sh[0] + el[0]) / 2, (sh[1] + el[1]) / 2, el[0], el[1], shade(color, 0.05 + 0.1 * pale + (armDepth > torsoDepth ? 0 : 0.1 + 0.1 * pale)), 3.4)
-        if (gear.fist) {
-          ctx.beginPath()
-          ctx.arc(hd[0], hd[1], gear.fist, 0, Math.PI * 2)
-          ctx.fillStyle = skin
-          ctx.fill()
-          ctx.lineWidth = 0.9
-          ctx.strokeStyle = "#0f172a"
-          ctx.stroke()
-        }
-        if (gear.mitt === k) {
-          ctx.beginPath()
-          ctx.ellipse(hd[0], hd[1], 3.6, 4, -0.5 + (gear.mittTilt ?? 0), 0, Math.PI * 2)
-          ctx.fillStyle = "#bf7738"
-          ctx.fill()
-          ctx.lineWidth = 1.4
-          ctx.strokeStyle = "#0f172a"
-          ctx.stroke()
-        }
+      depth: depth(mid(body.elbow[k], body.hand[k])),
+      draw: () => {
+        kit.arm(at(shoulders[k]), at(body.elbow[k]), hand, umpire)
+        if (gear.mitt === k) kit.mitt(hand, -0.5 + (gear.mittTilt ?? 0))
+        else kit.palm(hand, !!gear.fist)
       },
     })
   }
   parts.push({
-    depth: torsoDepth, draw: () => {
-      // Shoulders, chest and hips as one shape with some thickness, a belt across the hips
-      const quad = [shoulders[0], shoulders[1], hipsR, hipsL].map(at)
-      ctx.beginPath()
-      quad.forEach(([qx, qy], i) => (i ? ctx.lineTo(qx, qy) : ctx.moveTo(qx, qy)))
-      ctx.closePath()
-      ctx.lineJoin = "round"
-      ctx.strokeStyle = "#0f172a"
-      ctx.lineWidth = 6
-      ctx.stroke()
-      // Lit from the upper left; a pale jersey is shaded harder so the chest, arms and trousers separate
-      const lit = at(shoulders[0]), dim = at(shoulders[1])
-      const tone = ctx.createLinearGradient(lit[0], lit[1], dim[0] === lit[0] && dim[1] === lit[1] ? lit[0] + 1 : dim[0], dim[1])
-      tone.addColorStop(0, color)
-      tone.addColorStop(1, shade(color, 0.1 + 0.2 * pale))
-      ctx.fillStyle = tone
-      ctx.fill()
-      ctx.strokeStyle = tone
-      ctx.lineWidth = 4.2
-      ctx.stroke()
-      const bl = at(hipsL), br = at(hipsR)
-      ctx.strokeStyle = `rgba(15,23,42,${0.22 + 0.25 * pale})`
-      ctx.lineWidth = 1.2
-      ctx.beginPath()
-      ctx.moveTo(bl[0], bl[1] + 1.6)
-      ctx.lineTo(br[0], br[1] + 1.6)
-      ctx.stroke()
-      ctx.strokeStyle = accent
-      ctx.lineWidth = 1.6
-      ctx.beginPath()
-      ctx.moveTo(bl[0], bl[1])
-      ctx.lineTo(br[0], br[1])
-      ctx.stroke()
+    depth: torsoDepth,
+    draw: () => {
+      kit.collar(at(body.neck), at(body.head))
+      kit.torso(at(body.hip), at(body.neck), uy * Math.cos(body.twist) - ux * Math.sin(body.twist), umpire)
     },
   })
-  parts.sort((p, q) => p.depth - q.depth).forEach((part) => part.draw())
-
-  // Head: face and brim when coming toward the camera, only the back of the helmet going away
-  const [hx, hy] = at(body.head)
-  const facing = uy > -0.3
-  ctx.fillStyle = skin
-  ctx.beginPath()
-  ctx.arc(hx, hy, 4.1, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.fillStyle = gear.cap ?? color
-  ctx.beginPath()
-  if (facing) ctx.arc(hx, hy - 0.5, 4.6, Math.PI, Math.PI * 2)
-  else ctx.arc(hx, hy - 0.2, 4.6, Math.PI * 0.86, Math.PI * 2.14)
-  ctx.fill()
-  if (!facing) {
-    // The rim of the helmet, so the back of the head reads as a helmet and not a coloured ball
-    ctx.strokeStyle = "rgba(15,23,42,0.55)"
-    ctx.lineWidth = 0.9
-    ctx.beginPath()
-    ctx.arc(hx, hy - 0.2, 4.6, Math.PI * 0.86, Math.PI * 2.14)
-    ctx.closePath()
-    ctx.stroke()
-  }
-  if (facing) {
-    ctx.fillStyle = gear.cap ?? color
-    ctx.strokeStyle = "#0f172a"
-    ctx.lineWidth = 0.9
-    ctx.beginPath()
-    ctx.ellipse(hx + ux * (3.4 + 1.6 * Math.abs(ux)), hy - 0.9 + Math.max(0, uy) * 2.4 + 0.5 * (1 - Math.abs(ux)),
-      2.2 + (1 - Math.abs(ux)) * 1.8 + Math.abs(ux) * 1.1, 1.3 - 0.4 * Math.abs(ux), 0, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.fillStyle = "rgba(0,0,0,0.28)"
-    ctx.fill()
-    ctx.stroke()
-  }
+  parts.sort((p, q) => p.depth - q.depth).forEach(part => part.draw())
+  kit.head(at(body.head), ux, uy, umpire ? "umpire" : gear.mitt !== undefined ? "cap" : "helmet", gear.cap ?? color)
 }
 
 export function drawRunner(

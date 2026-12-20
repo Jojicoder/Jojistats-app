@@ -1,3 +1,4 @@
+import { spriteKit } from "./spriteKit.ts"
 import { splinePose } from "./spline.ts"
 
 // The pitcher as seen from behind the plate: a small jointed figure posed by
@@ -233,7 +234,7 @@ export function drawPitcher(
   const current = poseAt(t, delivery)
   const pose = recover > 0 ? recoverPose(current, Math.min(1, recover), delivery) : current
   const holdsBall = recover >= 0.95 || t < RELEASE_AT
-  const skin = "#f5c5a3"
+  const kit = spriteKit(ctx, 3.2, uniformColor, uniformAccentColor)
 
   ctx.save()
   ctx.translate(x, y)
@@ -241,15 +242,6 @@ export function drawPitcher(
   ctx.lineCap = "round"
   ctx.lineJoin = "round"
 
-  const limb = (from: Joint, joint: Joint, to: Joint, color: string, width: number) => {
-    ctx.strokeStyle = color
-    ctx.lineWidth = width
-    ctx.beginPath()
-    ctx.moveTo(...project(from))
-    ctx.lineTo(...project(joint))
-    ctx.lineTo(...project(to))
-    ctx.stroke()
-  }
   const dot = (at: Point, rx: number, ry: number, color: string) => {
     ctx.fillStyle = color
     ctx.beginPath()
@@ -268,65 +260,18 @@ export function drawPitcher(
   const hipT = across(hip, 8, pose.hipTurn, 1)
   const hipG = across(hip, 8, pose.hipTurn, -1)
 
-  const leg = (from: Joint, knee: Joint, foot: Joint) => {
-    limb(from, knee, foot, uniformSecondaryColor, 10)
-    const [fx, fy] = project(foot)
-    dot([fx, fy + 2], 8, 4.5, "#111827")
-  }
-  const arm = (shoulder: Joint, elbow: Joint, hand: Joint) => {
-    limb(shoulder, elbow, elbow, uniformColor, 10)
-    limb(elbow, hand, hand, skin, 7.5)
-  }
+  const turn = pose.chestTurn * Math.PI / 180
+  const leg = (from: Joint, knee: Joint, foot: Joint) =>
+    kit.leg(project(from), project(knee), project(foot), Math.sin(turn), "#e5eaf1", foot[2] < hip[2])
+  const arm = (shoulder: Joint, elbow: Joint, hand: Joint) =>
+    kit.arm(project(shoulder), project(elbow), project(hand))
   const torso = () => {
-    ctx.fillStyle = uniformColor
-    ctx.strokeStyle = uniformColor
-    // The thick outline gives the body its depth when it is side-on
-    ctx.lineWidth = 15 - 4 * Math.abs(Math.sin((pose.chestTurn * Math.PI) / 180))
-    ctx.beginPath()
-    ctx.moveTo(...project(shoulderT))
-    ctx.lineTo(...project(shoulderG))
-    ctx.lineTo(...project(hipG))
-    ctx.lineTo(...project(hipT))
-    ctx.closePath()
-    ctx.fill()
-    ctx.stroke()
-    // Level and never shorter than the body is thick, even side-on
-    const belt = Math.max(7, 8 * Math.abs(Math.cos((pose.hipTurn * Math.PI) / 180)) + 3)
-    const [wx, wy] = project(hip)
-    ctx.fillStyle = uniformAccentColor
-    ctx.fillRect(wx - belt, wy - 2.5, belt * 2, 5)
-    const turn = (pose.chestTurn * Math.PI) / 180
-    const front = (at: Joint): Joint => [at[0] + Math.sin(turn) * 9, at[1], at[2] + Math.cos(turn) * 9]
-    const collar = front([chest[0], chest[1] - 2, chest[2]])
-    const waist = front([hip[0], hip[1] - 4, hip[2]])
-    limb(collar, waist, waist, uniformAccentColor, 2.5)
+    kit.collar(project(chest), project(head))
+    kit.torso(project(hip), project(chest), Math.cos(turn))
   }
   const face = () => {
-    const [hx, hy] = project(head)
-    // The head turns less than the chest: the eyes stay on the plate. +x is
-    // the way the chest faces, so the back of the head shows on the -x side.
-    const turn = 0.65 * Math.max(0, Math.sin((pose.chestTurn * Math.PI) / 180))
-    dot([hx, hy], 12 - turn, 12.5, skin)
-    ctx.save()
-    ctx.beginPath()
-    ctx.ellipse(hx, hy, 12 - turn, 12.5, 0, 0, Math.PI * 2)
-    ctx.clip()
-    ctx.fillStyle = "#3b2414"
-    ctx.fillRect(hx - 13, hy - 13, 13 * turn, 24)
-    ctx.restore()
-    if (turn > 0.3) dot([hx - 11 + 12 * turn, hy + 1], 2.5 * turn, 4 * turn, "#e0a888")
-    ctx.fillStyle = uniformSecondaryColor
-    ctx.beginPath()
-    ctx.roundRect(hx - 13, hy - 15, 26, 10, [8, 8, 2, 2])
-    ctx.fill()
-    // The brim swings round with the face
-    ctx.beginPath()
-    ctx.roundRect(hx - 11 + 14 * turn, hy - 8, 22 - 4 * turn, 4, 2)
-    ctx.fill()
-    ctx.fillStyle = uniformAccentColor
-    ctx.beginPath()
-    ctx.roundRect(hx - 4 + 8 * turn, hy - 13, 8 - 3 * turn, 5, 2)
-    ctx.fill()
+    const side = 0.65 * Math.max(0, Math.sin(turn))
+    kit.head(project(head), side, Math.sqrt(1 - side * side), "cap", uniformSecondaryColor)
   }
   const depth = (...joints: Joint[]) => joints.reduce((sum, j) => sum + j[2], 0) / joints.length
   const body = depth(shoulderT, shoulderG, hipT, hipG)
@@ -339,11 +284,12 @@ export function drawPitcher(
     [body + 1, face],
     [depth(pose.elbowT, pose.handT), () => {
       arm(shoulderT, pose.elbowT, pose.handT)
-      dot(project(pose.handT), 4.5, 4.5, holdsBall ? "#ffffff" : skin)
+      if (holdsBall) dot(project(pose.handT), 4.5, 4.5, "#ffffff")
+      else kit.palm(project(pose.handT))
     }],
     [depth(pose.elbowG, pose.handG) + 2, () => {
       arm(shoulderG, pose.elbowG, pose.handG)
-      dot(project(pose.handG), 8, 9.5, "#6b4226")
+      kit.mitt(project(pose.handG), -0.4)
     }],
   ]
   // Unless it is lifted, a leg is drawn under the body; the nearer one last

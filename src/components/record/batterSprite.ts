@@ -1,3 +1,4 @@
+import { spriteKit } from "./spriteKit.ts"
 import type { SwingMotion } from "./swingMotion"
 import { splinePose } from "./spline.ts"
 
@@ -175,8 +176,7 @@ export function drawBatter(
   const pose = battingPose(t, motion, mirror)
   const run = motion?.run ?? 0
   const drop = motion?.drop ?? 0
-  const skin = "#f5c5a3"
-  const pants = "#1f2937"
+  const kit = spriteKit(ctx, 3.1, uniformColor, accentColor)
   const originY = y - 40 * scale
 
   ctx.save()
@@ -210,11 +210,8 @@ export function drawBatter(
   const hipF = across(pose.hip, 8, pose.hipTurn, 1)
   const hipB = across(pose.hip, 8, pose.hipTurn, -1)
 
-  const leg = (from: Joint, knee: Joint, foot: Joint) => {
-    line([project(from), project(knee), project(foot)], pants, 10)
-    const [fx, fy] = project(foot)
-    dot([fx + 2, fy + 2], 8, 4.5, "#0b0f19")
-  }
+  const leg = (from: Joint, knee: Joint, foot: Joint) =>
+    kit.leg(project(from), project(knee), project(foot), 0.85, "#e5eaf1", from === hipF)
   const arm = (shoulder: Joint, elbow: Joint) => {
     const side = shoulder === shoulderF ? 1 : -1
     const joint = project(elbow)
@@ -239,8 +236,8 @@ export function drawBatter(
       joint[0] += (sx + vx * 0.5 - vy * offset - joint[0]) * weight
       joint[1] += (sy + vy * 0.5 + vx * offset - joint[1]) * weight
     }
-    line([project(shoulder), joint], uniformColor, 10)
-    line([joint, hand], skin, 7)
+    kit.arm(project(shoulder), joint, hand)
+    if (drop > 0.1) kit.palm(hand, false, true)
   }
 
   // Push the grip out first, then extend both arms through contact.
@@ -304,7 +301,7 @@ export function drawBatter(
     line([along(-0.08), along(0.3)], "#2b1d0e", 4)
     line([along(0.3), along(0.6)], "#c99a52", 4.5)
     line([along(0.6), along(1)], "#c99a52", 6.5)
-    if (drop < 0.1) dot(grip, 4.5, 4.5, "#111827")
+    if (drop <= 0.1) kit.palm(grip, true, true)
   }
 
   dot([run * mirror * 37, 40], 34, 8, "rgba(0,0,0,0.3)")
@@ -320,22 +317,9 @@ export function drawBatter(
     arm(shoulderB, pose.elbowB)
   }
 
-  const torso = [shoulderF, shoulderB, hipB, hipF].map(project)
-  ctx.fillStyle = uniformColor
-  ctx.beginPath()
-  ctx.moveTo(...torso[0])
-  for (const p of torso.slice(1)) ctx.lineTo(...p)
-  ctx.closePath()
-  ctx.fill()
-  line([...torso, torso[0]], uniformColor, 13)
-  line([project(hipB), project(hipF)], accentColor, 4)
-
-  // Head from behind, helmet with the brim toward the pitcher
-  const [hx, hy] = project(pose.head)
-  dot([hx, hy], 11, 11.5, skin)
-  dot([hx - 1, hy - 4], 12.5, 10, uniformColor)
-  dot([hx + 9, hy - 2], 6, 2.6, uniformColor)
-  dot([hx - 1, hy + 1], 3, 4, uniformColor)
+  kit.collar(project(chest), project(pose.head))
+  kit.torso(project(pose.hip), project(chest), -Math.sin(pose.chestTurn * Math.PI / 180))
+  kit.head(project(pose.head), 0.75, -0.4, "helmet", uniformColor)
 
   // Both arms stay in view: the front one reaches back across to the grip
   if (!tucked) {

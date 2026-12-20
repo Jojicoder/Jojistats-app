@@ -1,3 +1,4 @@
+import { spriteKit } from "./spriteKit.ts"
 // The catcher from behind, low in the frame: a small crouch that leaves the
 // pitch and the batter clear, and a mitt that goes to where the ball crosses.
 
@@ -85,98 +86,40 @@ export function drawCatcher(
     x: shoulder.x + dx / 2 + (out * dy / span) * bend,
     y: shoulder.y + dy / 2 - (out * dx / span) * bend,
   }
-  for (const [style, width] of [["#0f172a", 8.4 * s], [color, 6.8 * s]] as const) {
-    ctx.strokeStyle = style
-    ctx.lineWidth = width
+  const kit = spriteKit(ctx, 2.58 * s, color, accent)
+  const point = (v: Point): [number, number] => [v.x, v.y]
+  kit.arm(point(shoulder), point(elbow), point(wrist), true)
+  const top: Point = { x: x + lean + 14 * s, y: shoulderY + 2 * s }
+  const hand: Point = { x: x + 21 * s + lean * 0.5 + 3 * s * give, y: hips - 8 * s - 3 * s * reach }
+  const elbowOff = { x: top.x + 15 * s + 2 * s * reach, y: (top.y + hand.y) / 2 }
+  kit.arm(point(top), point(elbowOff), point(hand), true)
+  kit.palm(point(hand))
+
+  const neck: [number, number] = [x + lean, shoulderY]
+  const head: [number, number] = [x + lean, headY - 2 * s]
+  kit.collar(neck, head)
+  kit.torso([x, hips], neck, -1)
+  // Shoulder pads and crossed harness on the back of the protector.
+  ctx.lineWidth = 1.6 * s
+  for (const side of [-1, 1]) {
     ctx.beginPath()
-    ctx.moveTo(shoulder.x, shoulder.y)
-    ctx.lineTo(elbow.x, elbow.y)
-    ctx.lineTo(wrist.x, wrist.y)
+    ctx.ellipse(x + lean + side * 13 * s, shoulderY + 2 * s, 6.5 * s, 5.5 * s, side * 0.42, 0, Math.PI * 2)
+    ctx.fillStyle = secondary
+    ctx.fill()
+    ctx.strokeStyle = "#101c2e"
     ctx.stroke()
   }
-
-  // The bare hand rests on the thigh behind the mitt arm, ready to take the ball out of the glove
-  {
-    const top = { x: x + lean + 14 * s, y: shoulderY + 2 * s }
-    const hand = { x: x + 21 * s + lean * 0.5 + 3 * s * give, y: hips - 8 * s - 3 * s * reach }
-    const elbowOff = { x: top.x + 15 * s + 2 * s * reach, y: (top.y + hand.y) / 2 }
-    for (const [style, width] of [["#0f172a", 8 * s], [color, 6.4 * s]] as const) {
-      ctx.strokeStyle = style
-      ctx.lineWidth = width
+  for (const [stroke, width] of [["#101c2e", 4.3], [secondary, 3], [accent, 0.65]] as const) {
+    ctx.strokeStyle = stroke
+    ctx.lineWidth = width * s
+    for (const side of [-1, 1]) {
       ctx.beginPath()
-      ctx.moveTo(top.x, top.y)
-      ctx.lineTo(elbowOff.x, elbowOff.y)
-      ctx.lineTo(hand.x, hand.y)
+      ctx.moveTo(x + lean + side * 9 * s, shoulderY)
+      ctx.lineTo(x - side * 8 * s, hips)
       ctx.stroke()
     }
-    ctx.fillStyle = "#e5b48f"
-    ctx.beginPath()
-    ctx.arc(hand.x, hand.y, 3.6 * s, 0, Math.PI * 2)
-    ctx.fill()
   }
-
-  // Jersey back
-  ctx.fillStyle = color
-  ctx.beginPath()
-  ctx.moveTo(x - 17 * s, hips)
-  ctx.quadraticCurveTo(x + lean - 29 * s, shoulderY, x + lean - 14 * s, shoulderY - 4 * s)
-  ctx.quadraticCurveTo(x + lean, shoulderY - 9 * s, x + lean + 14 * s, shoulderY - 4 * s)
-  ctx.quadraticCurveTo(x + lean + 29 * s, shoulderY, x + 17 * s, hips)
-  ctx.fill()
-  ctx.strokeStyle = "#0f172a"
-  ctx.lineWidth = 1.6 * s
-  ctx.stroke()
-  // Protector straps
-  ctx.strokeStyle = secondary
-  ctx.lineWidth = 3 * s
-  for (const side of [-1, 1]) {
-    ctx.beginPath()
-    ctx.moveTo(x + lean + side * 9 * s, shoulderY - 5 * s)
-    ctx.lineTo(x - side * 10 * s, hips)
-    ctx.stroke()
-  }
-
-  // Neck, then the helmet with the mask straps at the sides
-  ctx.fillStyle = "#e5b48f"
-  ctx.fillRect(x + lean - 4 * s, headY + 5 * s, 8 * s, 8 * s)
-  ctx.fillStyle = secondary
-  ctx.beginPath()
-  ctx.arc(x + lean, headY, 9.5 * s, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.strokeStyle = accent
-  ctx.lineWidth = 1.6 * s
-  ctx.beginPath()
-  ctx.arc(x + lean, headY, 9.5 * s, Math.PI * 0.12, Math.PI * 0.88)
-  ctx.stroke()
-  // Back plate of the mask frame and the ear flaps
-  ctx.strokeStyle = "#0f172a"
-  ctx.lineWidth = 1.2 * s
-  ctx.beginPath()
-  ctx.arc(x + lean, headY, 9.5 * s, 0, Math.PI * 2)
-  ctx.stroke()
-  ctx.fillStyle = "rgba(0,0,0,0.22)"
-  for (const side of [-1, 1]) {
-    ctx.beginPath()
-    ctx.ellipse(x + lean + side * 9 * s, headY + 2 * s, 2.6 * s, 4.6 * s, 0, 0, Math.PI * 2)
-    ctx.fill()
-  }
-
-  // Mitt: the back of the glove, thumb toward the body
-  ctx.fillStyle = "#6b3f1e"
-  ctx.strokeStyle = "#3b220e"
-  ctx.lineWidth = 1.8 * s
-  ctx.beginPath()
-  ctx.ellipse(mitt.x, mitt.y, 11.5 * s, 10.5 * s, -0.25, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.stroke()
-  ctx.beginPath()
-  ctx.ellipse(mitt.x + 9 * s, mitt.y + 2 * s, 4 * s, 7 * s, -0.5, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.stroke()
-  // Pocket, darker once the ball is in it
-  ctx.fillStyle = plan.catches && plan.sinceArrival >= 0 && reach > 0.5 ? "#2a1708" : "#4a2a12"
-  ctx.beginPath()
-  ctx.arc(mitt.x - s, mitt.y - s, 5.5 * s, 0, Math.PI * 2)
-  ctx.fill()
+  kit.head(head, 0, -1, "mask", secondary)
+  kit.mitt(point(mitt), -0.25, true, plan.catches && plan.sinceArrival >= 0 && reach > 0.5)
   ctx.restore()
 }

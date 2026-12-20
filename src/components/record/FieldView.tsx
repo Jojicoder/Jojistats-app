@@ -472,7 +472,7 @@ export default function FieldView({
         ? pointLerp(landPt, plan.pickup!, easeOutCubic((elapsed - airMs) / rollMs))
         : pointLerp(points[seg], points[Math.min(seg + 1, points.length - 1)], segT)
       const activeFielderT = easeInOutCubic((elapsed / flightMs - 0.08) / 0.9)
-      const sizeOf = (f: Fielder) => Math.max(0.52, scale * (f.active || f.catchAt != null ? 1.1 : 0.9))
+      const sizeOf = (f: Fielder) => Math.max(0.52, scale * (f.active || f.catchAt != null ? 1.1 : 1.02))
       const facing = (f: Fielder) => f.face ?? (Math.sign(f.target.x - f.start.x) || 1)
       const progressOf = (f: Fielder) => f.active ? activeFielderT
         : f.catchAt == null ? activeFielderT * 0.68 : easeInOutCubic(elapsed / (f.catchAt - 150))
@@ -534,7 +534,7 @@ export default function FieldView({
         const ahead = project(at(Math.min(1, progress + 0.02)))
         const behind = project(at(Math.max(0, progress - 0.02)))
         drawRunner(
-          ctx, p.x, p.y, 1.4 * scale,
+          ctx, p.x, p.y, 1.18 * scale,
           { x: ahead.x - behind.x, y: ahead.y - behind.y },
           runner ? progress * runner.totalDist : 0,
           slides && arriving ? "slide" : moving ? "run" : "stand",
@@ -618,7 +618,7 @@ export default function FieldView({
           const goal = project(firstBase)
           const from = project(home)
           drawRunner(
-            ctx, runner.x, runner.y, 1.4 * scale,
+            ctx, runner.x, runner.y, 1.18 * scale,
             { x: goal.x - from.x, y: goal.y - from.y },
             progress * distance(home, firstBase),
             runnerT >= 1 ? "stand" : "run",
@@ -656,7 +656,7 @@ export default function FieldView({
       }
 
       // The umpire stands just outside the bag he is judging
-      const umpireScale = Math.max(0.22, 0.27 * scale)
+      const umpireScale = Math.max(0.16, 1.15 * scale / 5.2)
       const umpireSpot = (base: BaseName, at: { x: number; y: number }) => {
         const gap = 30 * scale
         if (base === "first") return { x: at.x + gap, y: at.y - 2 * scale }
@@ -745,7 +745,7 @@ export default function FieldView({
           const slides = hitRunPath.length === 3 || hitRunPath.length === 4
           const arriving = progress > 1 - 16 / Math.max(16, totalHitRunLen)
           drawRunner(
-            ctx, runner.x, runner.y, 1.4 * scale,
+            ctx, runner.x, runner.y, 1.18 * scale,
             { x: ahead.x - behind.x, y: ahead.y - behind.y },
             progress * totalHitRunLen,
             slides && arriving ? "slide" : runT >= 1 ? "stand" : "run",
