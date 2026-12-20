@@ -79,12 +79,18 @@ export function drawCatcher(
   const aimX = mitt.x - 2 * s - shoulder.x
   const aimY = mitt.y + 7 * s - shoulder.y
   const bone = 19 * s
-  const factor = Math.min(1, 1.94 * bone / (Math.hypot(aimX, aimY) || 1))
+  const distance = Math.hypot(aimX, aimY) || 1
+  const factor = Math.min(1, 1.94 * bone / distance)
+  // The mitt itself always goes to where the ball crosses, so the ball ends in
+  // the pocket. A pitch beyond the arm's reach is not met by a stretched arm:
+  // the arm stays at its natural length and fades, leaving the mitt to catch.
+  const armAlpha = Math.max(0, Math.min(1, 1 - (distance - 1.94 * bone) / (1.1 * bone)))
+  const truth = { x: mitt.x, y: mitt.y }
   const dx = aimX * factor
   const dy = aimY * factor + (give * 5 * ((plan.velo ?? 90) / 90) ** 2 - frame * 2) * s
   const wrist = { x: shoulder.x + dx, y: shoulder.y + dy }
-  mitt.x = wrist.x + 2 * s
-  mitt.y = wrist.y - 7 * s
+  mitt.x = factor < 1 ? truth.x : wrist.x + 2 * s
+  mitt.y = factor < 1 ? truth.y + (give * 5 * ((plan.velo ?? 90) / 90) ** 2 - frame * 2) * s : wrist.y - 7 * s
   const span = Math.hypot(dx, dy) || 1
   const bend = Math.sqrt(Math.max(0, bone * bone - (span * span) / 4))
   // Perpendicular to the reach, on the side away from the body
@@ -95,7 +101,10 @@ export function drawCatcher(
   }
   const kit = spriteKit(ctx, 2.58 * s, color, accent)
   const point = (v: Point): [number, number] => [v.x, v.y]
-  kit.arm(point(shoulder), point(elbow), point(wrist), true)
+  ctx.save()
+  ctx.globalAlpha *= armAlpha
+  if (armAlpha > 0.02) kit.arm(point(shoulder), point(elbow), point(wrist), true)
+  ctx.restore()
   const top: Point = { x: x + lean + 14 * s, y: shoulderY + 2 * s }
   const hand: Point = { x: x + 21 * s + lean * 0.5 + 3 * s * give, y: hips - 8 * s - 3 * s * reach }
   const elbowOff = { x: top.x + 15 * s + 2 * s * reach, y: (top.y + hand.y) / 2 }
