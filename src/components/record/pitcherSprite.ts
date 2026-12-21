@@ -138,7 +138,7 @@ function mix(a: Pose, b: Pose, t: number): Pose {
 export type PitchStyle = readonly number[]
 
 /** `react`: how he carries himself after the pitch (0–7 after a strikeout, 8–10 after a walk), and how far into it he is. */
-type Delivery = { pitchType: string; velo?: number; stretch: boolean; style?: PitchStyle; awaitingReturn?: boolean; react?: { kind: number; amount: number; ms?: number } }
+type Delivery = { pitchType: string; velo?: number; stretch: boolean; style?: PitchStyle; awaitingReturn?: boolean; habit?: number; react?: { kind: number; amount: number; ms?: number } }
 
 const mixJoint = (a: Joint, b: Joint, t: number): Joint => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 
@@ -270,6 +270,20 @@ function poseAt(t: number, delivery?: Delivery) {
   // Lock the pivot until push-off, then brace on the stride foot.
   pose.footT[0] = 6 + (pose.footT[0] - 6) * phase(u, 0.59, RELEASE_AT)
   pose.footG[0] += (-14 - pose.footG[0]) * phase(u, stride, 0.59)
+  // How he holds himself in the set, from his own habit number: the glove at the chest, up by the chin
+  // or down at the belt, and the head tipped one way. It fades out as the delivery starts.
+  if (delivery?.habit !== undefined) {
+    const hold = 1 - phase(u, 0, 0.14)
+    const glove = delivery.habit % 3
+    const tilt = ((delivery.habit >>> 4) % 3) - 1
+    if (glove === 1) { // glove up near the chin
+      pose.handG[1] -= 9 * hold; pose.elbowG[1] -= 5 * hold; pose.handG[0] += 2 * hold
+    } else if (glove === 2) { // hands low at the belt
+      pose.handG[1] += 8 * hold; pose.handT[1] += 8 * hold; pose.elbowG[1] += 3 * hold; pose.elbowT[1] += 3 * hold
+    }
+    pose.head[0] += 2.2 * tilt * hold
+    pose.neck[0] += 0.8 * tilt * hold
+  }
   if (windup) {
     // Bring the joined hands above the cap, then lower them into the turn.
     const up = phase(u, 0, 0.105) * (1 - phase(u, 0.105, 0.27))

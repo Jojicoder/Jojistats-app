@@ -9,7 +9,7 @@ import PlayResult from "./PlayResult"
 import { useEffect, useRef, useState, type RefObject } from "react"
 import { useResetOnChange } from "../../hooks/useResetOnChange"
 import { drawPitcher, RELEASE_AT, throwingHand } from "./pitcherSprite"
-import { PITCH_INTERVAL_MS, batterReactions, pullsFoul, swingMotion, type PitcherReaction } from "./swingMotion"
+import { PITCH_INTERVAL_MS, batterReactions, habitOf, pullsFoul, swingMotion, type PitcherReaction } from "./swingMotion"
 import { drawBatter, LOADED_AT } from "./batterSprite"
 
 const PITCH_COLOR: Record<string, string> = {
@@ -467,16 +467,28 @@ export default function StrikeZoneView({
       const sinceHit = (elapsed - anim.windup - anim.duration) * pace
       const rise = clamp01((sinceHit - 465) / 255)
       const back = clamp01((sinceHit - 1390) / 320)
-      const pitcherReact = reaction?.scene === "plate" && anim.target ? {
+      // Each pitcher's own habits come from his style numbers: how he holds the glove in the set, and
+      // which small routine (touch the cap, work the glove, nod) he does between some pitches.
+      const pitcherHabit = habitOf((pitcherStyle ?? []).join(","))
+      let pitcherReact = reaction?.scene === "plate" && anim.target ? {
         kind: reaction.kind,
         amount: rise * rise * (3 - 2 * rise) * (1 - back * back * (3 - 2 * back)),
         ms: sinceHit,
       } : undefined
+      if (!pitcherReact && anim.target && !reaction && (pitcherHabit + historyRef.current.length) % 3 === 0) {
+        const lead = clamp01((sinceHit - 300) / 220)
+        const tail = clamp01((sinceHit - 1100) / 220)
+        pitcherReact = {
+          kind: 4 + (pitcherHabit >>> 3) % 3,
+          amount: lead * lead * (3 - 2 * lead) * (1 - tail * tail * (3 - 2 * tail)),
+          ms: sinceHit,
+        }
+      }
       const throwBack = anim.target ? returnPose(anim.target, anim.pendingSwing, sinceHit) : 0
       const motion = {
         awaitingReturn: !!anim.target && awaitingReturn(anim.target, anim.pendingSwing, sinceHit),
         pitchType: anim.target?.pitchType ?? "", velo: anim.target?.velo,
-        stretch: !!hasRunners, style: pitcherStyle, react: pitcherReact,
+        stretch: !!hasRunners, style: pitcherStyle, react: pitcherReact, habit: pitcherHabit,
       }
       const releasePoint = throwingHand(pitcherSpot.x, pitcherSpot.y, pitcherSpot.scale, pitchHand, RELEASE_AT, motion)
       const glove = drawPitcher(
@@ -562,7 +574,8 @@ export default function StrikeZoneView({
       const load = anim.target !== null ? LOADED_AT * clamp01(elapsed / anim.windup) : 0
       const recoveryMs = PITCH_INTERVAL_MS - (anim.windup + anim.duration) * pace
       const batting = swingMotion(anim.target, anim.target ? anim.pendingSwing : null, load,
-        sinceHit, recoveryMs, anim.gestures?.strikeout, anim.gestures)
+        sinceHit, recoveryMs, anim.gestures?.strikeout, anim.gestures,
+        { kind: habitOf(batterName) % 4, clock: now })
       // Include the stride toward first and the bat on the ground at the outer edge.
       const batterScale = Math.min(1.25 * boxScale, h * 0.39 / 96, w * 0.21 / 76)
       const sideSpace = cameraSlot.width ? cameraSlot.x + cameraSlot.width : 0

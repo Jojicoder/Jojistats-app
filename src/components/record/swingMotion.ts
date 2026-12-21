@@ -13,6 +13,9 @@ export function pullsFoul(px: number, pz: number) {
 type Target = { px: number; pz: number; outcome: string; velo?: number }
 type Swing = { detail: string; ev?: number; la?: number; sa?: number }
 
+/** The same number for the same text on every machine: used to give each player his own habits. */
+export const habitOf = (text: string) => hash(text)
+
 function hash(text: string) {
   let h = 2166136261
   for (const ch of text) h = Math.imul(h ^ ch.charCodeAt(0), 16777619)
@@ -65,7 +68,7 @@ export function pitcherReactions(events: GameEvent[]) {
 }
 
 // Times are in normal-speed milliseconds relative to the ball crossing the plate.
-export function swingMotion(dot: Target | null, swing: Swing | null, load: number, ms: number, recoveryMs = 540, strikeout = -1, reaction?: ReturnType<typeof batterReactions>) {
+export function swingMotion(dot: Target | null, swing: Swing | null, load: number, ms: number, recoveryMs = 540, strikeout = -1, reaction?: ReturnType<typeof batterReactions>, waggle?: { kind: number; clock: number }) {
   // Before the first pitch the clock can arrive as NaN or infinite; treat that as "well before the pitch"
   // so every pose term stays a finite number.
   if (!Number.isFinite(ms)) ms = -1000
@@ -124,6 +127,7 @@ export function swingMotion(dot: Target | null, swing: Swing | null, load: numbe
   const sulk = strikeout >= 0 && !live && !foul ? smooth((ms - 230) / 260) * (1 - smooth((ms - 1700) / 300)) : 0
   return {
     homer, celebrate, glance, gesture, grit,
+    waggleKind: waggle?.kind ?? 0, waggleClock: waggle?.clock ?? 0,
     sulk, sulkKind: strikeout, sulkMs: ms,
     t, take, plant, hold, settle, check, timing, finish, launch, miss, foul, follow, dodge, pitchHeight,
     reset: live ? 0 : foul ? recovery : miss ? smooth((ms - 340) / 280) : takeReset,

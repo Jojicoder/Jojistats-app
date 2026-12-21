@@ -128,6 +128,7 @@ function battingPose(t: number, motion: SwingMotion | undefined, mirror: number,
     out.chestTurn -= (gesture === 1 ? 16 : 5) * glance
     out.hands[1] += 4 * glance
     applyStrikeoutReaction(out, motion)
+    applyWaggle(out, motion, t)
     return out
   }
   const turn = Math.sin(Math.PI * Math.max(0, (t - LOADED_AT) / (1 - LOADED_AT)))
@@ -207,7 +208,33 @@ function battingPose(t: number, motion: SwingMotion | undefined, mirror: number,
     out.hip[0] -= 3 * motion.celebrate
   }
   applyStrikeoutReaction(out, motion)
+  applyWaggle(out, motion, t)
   return out
+}
+
+/**
+ * What each batter does with the bat while he waits, from his name: nothing, a bat waggle,
+ * a rock of the shoulders, or a pump of the hands. It fades out as he loads for the pitch.
+ */
+function applyWaggle(pose: Pose, motion: SwingMotion, t: number) {
+  const kind = motion.waggleKind
+  const weight = 1 - ease(t / LOADED_AT)
+  if (kind <= 0 || weight <= 0) return
+  const c = motion.waggleClock
+  if (kind === 1) { // waggles the bat over the shoulder
+    const w = Math.sin(c / 170) * weight
+    pose.bat[0] += 0.11 * w
+    pose.bat[2] += 0.08 * w
+    pose.hands[1] += 1.2 * w
+  } else if (kind === 2) { // rocks from side to side
+    const w = Math.sin(c / 330) * weight
+    pose.neck[0] += 1.3 * w; pose.head[0] += 1.6 * w; pose.hip[0] -= 1.1 * w
+    pose.hands[0] += 1.2 * w
+  } else { // pumps the hands
+    const w = Math.max(0, Math.sin(c / 240)) * weight
+    pose.hands[1] += 3 * w; pose.elbowF[1] += 2 * w; pose.elbowB[1] += 2.5 * w
+    pose.bat[0] += 0.07 * w
+  }
 }
 
 // The back hand may leave the grip once the club has unwound.
