@@ -13,6 +13,7 @@ import { filterRevealedGames, isGameTimeRevealed } from "./gameReveal"
 import { POOL_VERSION, poolSnapshot, type PoolSnapshot } from "./pool"
 import JBLTrendChart from "./JBLTrendChart"
 import JBLGameLog from "./JBLGameLog"
+import PlayerStyleCard from "./PlayerStyleCard"
 import { jblPercentiles, jblPitchTypes, jblSplits, jblSprayChart, jblZoneGrid, type Side } from "./analysis"
 import PitchTypeTable from "./PitchTypeTable"
 import { SprayChart, ZoneHeatMap } from "./FieldCharts"
@@ -366,6 +367,7 @@ function PlayerDetail({
             <StatTile label="SB" value={String(p.sb)} />
           </div>
         </section>
+        <PlayerStyleCard games={games} name={p.name} mode="hitting" />
         <Analysis games={games} league={league} side="batting" team={teamName} name={p.name} />
         <JBLTrendChart mode="hitting" log={log} teamAverage={teamAvgHitting} />
         <JBLGameLog mode="hitting" log={log} />
@@ -395,6 +397,7 @@ function PlayerDetail({
             <StatTile label="SV" value={String(p.sv)} />
           </div>
         </section>
+        <PlayerStyleCard games={games} name={p.name} mode="pitching" />
         <Analysis games={games} league={league} side="pitching" team={teamName} name={p.name} />
         <JBLTrendChart mode="pitching" log={log} teamAverage={teamAvgEra} role={role} />
         <JBLGameLog mode="pitching" log={log} />

@@ -12,6 +12,7 @@ import FormReport from "./FormReport"
 import BoxScore, { PlayerLink } from "./BoxScore"
 import { formLevel } from "./formLevel"
 import { onDark } from "./onDark"
+import { playCaption } from "./callouts"
 import { getJblStats, type JblSeasonStats } from "../../api/jbl"
 import { CALLS, sfx, useBallSound } from "../record/ballSound"
 import { gameStorageKey, isGameRevealed, markGameWatched } from "./gameReveal"
@@ -533,6 +534,8 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
 
   const currentEvent = idx > 0 ? events[idx - 1] : null
   const previousEvent = idx > 1 ? events[idx - 2] : null
+  // A one-line caption for the plate appearance that has just ended, built only from events up to it.
+  const caption = useMemo(() => currentEvent?.type === "play" ? playCaption(events, idx - 1) : null, [events, idx, currentEvent])
   const eventState = currentEvent?.type === "stolen_base" || currentEvent?.type === "pickoff"
     || currentEvent?.type === "advance" || currentEvent?.type === "pitch" || currentEvent?.type === "play"
     || (currentEvent?.type === "substitution" && currentEvent.subType === "running")
@@ -1214,6 +1217,17 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
               </div>
             )}
 
+            {caption && !announcement && (
+              <div className="pointer-events-none absolute left-1/2 top-[92px] z-20 -translate-x-1/2 select-none md:top-3" style={{ animation: "fadeInPop 0.25s ease-out forwards" }}>
+                <span
+                  className="block rounded-full px-5 py-1.5 text-center text-sm font-black uppercase tracking-[0.16em] text-white shadow-lg ring-1 ring-white/20 sm:text-base"
+                  style={{ background: caption.tone === "big" ? "rgba(202,138,4,0.92)" : caption.tone === "good" ? "rgba(21,128,61,0.9)" : caption.tone === "bad" ? "rgba(185,28,28,0.9)" : "rgba(15,23,42,0.88)" }}
+                >
+                  {caption.text}
+                </span>
+              </div>
+            )}
+
             {/* ABS challenge on the pitch just thrown: a replay from other cameras, and the result. */}
             {currentEvent?.type === "pitch" && currentEvent.challenge && !announcement && (
               currentEvent.px !== undefined && currentEvent.pz !== undefined ? (
@@ -1320,70 +1334,49 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
               </div>
             </div>
 
-            {/* Broadcast scoreboard HUD */}
+            {/* Broadcast scoreboard HUD: a compact strip on phones, so the game itself stays in view */}
             <div
-              className={`absolute left-3 right-3 top-3 pointer-events-none select-none overflow-hidden rounded-2xl bg-black/75 text-white md:hidden ${scoringSide ? "jbl-score-flash" : ""}`}
+              className={`absolute left-1.5 right-1.5 top-1.5 pointer-events-none select-none overflow-hidden rounded-xl bg-black/70 text-white md:hidden ${scoringSide ? "jbl-score-flash" : ""}`}
               style={scoreFlashStyle}
             >
-              {/* Inning */}
-              <div className="bg-white/10 px-5 py-2 text-center text-sm font-black tracking-[0.22em] text-gray-300 uppercase">
-                {halfLabel(currentInning, currentTop)}
-              </div>
-              {/* Score */}
-              <div className="relative z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-white/10 px-3 py-3 sm:gap-3 sm:px-5">
-                <span className="min-w-0 flex flex-col" style={{ opacity: currentTop || !absLeft ? 1 : 0.45 }}><span className="truncate text-sm font-black tracking-wide sm:text-base" style={{ color: onDark(awayColor) }}>{awayShort}</span>{currentTop && absLeft && <span className="text-[9px] font-black tracking-[0.2em] text-white/80">AT BAT</span>}{absLeft ? <AbsBar left={absLeft.away} bonus={absLeft.awayBonus} color={onDark(awayColor)} align="left" /> : currentTop && <span className="mt-1 h-0.5 w-full max-w-[84px]" style={{ background: onDark(awayColor) }} />}</span>
-                <span className="whitespace-nowrap font-mono text-4xl font-black leading-none text-white tabular-nums">
-                  <AnimatedScore value={currentScore.away} color={onDark(awayColor)} active={scoringSide === "away"} label="away-hud" />
-                  <span className="text-gray-500 mx-2 text-3xl">-</span>
-                  <AnimatedScore value={currentScore.home} color={onDark(homeColor)} active={scoringSide === "home"} label="home-hud" />
+              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 px-2.5 py-1">
+                <span className="min-w-0 flex flex-col" style={{ opacity: currentTop || !absLeft ? 1 : 0.5 }}>
+                  <span className="truncate text-[11px] font-black tracking-wide" style={{ color: onDark(awayColor) }}>{awayShort}</span>
+                  {absLeft
+                    ? <AbsBar left={absLeft.away} bonus={absLeft.awayBonus} color={onDark(awayColor)} align="left" />
+                    : currentTop && <span className="mt-0.5 h-0.5 w-full max-w-[60px]" style={{ background: onDark(awayColor) }} />}
                 </span>
-                <span className="min-w-0 flex flex-col" style={{ opacity: !currentTop || !absLeft ? 1 : 0.45 }}><span className="truncate text-right text-sm font-black tracking-wide sm:text-base" style={{ color: onDark(homeColor) }}>{homeShort}</span>{!currentTop && absLeft && <span className="self-end text-[9px] font-black tracking-[0.2em] text-white/80">AT BAT</span>}{absLeft ? <AbsBar left={absLeft.home} bonus={absLeft.homeBonus} color={onDark(homeColor)} align="right" /> : !currentTop && <span className="mt-1 h-0.5 w-full max-w-[84px] ml-auto" style={{ background: onDark(homeColor) }} />}</span>
+                <span className="flex flex-col items-center leading-none">
+                  <span className="text-[9px] font-black uppercase tracking-[0.18em] text-gray-400">{halfLabel(currentInning, currentTop)}</span>
+                  <span className="mt-0.5 whitespace-nowrap font-mono text-2xl font-black text-white tabular-nums">
+                    <AnimatedScore value={currentScore.away} color={onDark(awayColor)} active={scoringSide === "away"} label="away-hud" />
+                    <span className="mx-1.5 text-lg text-gray-500">-</span>
+                    <AnimatedScore value={currentScore.home} color={onDark(homeColor)} active={scoringSide === "home"} label="home-hud" />
+                  </span>
+                </span>
+                <span className="min-w-0 flex flex-col" style={{ opacity: !currentTop || !absLeft ? 1 : 0.5 }}>
+                  <span className="truncate text-right text-[11px] font-black tracking-wide" style={{ color: onDark(homeColor) }}>{homeShort}</span>
+                  {absLeft
+                    ? <AbsBar left={absLeft.home} bonus={absLeft.homeBonus} color={onDark(homeColor)} align="right" />
+                    : !currentTop && <span className="ml-auto mt-0.5 h-0.5 w-full max-w-[60px]" style={{ background: onDark(homeColor) }} />}
+                </span>
               </div>
-              {/* Diamond + Count */}
-              <div className="relative z-10 flex items-center gap-4 px-3 py-3 sm:gap-6 sm:px-5 sm:py-4">
-                {/* Dark-mode diamond */}
-                <div className="grid grid-cols-3 grid-rows-2 gap-1.5 w-20 shrink-0">
-                  <div /><div className="flex justify-center">
-                    <span className={`inline-block h-6 w-6 rotate-45 rounded-[3px] border-2 border-amber-400 ${currentBases.second ? "bg-amber-400" : "bg-transparent"}`} />
-                  </div><div />
-                  <div className="flex justify-end">
-                    <span className={`inline-block h-6 w-6 rotate-45 rounded-[3px] border-2 border-amber-400 ${currentBases.third ? "bg-amber-400" : "bg-transparent"}`} />
-                  </div><div /><div className="flex justify-start">
-                    <span className={`inline-block h-6 w-6 rotate-45 rounded-[3px] border-2 border-amber-400 ${currentBases.first ? "bg-amber-400" : "bg-transparent"}`} />
-                  </div>
+              <div className="flex items-center gap-2.5 border-t border-white/10 px-2.5 py-1">
+                <div className="relative h-6 w-8 shrink-0">
+                  <span className={`absolute left-1/2 top-0 h-2.5 w-2.5 -translate-x-1/2 rotate-45 border border-amber-400 ${currentBases.second ? "bg-amber-400" : ""}`} />
+                  <span className={`absolute bottom-0 left-0 h-2.5 w-2.5 rotate-45 border border-amber-400 ${currentBases.third ? "bg-amber-400" : ""}`} />
+                  <span className={`absolute bottom-0 right-0 h-2.5 w-2.5 rotate-45 border border-amber-400 ${currentBases.first ? "bg-amber-400" : ""}`} />
                 </div>
-                {/* BSO */}
-                <div className="flex flex-col gap-2">
-                  <span className="flex items-center gap-2 text-base font-bold text-gray-400">B <CountDots n={balls}       max={3} activeColor="bg-green-400"  dotSize="h-3.5 w-3.5" inactiveColor="bg-gray-600" /></span>
-                  <span className="flex items-center gap-2 text-base font-bold text-gray-400">S <CountDots n={strikes}     max={2} activeColor="bg-yellow-400" dotSize="h-3.5 w-3.5" inactiveColor="bg-gray-600" /></span>
-                  <span className="flex items-center gap-2 text-base font-bold text-gray-400">O <CountDots n={currentOuts} max={2} activeColor="bg-red-500"    dotSize="h-3.5 w-3.5" inactiveColor="bg-gray-600" /></span>
+                <div className="flex shrink-0 flex-col gap-0.5 text-[9px] font-bold leading-none text-gray-400">
+                  <span className="flex items-center gap-1">B <CountDots n={balls} max={3} activeColor="bg-green-400" dotSize="h-1.5 w-1.5" inactiveColor="bg-gray-600" /></span>
+                  <span className="flex items-center gap-1">S <CountDots n={strikes} max={2} activeColor="bg-yellow-400" dotSize="h-1.5 w-1.5" inactiveColor="bg-gray-600" /></span>
+                  <span className="flex items-center gap-1">O <CountDots n={currentOuts} max={2} activeColor="bg-red-500" dotSize="h-1.5 w-1.5" inactiveColor="bg-gray-600" /></span>
+                </div>
+                <div className="min-w-0 flex-1 text-[10px] leading-tight">
+                  {pitcher && <p className="truncate"><span className="font-bold text-gray-500">P</span> <span className="font-bold text-white">{pitcher}</span></p>}
+                  {batter && <p className="truncate"><span className="font-bold text-gray-500">B</span> <span className="font-bold text-white">{batter}</span></p>}
                 </div>
               </div>
-              {/* Pitcher / Batter info */}
-              {(pitcher || batter) && (
-                <div className="relative z-10 flex flex-col gap-2.5 border-t border-white/10 px-3 py-3 sm:px-5">
-                  {pitcher && (
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-gray-500 shrink-0">P</span>
-                      <span className="text-sm font-bold text-white truncate">{pitcher}</span>
-                    </div>
-                  )}
-                  {batter && (
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-gray-500 shrink-0">B</span>
-                        <span className="text-sm font-bold text-white truncate">{batter}</span>
-                      </div>
-                      <div className="flex items-center gap-1 shrink-0">
-                        {batterResults.length === 0
-                          ? <span className="text-xs text-gray-600">—</span>
-                          : batterResults.map((r, i) => <BatterResultChip key={i} result={r} />)
-                        }
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
             </div>
 
             <div className={`absolute right-4 top-4 hidden w-[340px] lg:w-[400px] pointer-events-none select-none flex-col gap-3 text-white md:flex origin-top-right ${rightPanelScale}`}>

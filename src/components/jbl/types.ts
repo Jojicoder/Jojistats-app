@@ -98,6 +98,8 @@ export type PitchEvent = {
   batHand?: "L" | "R"
   pitchHand?: "L" | "R"
   challenge?: { by: "batter" | "pitcher" | "catcher"; call: "ball" | "strike"; overturned: boolean; left: number }
+  /** Whether the batter swung (absent in older exports). */
+  swing?: { offered: boolean }
 }
 export type BaseName = "home" | "first" | "second" | "third"
 export type RunnerAdvance = {

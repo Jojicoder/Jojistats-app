@@ -58,22 +58,53 @@ for (const year of season ? [season] : seasons) {
 if (!entry) throw new Error("No finished game found.")
 const game = readGame(season, entry.gameFile)
 
-// Home runs first, then the other scoring plays; shown in game order
+// What is worth showing, by weight: scoring plays (more for home runs, big innings, lead changes and a
+// walk-off), and a call overturned by the ABS challenge that decided an at-bat. The best MAX_PLAYS are
+// kept and shown in game order.
 const runs = (event) => event.scoreAfter.away + event.scoreAfter.home - event.scoreBefore.away - event.scoreBefore.home
-const plays = game.events
-  .map((event, index) => ({ event, index }))
-  .filter(({ event }) => event.type === "play" && runs(event) > 0)
-const chosen = [...plays]
-  .sort((a, b) => Number(/home run/i.test(b.event.result)) - Number(/home run/i.test(a.event.result))
-    || runs(b.event) - runs(a.event))
+const lastPlay = game.events.findLastIndex((event) => event.type === "play")
+const candidates = []
+game.events.forEach((event, index) => {
+  if (event.type === "play" && runs(event) > 0) {
+    const n = runs(event)
+    const mine = event.isTop ? "away" : "home", theirs = event.isTop ? "home" : "away"
+    const before = event.scoreBefore[mine] - event.scoreBefore[theirs]
+    const after = event.scoreAfter[mine] - event.scoreAfter[theirs]
+    let weight = 20 + 10 * n
+    if (/home run/i.test(event.result)) weight += 40
+    if (n >= 4) weight += 30
+    if (before <= 0 && after > 0) weight += 25 // takes the lead
+    else if (before < 0 && after === 0) weight += 20 // ties it
+    if (event.inning > 9) weight += 15
+    if (index === lastPlay && !event.isTop && event.inning >= 9 && after > 0) weight += 500 // walk-off
+    candidates.push({ index, weight, kind: "play" })
+  } else if (event.type === "pitch" && event.challenge?.overturned) {
+    // Decisive: the at-bat ended on that pitch's side of the call (a strikeout or a walk)
+    const end = game.events.findIndex((later, i) => i > index && later.type === "play")
+    const result = end >= 0 ? game.events[end].result : ""
+    const flipped = event.challenge.call === "ball" ? /strikes out/i.test(result) : /^walks/i.test(result)
+    if (flipped) candidates.push({ index, weight: 55 + (event.inning > 9 ? 15 : 0), kind: "abs" })
+  }
+})
+const MAX_ABS = 2
+let absKept = 0
+const chosen = [...candidates]
+  .sort((a, b) => b.weight - a.weight)
+  .filter((c) => c.kind !== "abs" || ++absKept <= MAX_ABS)
   .slice(0, MAX_PLAYS)
   .sort((a, b) => a.index - b.index)
-// Each clip starts on the last pitch of the at-bat
-const clips = chosen.map(({ index }) => {
+  .map(({ index, kind }) => ({ event: game.events[index], index, kind }))
+// A scoring play's clip starts on the last pitch of its at-bat; a challenge clip is that pitch
+const lastPitchBefore = (index) => {
   let pitch = index - 1
   while (pitch > 0 && game.events[pitch].type !== "pitch") pitch--
-  return { from: pitch, to: index }
-})
+  return pitch
+}
+const clips = chosen.map(({ index, kind }) => kind === "abs"
+  ? { from: index, to: index }
+  : { from: lastPitchBefore(index), to: index })
+  // The last pitch of a scoring at-bat may itself be the challenged one: show it once
+  .filter((clip, i, all) => all.findIndex((other) => other.from === clip.from) === i)
 
 const outDir = path.resolve(option("out", path.join(root, "../videos")))
 fs.mkdirSync(outDir, { recursive: true })
@@ -81,7 +112,7 @@ const videoPath = path.join(outDir, `${gameId}.mp4`)
 
 const score = `${game.away} ${entry.finalScore.away} - ${entry.finalScore.home} ${game.home}`
 const usDate = game.date.replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$2/$3/$1") // 09/25/2026
-const homers = chosen.filter(({ event }) => /home run/i.test(event.result)).map(({ event }) => event.batter)
+const homers = chosen.filter(({ event }) => event.type === "play" && /home run/i.test(event.result)).map(({ event }) => event.batter)
 
 // ── Browser ──────────────────────────────────────────────────────────
 // The replay closes the field as soon as the last event is in, so a walk-off
@@ -256,7 +287,7 @@ try {
       for (const sound of await takeCatches()) catches.push({ at: frameCount / FPS, ...sound })
       await capture()
     }
-    console.log(`clip ${n + 1}/${clips.length}: ${game.events[clip.to].batter} ${game.events[clip.to].result}`)
+    console.log(`clip ${n + 1}/${clips.length}: ${game.events[clip.to].batter} ${game.events[clip.to].result ?? "ABS challenge overturned"}`)
   }
 
   await evaluate(card([["Final", 56], [`${game.away}  ${entry.finalScore.away}`, 88], [`${game.home}  ${entry.finalScore.home}`, 88]]))
