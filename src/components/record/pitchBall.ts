@@ -1,3 +1,4 @@
+import { RETURN_RELEASE, TRANSFER } from "./catcherSprite.ts"
 import type { PitchDot, SwingInfo } from "./StrikeZoneView"
 
 type Point = { x: number; y: number }
@@ -112,50 +113,50 @@ type PitchView = {
 // ball crossed the plate. There is none after a swing that made contact, a ball in the dirt,
 // or a wild pitch / passed ball.
 export const RETURN_MS = 620
-const RETURN_GAP_MS = 90
-const TRANSFER_MS = 60
+const SETTLE_MS = 20
 
 function returns(dot: PitchDot, swing: SwingInfo | null) {
   return !(swing && swing.detail !== "MISS") && !dot.escape && dot.pz >= 0.65
 }
 
-// The motion runs from the catch to the end of the throw; the ball leaves the hand 40% of the way in.
-const POSE_MS = RETURN_MS + RETURN_GAP_MS
-const releaseAt = (dot: PitchDot, swing: SwingInfo | null) => receiveDelay(dot, swing) + 20 + 0.4 * POSE_MS
+// The catcher settles back into the crouch while the lob is in flight.
+const POSE_MS = 650
+const releaseAt = (dot: PitchDot, swing: SwingInfo | null) =>
+  receiveDelay(dot, swing) + SETTLE_MS + RETURN_RELEASE * POSE_MS
 
-/** Progress (0..1) of the catcher's throwing motion, or 0 when there is no return throw. */
 export function returnPose(dot: PitchDot, swing: SwingInfo | null, ms: number) {
   if (!returns(dot, swing)) return 0
-  return clamp((ms - receiveDelay(dot, swing) - 20) / POSE_MS)
+  return clamp((ms - receiveDelay(dot, swing) - SETTLE_MS) / POSE_MS)
 }
 
-const smoothstep = (t: number) => clamp(t) ** 2 * (3 - 2 * clamp(t))
+export function awaitingReturn(dot: PitchDot, swing: SwingInfo | null, ms: number) {
+  return returns(dot, swing) && ms >= 0 && ms < releaseAt(dot, swing) + RETURN_MS
+}
 
-// After the catch the ball sits in the mitt, moves to the bare hand, and is thrown from there.
 export function drawReturnThrow(ctx: CanvasRenderingContext2D, dot: PitchDot, swing: SwingInfo | null,
-  ms: number, view: { from: Point; mitt: Point; hand: Point; scale: number; side: number }) {
+  ms: number, view: { from: Point; mitt: Point; hand: Point; releaseHand?: Point; scale: number; side: number }) {
   if (!returns(dot, swing)) return
-  const { from, mitt, hand, scale, side } = view
+  const { from: glove, mitt, hand, releaseHand = hand, scale, side } = view
   const caught = receiveDelay(dot, swing)
   const release = releaseAt(dot, swing)
-  const inHand = 5.2 * scale
   if (ms < caught || ms >= release + RETURN_MS) return
 
+  const r = 5.2 * scale
   if (ms < release) {
-    // In the mitt, then across to the throwing hand while it cocks.
-    const move = smoothstep((ms - caught - RETURN_GAP_MS * 0.4) / TRANSFER_MS)
-    paint(ctx, { x: mix(mitt.x, hand.x, move), y: mix(mitt.y, hand.y, move), r: inHand }, dot, side, ms)
+    // At TRANSFER the two joints coincide, so no free-floating interpolation.
+    const pose = returnPose(dot, swing, ms)
+    const center = pose < TRANSFER ? mitt : hand
+    paint(ctx, { x: center.x, y: center.y, r }, dot, side, 0)
     return
   }
-  // A slow, high lob back to the pitcher's glove.
   const t = (ms - release) / RETURN_MS
-  const e = t * (2 - t) * 0.35 + t * 0.65 // nearly even speed, a touch quicker off the hand
+  const e = t * (1.35 - 0.35 * t)
   const ball = {
-    x: mix(hand.x, from.x, e),
-    y: mix(hand.y, from.y + 8 * scale, e) - 46 * scale * 4 * t * (1 - t),
-    r: mix(inHand, 1.6 * scale, e),
+    x: mix(releaseHand.x, glove.x, e),
+    y: mix(releaseHand.y, glove.y, e) - 46 * scale * 4 * t * (1 - t),
+    r: mix(r, 1.6 * scale, e),
   }
-  paint(ctx, ball, dot, side, ms)
+  paint(ctx, ball, dot, side, (ms - release) * 0.38)
 }
 
 export function drawPitchBall(ctx: CanvasRenderingContext2D, dot: PitchDot, swing: SwingInfo | null,

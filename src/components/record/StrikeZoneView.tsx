@@ -1,4 +1,4 @@
-import { drawPitchBall, drawReturnThrow, flightMs, receiveDelay, returnPose } from "./pitchBall"
+import { awaitingReturn, drawPitchBall, drawReturnThrow, flightMs, receiveDelay, returnPose } from "./pitchBall"
 import { baseTiming, drawBasePlay, type BasePlay } from "./basePlay"
 import { drawRunnerCameras } from "./runnerCamera"
 import { drawLeadOff } from "./runnerSprite"
@@ -474,7 +474,7 @@ export default function StrikeZoneView({
       } : undefined
       const throwBack = anim.target ? returnPose(anim.target, anim.pendingSwing, sinceHit) : 0
       const motion = {
-        awaitingReturn: throwBack > 0 && sinceHit < 1000,
+        awaitingReturn: !!anim.target && awaitingReturn(anim.target, anim.pendingSwing, sinceHit),
         pitchType: anim.target?.pitchType ?? "", velo: anim.target?.velo,
         stretch: !!hasRunners, style: pitcherStyle, react: pitcherReact,
       }
@@ -593,18 +593,9 @@ export default function StrikeZoneView({
       const thrown = anim.target && sinceArrival * pace < 1200
       const afterPlate = sinceHit
       const delay = anim.target ? receiveDelay(anim.target, anim.pendingSwing) : 0
-      // Bring the mitt in towards the throwing shoulder before the transfer.
-      // The flight has to start from the release pose, not the moving hand
-      // as it follows through. Keep a fixed target until the hand lets go.
       const catcherScale = batterScale * 0.95
-      const gather = clamp01(throwBack / 0.1)
-      const pullIn = gather * gather * (3 - 2 * gather)
-      const target = thrown && crossing ? {
-        x: crossing.x + (plateX + 7 * catcherScale - crossing.x) * pullIn,
-        y: crossing.y + (h - 29 * catcherScale - crossing.y) * pullIn,
-      } : undefined
       const mitt = drawCatcher(ctx, plateX, plateY, h, catcherScale, pitcherColor ?? "#475569", pitcherSecondaryColor, pitcherAccentColor, {
-        target,
+        target: thrown ? crossing : undefined,
         flight: flightT,
         sinceArrival: thrown ? afterPlate - delay : -1,
         velo: anim.target?.velo,
@@ -643,16 +634,8 @@ export default function StrikeZoneView({
       }
 
       if (anim.target && crossing) {
-        // At the 0.4 key the hand is (7,-20) from the right shoulder.
-        // The low block lowers both shoulders and changes the lateral lean.
-        const block = anim.target.pz < 1.1
-        const lean = (7 + 16) * (block ? 0.5 : 0.925 * 0.26)
         drawReturnThrow(ctx, anim.target, anim.pendingSwing, afterPlate, {
-          from: { x: glove.x, y: glove.y - 8 * boxScale }, mitt,
-          hand: throwBack <= 0.4 ? mitt.hand : {
-            x: plateX + (14 + lean + 7) * catcherScale,
-            y: h - (29 - (block ? 18 : 0) - 2 + 20) * catcherScale,
-          },
+          from: glove, mitt, hand: mitt.hand, releaseHand: mitt.releaseHand,
           scale: boxScale, side: pitchHand === "R" ? 1 : -1,
         })
       }

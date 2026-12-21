@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom"
 import AbsReplay from "./AbsReplay"
 import StrikeZoneView, { type PitchDot, type SwingInfo } from "../record/StrikeZoneView"
 import FieldView from "../record/FieldView"
-import { PITCH_INTERVAL_MS } from "../record/swingMotion"
+import { PITCH_INTERVAL_MS, pitcherReactions } from "../record/swingMotion"
 import { playKind } from "../record/fieldPlay"
 import { fieldTimeline } from "../record/fieldTimeline"
 import { teamBadge, teamColors } from "./teamTheme"
@@ -621,6 +621,8 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
   const nextEvent = idx < events.length ? events[idx] : null
   const upcomingPlay = nextEvent?.type === "play" ? nextEvent : undefined
   const displayedPlay = currentEvent?.type === "play" ? currentEvent : upcomingPlay
+  const reactions = useMemo(() => pitcherReactions(events), [events])
+  const reaction = displayedPlay && reactions.get(displayedPlay)
   // memoize swing: swingStatus returns a new object every call, so without memo
   // any re-render (speed change, tab switch, etc.) would make `swing` a new reference
   // and trigger StrikeZoneView's incoming animation effect, restarting the pitch animation
@@ -1100,6 +1102,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
               <FieldView
                 key={`field-${idx}`}
                 speed={speed}
+                reaction={reaction}
                 traj={fieldHit.traj}
                 exitVelo={fieldHit.ev}
                 launchAngle={fieldHit.la}
@@ -1123,6 +1126,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                 pitcherAccentColor={defenseColors.accent}
                 batterColor={offenseColors.primary}
                 batterAccentColor={offenseColors.accent}
+                reaction={reaction}
                 history={pitchHistory}
                 incoming={pitchIncoming}
                 batHand={batHand}

@@ -211,24 +211,49 @@ const READY: Pose = {
 const phase = (t: number, start: number, end: number) =>
   smooth(Math.max(0, Math.min(1, (t - start) / (end - start))))
 
+// The four exported values stay fixed across pitches. A pause at the
+// balance point remaps only the lift; stride and release retain their keys.
+const heldLift = [
+  { at: 0, time: 0 }, { at: 0.22, time: 0.265 }, { at: 0.30, time: 0.265 },
+  { at: 0.4, time: 0.4 }, { at: 0.48, time: 0.48 },
+]
+
+function armSlot(pose: Pose, radians: number) {
+  // Rotate both segments about the same shoulder as drawPitcher. Preserve
+  // the elbow bend and depth rather than translating the wrist separately.
+  const x = pose.neck[0] + 13 * Math.cos(pose.chestTurn * Math.PI / 180)
+  const y = pose.neck[1] + 1
+  const c = Math.cos(radians), s = Math.sin(radians)
+  for (const joint of [pose.elbowT, pose.handT]) {
+    const dx = joint[0] - x, dy = joint[1] - y
+    joint[0] = x + dx * c - dy * s
+    joint[1] = y + dx * s + dy * c
+  }
+}
+
 // Keep the ball clock fixed. Vary the acceleration into release and the
 // carry of the arm after it, using the same pose for the ball and the sprite.
 function poseAt(t: number, delivery?: Delivery) {
   const kind = delivery?.pitchType.toLowerCase()
   const speed = Math.max(-1, Math.min(1, ((delivery?.velo ?? 90) - 90) / 12))
   const snap = speed * 0.32 + (kind === "fastball" ? 0.18 : kind === "changeup" ? 0.22 : 0)
-  const slot = kind === "curveball" ? -7 : kind === "slider" ? 10
-    : kind === "sinker" ? 7 : kind === "cutter" ? 4 : kind === "changeup" ? 3 : 0
-  const stretch = delivery?.stretch
+  const [arm = 60, tempoRaw = 0, kick = 50, reach = 50] = delivery?.style ?? []
+  const stretch = !!delivery?.stretch
+  const windup = !stretch && (arm + 3 * kick + reach) % 5 < 2
+  const pause = !stretch && tempoRaw >= 24
+  const slot = arm >= 75 ? -0.10 : arm >= 50 ? 0.46 : arm >= 27 ? 1.15 : 1.66
+  const wrist = kind === "curveball" ? -0.115 : kind === "slider" ? 0.105
+    : kind === "sinker" ? 0.13 : kind === "cutter" ? 0.065 : kind === "changeup" ? 0.04 : 0
   const start = stretch ? 0.13 : 0
   const stride = 0.48
   const eased = t < stride ? stride * Math.max(0, t - start) / (stride - start) : t
   // Tempo only moves the middle of the delivery: a slow pitcher hangs back and then snaps through, a quick
   // one gets going early. Release stays at RELEASE_AT, so the ball and the sound still line up.
-  const tempo = (delivery?.style?.[1] ?? 0) / 100
+  const tempo = tempoRaw / 100
   const base = eased > 0 && eased < RELEASE_AT ? RELEASE_AT * (eased / RELEASE_AT) ** (1 + 0.45 * tempo) : eased
-  const delta = base - RELEASE_AT
-  const u = base + snap * delta * Math.max(0, 1 - Math.abs(delta) / 0.19) ** 2
+  const timed = pause && base < stride ? splinePose(heldLift, base).time : base
+  const delta = timed - RELEASE_AT
+  const u = timed + snap * delta * Math.max(0, 1 - Math.abs(delta) / 0.19) ** 2
   const pose = splinePose(POSES, u)
   if (stretch) {
     const hold = 1 - phase(u, 0, 0.16)
@@ -245,32 +270,30 @@ function poseAt(t: number, delivery?: Delivery) {
   // Lock the pivot until push-off, then brace on the stride foot.
   pose.footT[0] = 6 + (pose.footT[0] - 6) * phase(u, 0.59, RELEASE_AT)
   pose.footG[0] += (-14 - pose.footG[0]) * phase(u, stride, 0.59)
-  const arm = phase(u, 0.48, RELEASE_AT) * (1 - phase(u, RELEASE_AT, 0.81))
-  pose.handT[0] += slot * arm
-  pose.handT[1] += slot * arm * 0.75
-  pose.elbowT[0] += slot * arm * 0.55
-  pose.elbowT[1] += slot * arm * 0.65
-  // The arm slot: sidearmers bring the hand out and low, overhand pitchers bring it high and close
-  if (delivery?.style) {
-    const [armSlot, , kick, reach] = delivery.style
-    const low = (60 - armSlot) / 60
-    const cock = arm + 0.35 * phase(u, 0.4, 0.48) * (1 - phase(u, RELEASE_AT, 0.81))
-    pose.handT[0] += low * 14 * cock
-    pose.handT[1] += low * 20 * cock
-    pose.elbowT[0] += low * 9 * cock
-    pose.elbowT[1] += low * 12 * cock
-    pose.neck[0] -= low * 5 * arm
-    pose.head[0] -= low * 5 * arm
-    // The leg lift, and how far the front foot lands toward the plate
-    const lift = phase(u, 0.1, 0.22) * (1 - phase(u, 0.36, 0.47))
-    const up = (kick - 50) / 50
-    pose.kneeG[1] -= up * 7 * lift
-    pose.footG[1] -= up * 6 * lift
-    const long = ((reach - 50) / 50) * phase(u, 0.45, 0.59)
-    pose.footG[2] += long * 6
-    pose.kneeG[2] += long * 5
-    pose.hip[2] += long * 2
+  if (windup) {
+    // Bring the joined hands above the cap, then lower them into the turn.
+    const up = phase(u, 0, 0.105) * (1 - phase(u, 0.105, 0.27))
+    pose.chestTurn *= 1 - 0.65 * up
+    for (const side of ["T", "G"] as const) {
+      const sign = side === "T" ? 1 : -1
+      const hands: Joint = [pose.neck[0] + sign * 3, pose.head[1] - 19, 5]
+      const elbow: Joint = [pose.neck[0] + sign * 20, pose.head[1] - 1, 3]
+      const key = `hand${side}` as const
+      const joint = `elbow${side}` as const
+      pose[key] = mixJoint(pose[key], hands, up)
+      pose[joint] = mixJoint(pose[joint], elbow, up)
+    }
   }
+  const lift = phase(u, 0.08, 0.24) * (1 - phase(u, 0.34, 0.48))
+  const height = stretch ? (kick - 50) / 18 : kick >= 65 ? 8 : kick < 45 ? -13 : 0
+  pose.kneeG[1] -= height * lift
+  pose.footG[1] -= height * lift
+  pose.kneeG[0] += height * 0.36 * lift
+  pose.footG[0] += height * 0.5 * lift
+  const length = ((reach - 50) / 50) * phase(u, 0.45, 0.59)
+  pose.footG[2] += length * 6
+  pose.kneeG[2] += length * 5
+  pose.hip[2] += length * 2
   const drive = phase(u, 0.46, 0.73) * (1 - phase(u, 0.81, 1))
   const effort = kind === "changeup" ? -0.8 : kind === "splitter" ? 0.85 : speed
   pose.neck[1] += effort * drive * 3
@@ -278,7 +301,31 @@ function poseAt(t: number, delivery?: Delivery) {
   pose.chestTurn -= (kind === "slider" ? 13 : effort * 7) * drive
   pose.footT[1] -= effort * drive * 5
   pose.handT[0] -= effort * phase(u, RELEASE_AT, 0.81) * 5
-  return t > 0.84 ? mix(pose, READY, phase(t, 0.84, 1)) : pose
+  const angle = phase(u, 0.46, 0.635) * (1 - phase(u, RELEASE_AT, 0.8))
+  if (angle) {
+    const bend = phase(50 - arm, 0, 30) * angle
+    for (const joint of [pose.head, pose.neck, pose.elbowT, pose.handT]) {
+      joint[0] -= 7 * bend
+      joint[1] += 8 * bend
+    }
+    pose.handG[1] += 10 * bend
+    pose.elbowG[1] += 6 * bend
+    armSlot(pose, angle * (slot + wrist + (60 - arm) * 0.002))
+  }
+  // The front foot braces as the rear leg swings around. Keep the
+  // shoulders and arms together through the finish and into recovery.
+  const finish = phase(u, RELEASE_AT, 0.82) * (1 - 0.5 * phase(t, 0.84, 1))
+  const drift = reach >= 68 ? -11 : reach < 46 ? 3 : -2
+  const fold = reach < 46 ? -10 : kick >= 65 ? 9 : 2
+  const out = t > 0.84 ? mix(pose, READY, phase(t, 0.84, 1)) : pose
+  for (const joint of [out.neck, out.head, out.elbowG, out.handG, out.elbowT, out.handT]) {
+    joint[0] += drift * finish
+    joint[1] += fold * finish
+  }
+  out.hip[0] += drift * finish * 0.45
+  out.footT[0] += drift * finish * 1.25
+  out.kneeT[0] += drift * finish
+  return out
 }
 
 function recoverPose(pose: Pose, t: number, delivery?: Delivery) {
