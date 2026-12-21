@@ -9,7 +9,7 @@ import PlayResult from "./PlayResult"
 import { useEffect, useRef, useState, type RefObject } from "react"
 import { useResetOnChange } from "../../hooks/useResetOnChange"
 import { drawPitcher, RELEASE_AT, throwingHand } from "./pitcherSprite"
-import { PITCH_INTERVAL_MS, pullsFoul, swingMotion } from "./swingMotion"
+import { PITCH_INTERVAL_MS, batterReactions, pullsFoul, swingMotion, type PitcherReaction } from "./swingMotion"
 import { drawBatter, LOADED_AT } from "./batterSprite"
 
 const PITCH_COLOR: Record<string, string> = {
@@ -77,6 +77,7 @@ type AnimState = {
   target: PitchDot | null
   pendingSwing: SwingInfo | null
   pendingPlayResult: string
+  gestures?: ReturnType<typeof batterReactions>
 }
 
 function clamp01(n: number) {
@@ -186,6 +187,7 @@ function drawPitchLabel(ctx: CanvasRenderingContext2D, dot: PitchDot, x: number,
 
 export default function StrikeZoneView({
   history,
+  reaction,
   incoming,
   batHand = "R",
   batterName = "",
@@ -213,6 +215,7 @@ export default function StrikeZoneView({
   frozen = false,
   speed = 1,
 }: {
+  reaction?: PitcherReaction
   history: PitchDot[]
   incoming?: PitchDot
   batHand?: "L" | "R"
@@ -349,7 +352,7 @@ export default function StrikeZoneView({
       const basePlay = baseRef.current
       const isAnimating =
         anim.active ||
-        now - anim.startTime < anim.windup + anim.duration + anim.windup * 2 ||
+        now - anim.startTime < anim.windup + anim.duration + (reaction?.scene === "plate" ? 2050 : 1200) / pace ||
         (now - callStart) * pace < UMPIRE_CALL_MS ||
         (signalRef.current !== null && signalRef.current.id !== lastSignalId) ||
         !!basePlay
@@ -461,9 +464,22 @@ export default function StrikeZoneView({
       }
 
       const pitcherSpot = { x: mound.x, y: mound.y + 23 * boxScale, scale: 0.34 * boxScale }
-      const motion = { pitchType: anim.target?.pitchType ?? "", velo: anim.target?.velo, stretch: !!hasRunners, style: pitcherStyle }
+      const sinceHit = (elapsed - anim.windup - anim.duration) * pace
+      const rise = clamp01((sinceHit - 465) / 255)
+      const back = clamp01((sinceHit - 1390) / 320)
+      const pitcherReact = reaction?.scene === "plate" && anim.target ? {
+        kind: reaction.kind,
+        amount: rise * rise * (3 - 2 * rise) * (1 - back * back * (3 - 2 * back)),
+        ms: sinceHit,
+      } : undefined
+      const throwBack = anim.target ? returnPose(anim.target, anim.pendingSwing, sinceHit) : 0
+      const motion = {
+        awaitingReturn: throwBack > 0 && sinceHit < 1000,
+        pitchType: anim.target?.pitchType ?? "", velo: anim.target?.velo,
+        stretch: !!hasRunners, style: pitcherStyle, react: pitcherReact,
+      }
       const releasePoint = throwingHand(pitcherSpot.x, pitcherSpot.y, pitcherSpot.scale, pitchHand, RELEASE_AT, motion)
-      drawPitcher(
+      const glove = drawPitcher(
         ctx,
         pitcherSpot.x,
         pitcherSpot.y,
@@ -545,7 +561,8 @@ export default function StrikeZoneView({
       const sinceArrival = elapsed - anim.windup - anim.duration
       const load = anim.target !== null ? LOADED_AT * clamp01(elapsed / anim.windup) : 0
       const recoveryMs = PITCH_INTERVAL_MS - (anim.windup + anim.duration) * pace
-      const batting = swingMotion(anim.target, anim.target ? anim.pendingSwing : null, load, sinceArrival * pace, recoveryMs)
+      const batting = swingMotion(anim.target, anim.target ? anim.pendingSwing : null, load,
+        sinceHit, recoveryMs, anim.gestures?.strikeout, anim.gestures)
       // Include the stride toward first and the bat on the ground at the outer edge.
       const batterScale = Math.min(1.25 * boxScale, h * 0.39 / 96, w * 0.21 / 76)
       const sideSpace = cameraSlot.width ? cameraSlot.x + cameraSlot.width : 0
@@ -574,10 +591,20 @@ export default function StrikeZoneView({
       drawBatterName(ctx, batterX, batterFeet + 11 * nameScale, batterDisplayName(batterName, batHand), nameScale, batterColor)
 
       const thrown = anim.target && sinceArrival * pace < 1200
-      const afterPlate = sinceArrival * pace
+      const afterPlate = sinceHit
       const delay = anim.target ? receiveDelay(anim.target, anim.pendingSwing) : 0
-      const mitt = drawCatcher(ctx, plateX, plateY, h, batterScale * 0.95, pitcherColor ?? "#475569", pitcherSecondaryColor, pitcherAccentColor, {
-        target: thrown ? crossing : undefined,
+      // Bring the mitt in towards the throwing shoulder before the transfer.
+      // The flight has to start from the release pose, not the moving hand
+      // as it follows through. Keep a fixed target until the hand lets go.
+      const catcherScale = batterScale * 0.95
+      const gather = clamp01(throwBack / 0.1)
+      const pullIn = gather * gather * (3 - 2 * gather)
+      const target = thrown && crossing ? {
+        x: crossing.x + (plateX + 7 * catcherScale - crossing.x) * pullIn,
+        y: crossing.y + (h - 29 * catcherScale - crossing.y) * pullIn,
+      } : undefined
+      const mitt = drawCatcher(ctx, plateX, plateY, h, catcherScale, pitcherColor ?? "#475569", pitcherSecondaryColor, pitcherAccentColor, {
+        target,
         flight: flightT,
         sinceArrival: thrown ? afterPlate - delay : -1,
         velo: anim.target?.velo,
@@ -585,7 +612,7 @@ export default function StrikeZoneView({
         low: (anim.target?.pz ?? 2) < 1.1,
         foul: anim.pendingSwing?.detail === "FOUL",
         catches: !anim.pendingSwing || anim.pendingSwing.detail === "MISS",
-        throwBack: anim.target ? returnPose(anim.target, anim.pendingSwing, afterPlate) : 0,
+        throwBack,
       })
 
       for (const dot of historyRef.current) {
@@ -616,8 +643,17 @@ export default function StrikeZoneView({
       }
 
       if (anim.target && crossing) {
+        // At the 0.4 key the hand is (7,-20) from the right shoulder.
+        // The low block lowers both shoulders and changes the lateral lean.
+        const block = anim.target.pz < 1.1
+        const lean = (7 + 16) * (block ? 0.5 : 0.925 * 0.26)
         drawReturnThrow(ctx, anim.target, anim.pendingSwing, afterPlate, {
-          from: releasePoint, mitt, hand: mitt.hand, scale: boxScale, side: pitchHand === "R" ? 1 : -1,
+          from: { x: glove.x, y: glove.y - 8 * boxScale }, mitt,
+          hand: throwBack <= 0.4 ? mitt.hand : {
+            x: plateX + (14 + lean + 7) * catcherScale,
+            y: h - (29 - (block ? 18 : 0) - 2 + 20) * catcherScale,
+          },
+          scale: boxScale, side: pitchHand === "R" ? 1 : -1,
         })
       }
 
@@ -668,7 +704,7 @@ export default function StrikeZoneView({
       cancelAnimationFrame(rafRef.current)
       resizeObserver?.disconnect()
     }
-  }, [orderRef, momentumRef, batHand, batterName, pitchHand, pitcherStyle, batterStyle, hasRunners, runnerOnFirst, runnerOnThird, pitcherColor, pitcherSecondaryColor, pitcherAccentColor, batterColor, batterAccentColor])
+  }, [reaction, orderRef, momentumRef, batHand, batterName, pitchHand, pitcherStyle, batterStyle, hasRunners, runnerOnFirst, runnerOnThird, pitcherColor, pitcherSecondaryColor, pitcherAccentColor, batterColor, batterAccentColor])
 
   useEffect(() => {
     if (!incoming) return
@@ -688,9 +724,10 @@ export default function StrikeZoneView({
       target: incoming,
       pendingSwing: swingRef.current,
       pendingPlayResult: playResult ?? "",
+      gestures: batterReactions(batterName, incoming, historyRef.current, playResult ?? ""),
     }
     return () => cancelAnimationFrame(clearFrame)
-  }, [incoming, pitchHand, playResult])
+  }, [incoming, pitchHand, playResult, batterName])
 
   const outcomeMeta: Record<string, { color: string; shadow: string }> = {
     STRIKE: { color: "#f87171", shadow: "#7f1d1d" },

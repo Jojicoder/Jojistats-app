@@ -137,7 +137,69 @@ function mix(a: Pose, b: Pose, t: number): Pose {
 /** [arm, tempo, kick, stride] as the simulator exports them (see PlayerStyle.h in the engine) */
 export type PitchStyle = readonly number[]
 
-type Delivery = { pitchType: string; velo?: number; stretch: boolean; style?: PitchStyle }
+/** `react`: how he carries himself after the pitch (0–7 after a strikeout, 8–10 after a walk), and how far into it he is. */
+type Delivery = { pitchType: string; velo?: number; stretch: boolean; style?: PitchStyle; awaitingReturn?: boolean; react?: { kind: number; amount: number; ms?: number } }
+
+const mixJoint = (a: Joint, b: Joint, t: number): Joint => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+
+/** Laid over the set position once the delivery is done. */
+function withReaction(pose: Pose, react: NonNullable<Delivery["react"]>): Pose {
+  const s = react.amount
+  if (s <= 0) return pose
+  const out: Pose = { ...pose }
+  const to = (key: "head" | "elbowT" | "handT" | "elbowG" | "handG", target: Joint) => { out[key] = mixJoint(pose[key], target, s) }
+  switch (react.kind) {
+    case 0: // fist pump
+      to("elbowT", [22, -26, 4]); to("handT", [20, -40, 6])
+      break
+    case 1: // glove clap
+      to("elbowT", [10, -9, 6]); to("handT", [-3, -14, 14])
+      to("head", [0, -42, 1])
+      break
+    case 2: // a roar, arms out and chin up
+      to("head", [0, -44, 2])
+      to("elbowT", [24, -18, 2]); to("handT", [27, -31, 4])
+      to("elbowG", [-24, -18, 2]); to("handG", [-27, -31, 4])
+      break
+    case 3: // points the glove at the catcher
+      to("elbowG", [-14, -14, 12]); to("handG", [-6, -22, 28])
+      to("head", [0, -40, 2])
+      break
+    case 4: // touch the brim, then drop the hand
+      to("elbowT", [25, -31, 5]); to("handT", [9, -46, 10])
+      to("handG", [-15, -5, 4])
+      break
+    case 5: // rub the fingers in the glove and look down
+      to("elbowT", [17, -7, 4]); to("handT", [-1 + 3 * Math.sin((react.ms ?? 0) / 72), -5, 16])
+      to("handG", [-5, -4, 13]); to("head", [-2, -37, 4])
+      break
+    case 6: { // short nod to the catcher
+      const nod = Math.sin(Math.PI * phase(react.ms ?? 0, 700, 1070))
+      to("head", [0, -42 + 5 * nod, nod * 4])
+      to("elbowG", [-19, -13, 7]); to("handG", [-9, -22, 18])
+      to("handT", [15, 4, 4])
+      break
+    }
+    case 7: // look skyward and open the shoulders
+      to("head", [-2, -45, -3])
+      to("handG", [-21, 5, 4]); to("handT", [19, 5, 4])
+      break
+    case 8: // hands on hips, head down
+      to("head", [0, -38, 3])
+      to("elbowT", [27, -8, 0]); to("handT", [13, 5, 3])
+      to("elbowG", [-27, -8, 0]); to("handG", [-13, 5, 3])
+      break
+    case 10: // look away, shake the head once
+      to("handT", [21, 5, 0]); to("head", [3 * Math.sin((react.ms ?? 0) / 94), -38, 3])
+      out.chestTurn += 24 * s
+      break
+    case 9: // glove to the face, head back
+      to("head", [0, -44, -1])
+      to("elbowG", [-14, -22, 8]); to("handG", [-4, -39, 8])
+      break
+  }
+  return out
+}
 
 const READY: Pose = {
   at: 1, chestTurn: 0, hipTurn: 0,
@@ -257,8 +319,9 @@ export function drawPitcher(
   delivery?: Delivery,
 ) {
   const current = poseAt(t, delivery)
-  const pose = recover > 0 ? recoverPose(current, Math.min(1, recover), delivery) : current
-  const holdsBall = recover >= 0.95 || t < RELEASE_AT
+  const settled = recover > 0 ? recoverPose(current, Math.min(1, recover), delivery) : current
+  const pose = delivery?.react ? withReaction(settled, delivery.react) : settled
+  const holdsBall = !delivery?.awaitingReturn && !delivery?.react?.amount && (recover >= 0.95 || t < RELEASE_AT)
   const skin = "#f5c5a3"
 
   ctx.save()
@@ -378,5 +441,7 @@ export function drawPitcher(
 
   dot([0, 44], 40, 9, "rgba(0,0,0,0.22)")
   for (const [, draw] of parts.sort((a, b) => a[0] - b[0])) draw()
+  const [gx, gy] = project(pose.handG)
   ctx.restore()
+  return { x: x + gx * scale * (pitchHand === "R" ? -1 : 1), y: y + gy * scale }
 }

@@ -122,6 +122,12 @@ function battingPose(t: number, motion: SwingMotion | undefined, mirror: number,
     out.elbowB[1] += 2 * settle - 3 * dodge
     out.elbowF[1] += 2 * settle - 2 * dodge
     out.bat[0] += 0.38 * check - 0.12 * dodge
+    const { glance, gesture } = motion
+    out.head[0] -= (gesture === 1 ? 6 : 2) * glance
+    out.head[1] += (gesture === 2 ? 3 : -2) * glance
+    out.chestTurn -= (gesture === 1 ? 16 : 5) * glance
+    out.hands[1] += 4 * glance
+    applyStrikeoutReaction(out, motion)
     return out
   }
   const turn = Math.sin(Math.PI * Math.max(0, (t - LOADED_AT) / (1 - LOADED_AT)))
@@ -177,8 +183,134 @@ function battingPose(t: number, motion: SwingMotion | undefined, mirror: number,
     out.elbowF[1] += 6 * relax
     out.elbowB[1] += 5 * relax
     out.bat[0] -= 0.18 * relax
+    const { grit, gesture } = motion
+    if (gesture === 0) { // pull the grip in to reset
+      out.hands[1] += 5 * grit
+      out.elbowB[1] += 4 * grit
+      out.head[1] += 3 * grit
+    } else if (gesture === 1) { // roll the front shoulder
+      out.chestTurn -= 15 * grit
+      out.elbowF[1] -= 5 * grit
+      out.bat[0] -= 0.25 * grit
+    } else {
+      out.head[0] -= 4 * grit
+      out.neck[1] -= 2 * grit
+      out.elbowB[0] -= 5 * grit
+    }
+  } else if (motion.homer === 1) {
+    out.head[1] -= 2 * motion.celebrate
+    out.chestTurn -= 12 * motion.celebrate
+  } else if (motion.homer === 3) {
+    const breath = Math.sin(Math.PI * motion.celebrate)
+    out.neck[1] -= 3 * breath
+    out.head[1] -= 2 * breath
+    out.hip[0] -= 3 * motion.celebrate
   }
+  applyStrikeoutReaction(out, motion)
   return out
+}
+
+// The back hand may leave the grip once the club has unwound.
+function freeHand(motion: SwingMotion) {
+  return motion.sulk * (motion.take ? 1 : motion.reset)
+}
+
+function applyStrikeoutReaction(pose: Pose, motion: SwingMotion) {
+  const s = motion.sulk
+  if (s <= 0) return
+  const kind = motion.sulkKind
+  const w = Math.sin(motion.sulkMs / 85)
+  const droop = () => {
+    pose.hands[1] += 9 * s
+    pose.elbowF[1] += 4 * s
+    pose.elbowB[1] += 5 * s
+  }
+  const batDown = (amount: number) => {
+    // Swing down around the grip. Interpolating the two components through
+    // zero would make the bat shrink to a dot halfway through the reaction.
+    const weight = freeHand(motion)
+    const [x, y] = project(pose.bat)
+    const a = Math.atan2(y, x)
+    const end = -Math.PI - amount * 0.82
+    const angle = a + Math.atan2(Math.sin(end - a), Math.cos(end - a)) * weight
+    const length = Math.hypot(x, y) * (1 - weight) + 0.96 * weight
+    pose.bat[0] = Math.cos(angle) * length - pose.bat[2] * 0.08
+    pose.bat[1] = Math.sin(angle) * length + pose.bat[2] * 0.22
+  }
+  if (kind >= 4) {
+    const weight = freeHand(motion)
+    if (kind === 4) { // tap the helmet, or turn to the bench and touch the brim
+      pose.head[1] += (motion.take ? 1 : 4) * weight
+      pose.neck[1] += 2 * weight
+      pose.chestTurn -= (motion.take ? 22 : 8) * weight
+      droop()
+      batDown(1.45)
+    } else if (kind === 5) { // shoulder the bat, looking away or shaking the head
+      pose.head[0] += (motion.take ? -5 : 3 * w) * weight
+      pose.chestTurn -= 16 * weight
+      pose.hands[0] += 6 * weight
+      pose.hands[1] += 5 * weight
+      pose.bat[0] += (-0.97 - pose.bat[0]) * weight
+      pose.bat[1] += (-0.2 - pose.bat[1]) * weight
+    } else if (kind === 6) { // a hand on the hip
+      droop()
+      batDown(1.6)
+      pose.chestTurn += (motion.take ? -24 : 21) * weight
+      pose.head[1] += (motion.take ? -2 : 4) * weight
+      pose.elbowB[0] -= 5 * weight
+    } else if (motion.take) { // look skyward
+      pose.neck[1] -= 2 * weight
+      pose.head[1] -= 5 * weight
+      pose.elbowF[0] += 7 * weight
+      droop()
+      batDown(1.3)
+    } else { // brief bow, with both feet planted
+      const bow = weight * (1 - ease((motion.sulkMs - 920) / 400))
+      pose.neck[0] += 8 * bow
+      pose.head[0] += 11 * bow
+      pose.neck[1] += 4 * bow
+      pose.head[1] += 7 * bow
+      droop()
+      batDown(1.65)
+    }
+  } else if (!motion.take) {
+    // He swung through it
+    if (kind === 0) { // head down
+      pose.head[1] += 6 * s; pose.head[0] -= 3 * s; pose.neck[1] += 3 * s
+      droop(); batDown(1.5)
+    } else if (kind === 1) { // shakes his head
+      pose.head[0] += 4 * w * s; pose.head[1] += 3 * s
+      droop(); batDown(1.1)
+    } else if (kind === 2) { // takes it out on the plate
+      const slam = Math.max(0, Math.sin(motion.sulkMs / 120)) * s
+      pose.hands[1] += 8 * s + 10 * slam; pose.neck[0] += 3 * s; pose.head[0] += 3 * s
+      pose.elbowF[1] += 4 * s; pose.elbowB[1] += 6 * s
+      batDown(1.7)
+    } else { // looks up, lets it out
+      pose.head[1] -= 3 * s; pose.neck[1] += 2 * s
+      pose.chestTurn -= 8 * s
+      droop(); batDown(0.9)
+    }
+  } else {
+    // Rung up looking
+    if (kind === 0) { // turns to look at the umpire
+      pose.head[0] -= 5 * s; pose.head[2] += 4 * s; pose.neck[0] -= 2 * s
+      pose.chestTurn -= 18 * s
+      batDown(0.8)
+    } else if (kind === 1) { // arms out: what was that
+      pose.elbowF[0] += 8 * s; pose.elbowB[0] += 8 * s
+      pose.elbowF[1] += 5 * s; pose.elbowB[1] += 5 * s
+      pose.hands[1] += 10 * s; pose.hands[0] -= 6 * s
+      pose.head[1] -= 1 * s
+      batDown(1.2)
+    } else if (kind === 2) { // shakes his head
+      pose.head[0] += 4 * w * s; pose.head[1] += 2 * s
+      droop(); batDown(0.9)
+    } else { // bat to the ground, head down
+      pose.head[1] += 5 * s; pose.neck[1] += 2 * s
+      droop(); batDown(1.4)
+    }
+  }
 }
 
 /**
@@ -324,6 +456,26 @@ export function drawBatter(
       hand[0] += (sx - side * 10 + 4 * mirror - hand[0]) * pump
       hand[1] += (sy + 4 + drive * 4 - hand[1]) * pump
     }
+    let detached = 0
+    if (motion && side === -1) {
+      const reachTo = (target: Point, amount: number) => {
+        detached = amount
+        hand[0] += (target[0] - hand[0]) * amount
+        hand[1] += (target[1] - hand[1]) * amount
+        joint[0] += (sx + (motion.homer === 2 ? 14 : -11) - joint[0]) * amount
+        joint[1] += ((hand[1] + sy) / 2 + 5 - joint[1]) * amount
+      }
+      if (motion.sulkKind === 4) {
+        const [hx, hy] = project(pose.head)
+        const tap = Math.sin(Math.PI * ease((motion.sulkMs - 480) / 680))
+        reachTo([hx - 10, hy - 3 - 5 * tap], freeHand(motion) * (0.55 + 0.45 * tap))
+      } else if (motion.sulkKind === 6) {
+        const [x, y] = project(pose.hip)
+        reachTo([x - 7, y - 3], freeHand(motion))
+      } else if (motion.homer === 2) {
+        reachTo([sx + 11, sy - 13], motion.celebrate * ease(falling * 2))
+      }
+    }
     // Share extra reach across both arm segments rather than stretching
     // just the forearm. Preserve the authored bend perpendicular to the arm.
     const vx = hand[0] - sx
@@ -338,6 +490,7 @@ export function drawBatter(
     }
     line([project(shoulder), joint], uniformColor, 10)
     line([joint, hand], skin, 7)
+    if (detached > 0) dot(hand, 4 * detached, 4 * detached, "#111827")
   }
 
   // Push the grip out first, then extend both arms through contact.
@@ -394,11 +547,20 @@ export function drawBatter(
     grip[1] += (release[1] - grip[1]) * lower
     dx += (-33 - dx) * lower
     dy += (10 - dy) * lower
-    // Fall under gravity, then let the barrel settle against the dirt.
-    grip[0] -= 6 * falling
-    grip[1] += (37 - release[1]) * falling ** 2
-    dy = Math.min(dy, 37 - grip[1])
-    if (falling) dx = -Math.sqrt(33 ** 2 + 10 ** 2 - dy ** 2)
+    if (falling && motion?.homer === 0) {
+      // One rigid bat rotates outwards from the same grip as a normal drop.
+      const arc = 4 * falling * (1 - falling)
+      grip[0] -= 13 * falling
+      grip[1] += (37 - release[1]) * falling ** 2 - 18 * arc
+      const angle = Math.PI - Math.atan2(10, 33) * (1 - falling) + 1.1 * arc
+      dx = Math.cos(angle) * Math.hypot(33, 10)
+      dy = Math.sin(angle) * Math.hypot(33, 10)
+    } else {
+      grip[0] -= 6 * falling
+      grip[1] += (37 - release[1]) * falling ** 2
+      dy = Math.min(dy, 37 - grip[1])
+      if (falling) dx = -Math.sqrt(33 ** 2 + 10 ** 2 - dy ** 2)
+    }
   }
   const along = (k: number): Point => [grip[0] + dx * k, grip[1] + dy * k]
   const bat = () => {
@@ -437,10 +599,14 @@ export function drawBatter(
   // Turn the brim behind the crown when looking up the middle. As the
   // batter accelerates both handednesses turn toward first (screen right).
   const [hx, hy] = project(pose.head)
-  const facing = 1 + (look - 1) * track + (mirror - 1) * ease(run)
+  const turnAway = motion ? (motion.sulkKind === 4 || motion.sulkKind === 5 || (motion.take && [0, 6].includes(motion.sulkKind))
+    ? freeHand(motion) * (motion.take ? 1.7 : 0.85) : 0) + (motion.gesture === 1 ? motion.glance * 1.45 : 0) : 0
+  const facing = 1 - turnAway + (look - 1) * track + (mirror - 1) * ease(run)
   const back = 1 - Math.abs(facing)
   const tilt = elevation * track + (motion?.take ? motion.hold * (motion.pitchHeight * 0.42 - 0.26) : 0)
-  const brimY = hy - 2 - 5 * tilt - 3 * back
+  const chin = motion ? ((motion.take && motion.sulkKind === 7) || (!motion.take && motion.sulkKind === 3)
+    ? 4 : -2) * motion.sulk + (motion.gesture === 0 ? 4 * motion.glance : 0) : 0
+  const brimY = hy - 2 - 5 * tilt - 3 * back - chin
   dot([hx, hy], 11, 11.5, skin)
   dot([hx + (9 + 2 * track) * facing, brimY], 6, 2.6, uniformColor)
   dot([hx - facing, hy - 4 + 2.6 * back + 1.5 * tilt], 12.5, 10 + back, uniformColor)

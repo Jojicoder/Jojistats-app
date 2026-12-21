@@ -1,6 +1,7 @@
 import PlayResult from "./PlayResult"
 import { drawFielder } from "./fielderSprite"
 import { useEffect, useRef } from "react"
+import type { PitcherReaction } from "./swingMotion"
 import type { SwingInfo } from "./StrikeZoneView"
 import { drawUmpire } from "./umpireSprite"
 import { fenceDistance, type Point } from "./fieldPlay"
@@ -12,6 +13,7 @@ import { CALLS, sfx } from "./ballSound"
 export type BallTraj = [number, number, number][]  // [x, y, z] engine feet
 
 type Props = {
+  reaction?: PitcherReaction
   speed?: number
   traj: BallTraj
   exitVelo: number
@@ -118,7 +120,25 @@ function pointAlongPath(path: Point[], lens: number[], totalLen: number, t: numb
 const OUT_COLOR = "#ef4444"
 const SAFE_COLOR = "#22c55e"
 
+// A home-run trot: nothing special, a fist pump, both arms up or pointing at the sky, chosen by batter and
+// swing so a replay repeats it. The arms go up after the first strides and come down before the plate.
+function cheerKind(name: string, exitVelo: number) {
+  let hash = 11
+  for (const ch of `${name}|${Math.round(exitVelo)}`) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0
+  return hash % 4
+}
+function dismayAmount(v: number) {
+  const t = Math.max(0, Math.min(1, v))
+  return t * t * (3 - 2 * t)
+}
+function cheerAmount(t: number) {
+  const up = Math.max(0, Math.min(1, (t - 0.08) / 0.12))
+  const down = Math.max(0, Math.min(1, (t - 0.9) / 0.08))
+  return up * up * (3 - 2 * up) * (1 - down)
+}
+
 export default function FieldView({
+  reaction,
   speed = 1,
   traj,
   exitVelo,
@@ -149,6 +169,10 @@ export default function FieldView({
 
     const { plan, airMs, rollMs, flightMs, grounder, caught, homer, fielders, primary,
       throwSegments, runners, totalAnimMs } = fieldTimeline(raw, result ?? "", launchAngle, exitVelo, runnerAdvances, fielderCode)
+    // Wait for the final putout, including the relay on a double play.
+    const finalOut = Math.max(flightMs, ...throwSegments.filter(seg => seg.out).map(seg => seg.callAt),
+      ...runners.filter(r => r.advance.result === "out").map(r => r.callAt))
+    const reactAt = homer ? airMs * 0.5 : reaction && reaction.kind >= 6 ? finalOut + 65 : flightMs + 75
     const points = plan.air
     const landPt = plan.land
     const segLens = [0]
@@ -327,7 +351,13 @@ export default function FieldView({
           fielderColor, fielderSecondaryColor, fielderAccentColor, {
             distance: distance(f.start, f.target), cover: !!f.base, tag: elapsed - (f.tagAt ?? Infinity),
             backhand: f.target.x < f.start.x - 13,
-            watching: f.active && homer ? t : 0, quick: !f.active || grounder, bare: f.active && grounder && exitVelo < 58,
+            watching: f.active && homer ? t : 0,
+            dismay: f.code === "P" && reaction?.scene === "field" ? {
+              kind: reaction.kind,
+              amount: reaction.strength * dismayAmount((elapsed - reactAt) / 340)
+                * (homer ? 1 : 1 - dismayAmount((elapsed - reactAt - 560) / 320)),
+            } : undefined,
+            quick: !f.active || grounder, bare: f.active && grounder && exitVelo < 58,
             phase: distance(f.start, f.target) * t * 0.44, run: Math.sin(moving * Math.PI),
           }))
       }
@@ -361,7 +391,8 @@ export default function FieldView({
         drawRunner(ctx, p.x, p.y, 1.18 * scale, heading, totalDist * progress + over * Math.SQRT2,
           slide && remaining < 17 ? "slide" : moving ? "run" : "stand",
           runnerColor, runnerAccentColor, called ? (out ? OUT_COLOR : SAFE_COLOR) : undefined, after,
-          { jog: homer, ready: caught && t < 0, slideT: 1 - remaining / 17 })
+          { jog: homer, ready: caught && t < 0, slideT: 1 - remaining / 17,
+            cheer: homer && advance.from === "home" ? { kind: cheerKind(advance.runner, exitVelo), amount: cheerAmount(t), phase: elapsed * 0.01 } : undefined })
         ctx.restore()
       }
 
@@ -408,10 +439,12 @@ export default function FieldView({
         ctx.fill()
         ctx.beginPath()
         const approach = primary.catchAt == null ? 0 : Math.max(0, 1 - (flightMs - elapsed) / 160)
-        const height = Math.min(42, ballHeight * scale * 0.26)
+        // Real height on screen: a 100 ft fly rises well clear of its shadow, a grounder stays on it.
+        const height = Math.min(150 * scale, ballHeight * scale * 0.85)
+        const bigger = 1 + Math.min(ballHeight, 150) / 330
         const glove = joints.get(primary)!.glove
-        ctx.arc(lerp(ballScreen.x, glove.x, approach), lerp(ballScreen.y - height, glove.y, approach),
-          5 * scale, 0, Math.PI * 2)
+        ctx.arc(lerp(ballScreen.x, glove.x, approach), Math.max(8, lerp(ballScreen.y - height, glove.y, approach)),
+          5 * scale * bigger, 0, Math.PI * 2)
         ctx.fillStyle = "#fef08a"
         ctx.shadowColor = "rgba(250,204,21,0.85)"
         ctx.shadowBlur = 14
@@ -539,7 +572,7 @@ export default function FieldView({
       cancelAnimationFrame(animIdRef.current)
       resizeObserver?.disconnect()
     }
-  }, [speed, bases, defenders, exitVelo, fielderCode, launchAngle, result, traj, runnerAdvances, fielderColor, fielderSecondaryColor, fielderAccentColor, runnerColor, runnerAccentColor])
+  }, [reaction, speed, bases, defenders, exitVelo, fielderCode, launchAngle, result, traj, runnerAdvances, fielderColor, fielderSecondaryColor, fielderAccentColor, runnerColor, runnerAccentColor])
 
   const outsOnPlay = runnerAdvances.filter((a) => a.result === "out").length
   const rl = result ? resultLabel(result, outsOnPlay) : null

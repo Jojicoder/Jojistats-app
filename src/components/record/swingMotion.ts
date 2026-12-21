@@ -1,3 +1,4 @@
+import type { GameEvent, PlayEvent } from "../jbl/types"
 import { CONTACT_AT } from "./batterSprite.ts"
 
 export const PITCH_INTERVAL_MS = 1450
@@ -12,8 +13,59 @@ export function pullsFoul(px: number, pz: number) {
 type Target = { px: number; pz: number; outcome: string; velo?: number }
 type Swing = { detail: string; ev?: number; la?: number; sa?: number }
 
+function hash(text: string) {
+  let h = 2166136261
+  for (const ch of text) h = Math.imul(h ^ ch.charCodeAt(0), 16777619)
+  return (h ^ (h >>> 16)) >>> 0
+}
+
+// A player favours two gestures but can still use the entire repertoire.
+export function batterReactions(name: string, pitch: Target, history: Target[], result: string) {
+  const style = hash(name)
+  const choice = hash([name, pitch.px, pitch.pz, pitch.velo, history.length, result].join("|"))
+  const kind = choice % 4 < 2 ? (style + (choice % 2) * 3) % 8 : (choice >>> 4) % 8
+  const fouls = history.filter(p => p.outcome === "foul").length
+  return {
+    strikeout: /strikes? out|strikeout/i.test(result) ? kind : -1,
+    homer: /home run/i.test(result) ? kind % 4 : -1,
+    gesture: kind % 3,
+    effort: (0.65 + (style % 36) / 100) * (fouls ? 1 : 0.6),
+  }
+}
+
+export type PitcherReaction = { scene: "plate" | "field"; kind: number; strength: number }
+
+// Derive each choice from the game log, not mount order, RAF count or a
+// global cache. Seeking to a play therefore remembers the same last gesture.
+export function pitcherReactions(events: GameEvent[]) {
+  const last = new Map<string, string>()
+  const choices = new Map<PlayEvent, PitcherReaction>()
+  events.forEach((play, index) => {
+    if (play.type !== "play") return
+    const key = play.isTop + "|" + play.pitcher
+    const pick = (scene: PitcherReaction["scene"], variants: number[], strength = 1) => {
+      const available = variants.filter(k => last.get(key) !== scene + k)
+      const kind = available[hash([key, play.batter, play.inning, index].join("|")) % available.length]
+      last.set(key, scene + kind)
+      choices.set(play, { scene, kind, strength })
+    }
+    const outs = play.runnerAdvances.filter(a => a.result === "out").length
+    const r = play.result.toLowerCase()
+    if (/strikes? out|strikeout/.test(r)) pick("plate", play.outs >= 3 ? [0, 2, 3, 6, 7] : [0, 1, 2, 3, 4, 5, 6, 7])
+    else if (r.includes("walk")) pick("plate", [8, 9, 10])
+    else if (play.hit) {
+      if (r.includes("home run")) pick("field", [0, 1, 2, 3])
+      else if (outs >= 2 || play.outs >= 3) pick("field", [6, 7, 8], outs >= 2 ? 1 : 0.8)
+      else if (r.includes("triple")) pick("field", [1, 3, 5], 0.95)
+      else if (r.includes("double")) pick("field", [0, 3, 4], 0.8)
+      else if (/single|beats out/.test(r)) pick("field", [0, 4, 5], 0.52)
+    }
+  })
+  return choices
+}
+
 // Times are in normal-speed milliseconds relative to the ball crossing the plate.
-export function swingMotion(dot: Target | null, swing: Swing | null, load: number, ms: number, recoveryMs = 540) {
+export function swingMotion(dot: Target | null, swing: Swing | null, load: number, ms: number, recoveryMs = 540, strikeout = -1, reaction?: ReturnType<typeof batterReactions>) {
   // Before the first pitch the clock can arrive as NaN or infinite; treat that as "well before the pitch"
   // so every pose term stays a finite number.
   if (!Number.isFinite(ms)) ms = -1000
@@ -52,20 +104,32 @@ export function swingMotion(dot: Target | null, swing: Swing | null, load: numbe
   // while a grounder calls for an immediate first step.
   const air = smooth(((swing?.la ?? 12) - 4) / 25)
   const admire = air * (0.45 + 0.55 * power)
-  const lowerAt = 140 + 24 * power + 116 * admire
-  const firstStep = lowerAt + 68
+  const homer = live ? reaction?.homer ?? -1 : -1
+  // Fit the celebration before the field camera cuts in, even on a slow pitch.
+  const beat = Math.min(1, recover / 380)
+  const lowerAt = homer >= 0 ? [132, 315, 138, 205][homer] * beat : 140 + 24 * power + 116 * admire
+  const firstStep = homer >= 0 ? [298, 390, 335, 288][homer] * beat : lowerAt + 68
   const run = live ? smooth((ms - firstStep) / 235) : 0
   // Let the shoulders unwind before the head turns back from the foul.
   const recovery = smooth((ms - 175) / (recover - 175))
   const track = live ? smooth((ms - 35) / 130) * (1 - smooth(run))
     : foul ? smooth((ms - 60) / 160) * (1 - smooth((ms - recover * 0.52) / (recover * 0.48))) : 0
   const shoulders = track * smooth((ms - 100) / 120) * (foul ? 0.32 * (1 - recovery) : 1 - run)
+  const accent = smooth((ms - 85) / 100) * (1 - smooth((ms - 185) / Math.max(65, recover - 185)))
+  const gesture = reaction?.gesture ?? 0
+  const glance = take && dot?.outcome === "ball" && strikeout < 0
+    ? accent * (1 - dodge) * (reaction?.effort ?? 0) : 0
+  const grit = foul ? Math.sin(recovery * Math.PI) * (reaction?.effort ?? 0) : 0
+  const celebrate = homer < 0 ? 0 : smooth((ms - 128 * beat) / (128 * beat)) * (1 - run)
+  const sulk = strikeout >= 0 && !live && !foul ? smooth((ms - 230) / 260) * (1 - smooth((ms - 1700) / 300)) : 0
   return {
+    homer, celebrate, glance, gesture, grit,
+    sulk, sulkKind: strikeout, sulkMs: ms,
     t, take, plant, hold, settle, check, timing, finish, launch, miss, foul, follow, dodge, pitchHeight,
     reset: live ? 0 : foul ? recovery : miss ? smooth((ms - 340) / 280) : takeReset,
     track, shoulders, run,
     elevation: foul ? 0.58 : 1.45 * air - 0.45,
-    drop: live ? clamp((ms - lowerAt) / 230) : 0,
+    drop: live ? clamp((ms - lowerAt) / (homer >= 0 ? 218 * beat : 230)) : 0,
   }
 }
 

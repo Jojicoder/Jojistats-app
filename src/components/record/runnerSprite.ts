@@ -205,7 +205,7 @@ export function drawRunner(
   call?: string,
   /** Signed time since arrival, used only for a feet-first slide. */
   afterArrivalMs = 0,
-  motion: { jog?: boolean; ready?: boolean; slideT?: number } = {},
+  motion: { jog?: boolean; ready?: boolean; slideT?: number; cheer?: { kind: number; amount: number; phase: number } } = {},
 ) {
   const length = Math.hypot(heading.x, heading.y) || 1
   const ux = heading.x / length
@@ -249,8 +249,27 @@ export function drawRunner(
     reach = -6.5 * entry * (1 - rise)
   }
 
+  if (motion.cheer && motion.cheer.amount > 0 && motion.cheer.kind > 0) body = cheering(body, motion.cheer)
   paintBody(ctx, body, reach, ux, uy, color, accent)
   ctx.restore()
+}
+
+/** A home-run trot with an arm or two up: 1 a fist pump, 2 both arms raised, 3 pointing at the sky. */
+function cheering(body: Body, cheer: { kind: number; amount: number; phase: number }): Body {
+  const { kind, amount } = cheer
+  const pump = Math.sin(cheer.phase * 2.4)
+  const elbow: [V, V] = [body.elbow[0], body.elbow[1]]
+  const hand: [V, V] = [body.hand[0], body.hand[1]]
+  const raise = (k: 0 | 1, reachOut: number, lift: number, wobble: number) => {
+    const side = k ? 1 : -1
+    const shoulder: V = [body.neck[0], side * SHOULDER_HALF, body.neck[2]]
+    elbow[k] = mixV(elbow[k], [shoulder[0] + 0.6, side * (SHOULDER_HALF + 2 + reachOut * 0.4), shoulder[2] + 2 + lift * 0.3], amount)
+    hand[k] = mixV(hand[k], [shoulder[0] + 0.8, side * (SHOULDER_HALF + 1 + reachOut), shoulder[2] + 2 + lift + wobble], amount)
+  }
+  if (kind === 1) raise(1, 0.5, 5, 1.2 * pump)
+  else if (kind === 2) { raise(0, 1, 6, 0.8 * pump); raise(1, 1, 6, -0.8 * pump) }
+  else raise(1, 4, 7, 0)
+  return { ...body, elbow, hand }
 }
 
 // Catcher's view: third is always screen left, regardless of batting side.
@@ -265,6 +284,8 @@ export function drawLeadOff(
   }
   // Shuffle out in two steps. Retrace them on a take, foul or held runner.
   const back = advances ? 0 : smooth(afterPlate / 0.54)
+  // The primary lead is already taken while the pitcher is getting set; the shuffle adds to it.
+  const primary = 1 - back
   const lead = smooth((delivery - 0.12) / 0.6) * (1 - back)
   const extra = smooth((delivery - 0.8) / 0.62) * (1 - back)
   const run = advances ? Math.max(0, afterPlate) : 0
@@ -273,9 +294,9 @@ export function drawLeadOff(
   const push = smooth(run / 0.34)
   const distance = 47 * run * run / (run + 0.38)
   const step = Math.sin(Math.PI * (lead + extra))
-  const offset = 8 + 10 * lead + 9 * extra + distance
+  const offset = 8 + 16 * primary + 9 * lead + 11 * extra + distance
   ctx.save()
-  ctx.translate(x - offset * scale, y + (1 + offset * 0.23) * scale)
+  ctx.translate(x - offset * scale, y + (1 + offset * 0.3) * scale)
   ctx.scale(0.55 * scale, 0.55 * scale)
   ctx.globalAlpha *= 1 - smooth((run - 1.12) / 0.43)
   ctx.lineCap = "round"
@@ -284,13 +305,18 @@ export function drawLeadOff(
   ctx.beginPath()
   ctx.ellipse(0, 0, 10, 3, 0, 0, Math.PI * 2)
   ctx.fill()
-  // Set to go toward third: shuffling with the lead foot reaching, then the same sprint as any runner
+  // Set to go toward third: facing the plate with the chest square to the catcher, shuffling sideways
+  // toward third with the near foot reaching and the other following, then turning into the sprint.
   const set = uprightBody(0, "ready", 0)
   const shuffle: Body = {
     ...set,
-    foot: [[set.foot[0][0] + 3 * step, set.foot[0][1], set.foot[0][2] + 2 * step], [set.foot[1][0] - 1.5 * step, set.foot[1][1], set.foot[1][2]]],
+    foot: [[set.foot[0][0], set.foot[0][1] + 1.6 * step, set.foot[0][2]], [set.foot[1][0], set.foot[1][1] + 3.6 * step, set.foot[1][2] + 1.2 * step]],
   }
   const body = mixBody(shuffle, uprightBody(distance * 0.33, "run", distance), push)
-  paintBody(ctx, body, 0, -0.97, 0.24, color, "#e2e8f0")
+  // Heading: toward the camera while leading, turning to third (screen left) as he breaks.
+  const hx = -0.97 * push
+  const hy = 1 + (0.24 - 1) * push
+  const hl = Math.hypot(hx, hy)
+  paintBody(ctx, body, 0, hx / hl, hy / hl, color, "#e2e8f0")
   ctx.restore()
 }

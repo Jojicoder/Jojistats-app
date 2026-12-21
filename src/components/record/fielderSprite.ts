@@ -5,6 +5,8 @@ type FieldMotion = {
   cover?: boolean
   tag?: number
   watching?: number
+  /** Pitcher: 0–5 after hits, 6–8 after escaping trouble. */
+  dismay?: { kind: number; amount: number }
   quick?: boolean
   bare?: boolean
   backhand?: boolean
@@ -68,6 +70,33 @@ export function drawFielder(
     at3(motion.cover ? 7 : spread - stride * 5, motion.cover ? 1 : -Math.max(0, stride) * 4, 2.6),
   ]
   const hands: [V, V] = [at3(gloveX, gloveY, -1.2), at3(handX, handY, 1.2)]
+  const dismay = motion.dismay
+  const relief = dismay && dismay.kind >= 6
+  const reaction = (dismay?.amount ?? 0) * (1 - Math.max(reach, wind, release, follow, tag))
+  if (dismay && dismay.amount > 0) {
+    const s = reaction
+    const toward = (k: 0 | 1, target: V) => { hands[k] = mixV(hands[k], target, s) }
+    if (dismay.kind === 1) { toward(0, at3(1, hip - 1, -6)); toward(1, at3(1, hip - 1, 6)) }
+    else if (dismay.kind === 2) { toward(0, at3(shoulder + 1, top - 9, -3)); toward(1, at3(shoulder + 1, top - 9, 3)) }
+    else if (dismay.kind === 3) toward(1, at3(shoulder + 3, top - 5, 2))
+    else if (dismay.kind === 4) { // watch the runner with glove hanging
+      toward(0, at3(3, hip + 2, -3)); toward(1, at3(-1, hip, 4))
+    } else if (dismay.kind === 5) { // glove against chest
+      toward(0, at3(shoulder + 3, top + 1, -2)); toward(1, at3(0, hip, 5))
+    } else if (dismay.kind === 6) { // fist up
+      toward(1, at3(shoulder + 4, top - 8, 5))
+    } else if (dismay.kind === 7) { // slap the glove
+      toward(0, at3(7, top, -1)); toward(1, at3(7, top, 1))
+    } else if (dismay.kind === 8) { // salute the defense
+      toward(0, at3(7, top - 6, -3)); toward(1, at3(-2, hip, 4))
+    }
+  }
+  // The ball is still drawn at gloveX/gloveY while a covering pitcher
+  // holds the last throw. Keep the pocket there and react with the free arm.
+  if (dismay && sinceCatch >= 0 && sinceThrow < 0) {
+    hands[0] = at3(gloveX, gloveY, -1.2)
+    if (dismay.kind === 8) hands[1] = mixV(hands[1], at3(6, top - 5, 3), reaction)
+  }
   const gaitKnee: (V | undefined)[] = [undefined, undefined]
   const hipsAt = [across(hipPoint, HIP_HALF, -turn * 0.5, -1), across(hipPoint, HIP_HALF, -turn * 0.5, 1)]
   const shouldersAt = [across(chest, SHOULDER_HALF, turn, -1), across(chest, SHOULDER_HALF, turn, 1)]
@@ -84,7 +113,7 @@ export function drawFielder(
   }
   const body: Body = {
     hip: hipPoint, neck: chest, twist: turn,
-    head: at3(shoulder + 1 + 2 * dive - watch * 2, top - 6),
+    head: at3(shoulder + 1 + 2 * dive - watch * 2 + (relief ? 1 : -1.5) * reaction, top - 6 + (relief ? -1 : 2) * reaction),
     foot: feet,
     knee: [0, 1].map((k) => {
       const free = bend(hipsAt[k], feet[k], 6, 6.3, 1)
