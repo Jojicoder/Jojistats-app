@@ -367,14 +367,14 @@ function broadcastPause(current: GameEvent | null, next: GameEvent | undefined):
 }
 
 // ABS challenges a team has left: a two-segment bar under the team name.
-function AbsBar({ left, color, align }: { left: number; color: string; align: "left" | "right" }) {
+function AbsBar({ left, color, align, bonus }: { left: number; color: string; align: "left" | "right"; bonus?: boolean }) {
   return (
     <span
       className={`mt-1 flex h-1 w-full max-w-[84px] gap-1 ${align === "right" ? "ml-auto" : ""}`}
-      title={`ABS challenges left: ${left}`}
+      title={`ABS challenges left: ${left}${bonus ? " (extra-inning bonus)" : ""}`}
     >
       {[0, 1].map(i => (
-        <span key={i} className="h-full flex-1 rounded-full" style={{ background: i < left ? color : "rgba(255,255,255,0.18)" }} />
+        <span key={i} className="h-full flex-1 rounded-full" style={{ background: i < left ? (bonus ? "#fbbf24" : color) : "rgba(255,255,255,0.18)" }} />
       ))}
     </span>
   )
@@ -888,16 +888,29 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
   }
 
   // From 2027 each team may challenge a ball/strike call twice; every challenge records what is left.
+  // In extra innings a team with none left gets one more per inning (the engine grants it at its
+  // first challenge of the inning), shown here as `bonus` from the start of that inning.
   const absLeft = useMemo(() => {
     if (game.date < "2027") return null
-    const left = { away: 2, home: 2 }
+    const raw = { away: 2, home: 2 }
+    const toppedUp = { away: 0, home: 0 } // the extra inning in which each side's bonus challenge was used
+    let inning = 1
+    for (const event of events.slice(0, idx + 1)) {
+      if (event.type === "half_inning") inning = event.inning
+    }
     for (const event of events.slice(0, idx)) {
       if (event.type !== "pitch" || !event.challenge) continue
-      const battingSide = event.isTop ? "away" : "home"
-      const fieldingSide = event.isTop ? "home" : "away"
-      left[event.challenge.by === "batter" ? battingSide : fieldingSide] = event.challenge.left
+      const side = event.challenge.by === "batter" ? (event.isTop ? "away" : "home") : (event.isTop ? "home" : "away")
+      if (event.inning > 9 && raw[side] === 0 && toppedUp[side] !== event.inning) toppedUp[side] = event.inning
+      raw[side] = event.challenge.left
     }
-    return left
+    const bonus = (side: "away" | "home") => inning > 9 && raw[side] === 0 && toppedUp[side] !== inning
+    return {
+      away: bonus("away") ? 1 : raw.away,
+      home: bonus("home") ? 1 : raw.home,
+      awayBonus: bonus("away"),
+      homeBonus: bonus("home"),
+    }
   }, [game.date, events, idx])
   const awayShort = game.away.split(" ").slice(-1)[0].toUpperCase()
   const homeShort = game.home.split(" ").slice(-1)[0].toUpperCase()
@@ -1282,13 +1295,13 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
               </div>
               {/* Score */}
               <div className="relative z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-white/10 px-3 py-3 sm:gap-3 sm:px-5">
-                <span className="min-w-0 flex flex-col" style={{ opacity: currentTop || !absLeft ? 1 : 0.45 }}><span className="truncate text-sm font-black tracking-wide sm:text-base" style={{ color: onDark(awayColor) }}>{awayShort}</span>{currentTop && absLeft && <span className="text-[9px] font-black tracking-[0.2em] text-white/80">AT BAT</span>}{absLeft ? <AbsBar left={absLeft.away} color={onDark(awayColor)} align="left" /> : currentTop && <span className="mt-1 h-0.5 w-full max-w-[84px]" style={{ background: onDark(awayColor) }} />}</span>
+                <span className="min-w-0 flex flex-col" style={{ opacity: currentTop || !absLeft ? 1 : 0.45 }}><span className="truncate text-sm font-black tracking-wide sm:text-base" style={{ color: onDark(awayColor) }}>{awayShort}</span>{currentTop && absLeft && <span className="text-[9px] font-black tracking-[0.2em] text-white/80">AT BAT</span>}{absLeft ? <AbsBar left={absLeft.away} bonus={absLeft.awayBonus} color={onDark(awayColor)} align="left" /> : currentTop && <span className="mt-1 h-0.5 w-full max-w-[84px]" style={{ background: onDark(awayColor) }} />}</span>
                 <span className="whitespace-nowrap font-mono text-4xl font-black leading-none text-white tabular-nums">
                   <AnimatedScore value={currentScore.away} color={onDark(awayColor)} active={scoringSide === "away"} label="away-hud" />
                   <span className="text-gray-500 mx-2 text-3xl">-</span>
                   <AnimatedScore value={currentScore.home} color={onDark(homeColor)} active={scoringSide === "home"} label="home-hud" />
                 </span>
-                <span className="min-w-0 flex flex-col" style={{ opacity: !currentTop || !absLeft ? 1 : 0.45 }}><span className="truncate text-right text-sm font-black tracking-wide sm:text-base" style={{ color: onDark(homeColor) }}>{homeShort}</span>{!currentTop && absLeft && <span className="self-end text-[9px] font-black tracking-[0.2em] text-white/80">AT BAT</span>}{absLeft ? <AbsBar left={absLeft.home} color={onDark(homeColor)} align="right" /> : !currentTop && <span className="mt-1 h-0.5 w-full max-w-[84px] ml-auto" style={{ background: onDark(homeColor) }} />}</span>
+                <span className="min-w-0 flex flex-col" style={{ opacity: !currentTop || !absLeft ? 1 : 0.45 }}><span className="truncate text-right text-sm font-black tracking-wide sm:text-base" style={{ color: onDark(homeColor) }}>{homeShort}</span>{!currentTop && absLeft && <span className="self-end text-[9px] font-black tracking-[0.2em] text-white/80">AT BAT</span>}{absLeft ? <AbsBar left={absLeft.home} bonus={absLeft.homeBonus} color={onDark(homeColor)} align="right" /> : !currentTop && <span className="mt-1 h-0.5 w-full max-w-[84px] ml-auto" style={{ background: onDark(homeColor) }} />}</span>
               </div>
               {/* Diamond + Count */}
               <div className="relative z-10 flex items-center gap-4 px-3 py-3 sm:gap-6 sm:px-5 sm:py-4">
@@ -1346,13 +1359,13 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                   {halfLabel(currentInning, currentTop)}
                 </div>
                 <div className="relative z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-white/10 px-3 py-3 sm:gap-3 sm:px-5">
-                  <span className="min-w-0 flex flex-col" style={{ opacity: currentTop || !absLeft ? 1 : 0.45 }}><span className="truncate text-base font-black tracking-wide sm:text-base" style={{ color: onDark(awayColor) }}>{awayShort}</span>{currentTop && absLeft && <span className="text-[9px] font-black tracking-[0.2em] text-white/80">AT BAT</span>}{absLeft ? <AbsBar left={absLeft.away} color={onDark(awayColor)} align="left" /> : currentTop && <span className="mt-1 h-0.5 w-full max-w-[84px]" style={{ background: onDark(awayColor) }} />}</span>
+                  <span className="min-w-0 flex flex-col" style={{ opacity: currentTop || !absLeft ? 1 : 0.45 }}><span className="truncate text-base font-black tracking-wide sm:text-base" style={{ color: onDark(awayColor) }}>{awayShort}</span>{currentTop && absLeft && <span className="text-[9px] font-black tracking-[0.2em] text-white/80">AT BAT</span>}{absLeft ? <AbsBar left={absLeft.away} bonus={absLeft.awayBonus} color={onDark(awayColor)} align="left" /> : currentTop && <span className="mt-1 h-0.5 w-full max-w-[84px]" style={{ background: onDark(awayColor) }} />}</span>
                   <span className="whitespace-nowrap font-mono text-5xl font-black leading-none text-white tabular-nums">
                     <AnimatedScore value={currentScore.away} color={onDark(awayColor)} active={scoringSide === "away"} label="away-hud-md" />
                     <span className="text-gray-500 mx-2 text-3xl">-</span>
                     <AnimatedScore value={currentScore.home} color={onDark(homeColor)} active={scoringSide === "home"} label="home-hud-md" />
                   </span>
-                  <span className="min-w-0 flex flex-col" style={{ opacity: !currentTop || !absLeft ? 1 : 0.45 }}><span className="truncate text-right text-base font-black tracking-wide sm:text-base" style={{ color: onDark(homeColor) }}>{homeShort}</span>{!currentTop && absLeft && <span className="self-end text-[9px] font-black tracking-[0.2em] text-white/80">AT BAT</span>}{absLeft ? <AbsBar left={absLeft.home} color={onDark(homeColor)} align="right" /> : !currentTop && <span className="mt-1 h-0.5 w-full max-w-[84px] ml-auto" style={{ background: onDark(homeColor) }} />}</span>
+                  <span className="min-w-0 flex flex-col" style={{ opacity: !currentTop || !absLeft ? 1 : 0.45 }}><span className="truncate text-right text-base font-black tracking-wide sm:text-base" style={{ color: onDark(homeColor) }}>{homeShort}</span>{!currentTop && absLeft && <span className="self-end text-[9px] font-black tracking-[0.2em] text-white/80">AT BAT</span>}{absLeft ? <AbsBar left={absLeft.home} bonus={absLeft.homeBonus} color={onDark(homeColor)} align="right" /> : !currentTop && <span className="mt-1 h-0.5 w-full max-w-[84px] ml-auto" style={{ background: onDark(homeColor) }} />}</span>
                 </div>
                 <div className="relative z-10 flex items-center gap-4 px-3 py-3 sm:gap-6 sm:px-5 sm:py-4">
                   <div className="grid grid-cols-3 grid-rows-2 gap-1.5 w-20 shrink-0">
