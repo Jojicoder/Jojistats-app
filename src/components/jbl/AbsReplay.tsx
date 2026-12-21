@@ -62,6 +62,8 @@ function path(pitch: AbsReplayPitch, t: number) {
 export default function AbsReplay({ pitch, call, overturned, by, left, durationMs, startDelayMs, onPhase }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [visible, setVisible] = useState(false)
+  // The verdict stays hidden until the ball has landed and the replay reaches its result.
+  const [revealed, setRevealed] = useState(false)
   const phase = useRef(onPhase)
   useEffect(() => {
     phase.current = onPhase
@@ -85,6 +87,7 @@ export default function AbsReplay({ pitch, call, overturned, by, left, durationM
     const mounted = performance.now()
     let frame = 0
     let running = false
+    let shown = false
 
     const draw = () => {
       const sinceMount = performance.now() - mounted
@@ -148,7 +151,7 @@ export default function AbsReplay({ pitch, call, overturned, by, left, durationM
       const head = path(shot, flight)
       ctx.beginPath()
       ctx.arc(sx(head.dist), sz(head.z), 7, 0, Math.PI * 2)
-      ctx.fillStyle = flight >= 1 ? verdict : "#fff"
+      ctx.fillStyle = reveal > 0 ? verdict : "#fff"
       ctx.fill()
 
       // ── Catcher's view (right) ──
@@ -196,7 +199,7 @@ export default function AbsReplay({ pitch, call, overturned, by, left, durationM
       ctx.globalAlpha = 0.35 + 0.65 * smooth(nearT * 1.5)
       ctx.beginPath()
       ctx.arc(bx, bz, BALL_RADIUS_FT * 80 * growth * (1 + 0.5 * (1 - reveal)), 0, Math.PI * 2)
-      ctx.fillStyle = flight >= 1 ? verdict : "#fff"
+      ctx.fillStyle = reveal > 0 ? verdict : "#fff"
       ctx.fill()
       ctx.globalAlpha = 1
       if (reveal > 0) {
@@ -207,6 +210,11 @@ export default function AbsReplay({ pitch, call, overturned, by, left, durationM
         ctx.arc(bx, bz, 20 + 6 * reveal, 0, Math.PI * 2)
         ctx.stroke()
         ctx.globalAlpha = 1
+      }
+
+      if (!shown && reveal >= 0.5) {
+        shown = true
+        setRevealed(true)
       }
 
       if (p < 1) {
@@ -234,18 +242,19 @@ export default function AbsReplay({ pitch, call, overturned, by, left, durationM
         </span>
       </div>
       <canvas ref={canvas} className="block w-full" style={{ aspectRatio: "880 / 360" }} />
-      <div
-        className="flex items-center justify-center gap-3 px-4 py-2.5"
-        style={{ animation: `fadeInPop 0.25s ease-out ${Math.round(durationMs * 0.5)}ms both` }}
-      >
+      <div className="flex items-center justify-center gap-3 px-4 py-2.5">
         <span className="text-xs font-bold uppercase tracking-widest text-gray-400">Umpire: {call}</span>
         <span className="text-gray-600">→</span>
-        <span
-          className="text-lg font-black tracking-widest"
-          style={{ color: finalStrike ? "#22c55e" : "#ef4444" }}
-        >
-          {overturned ? "OVERTURNED · " : "CALL STANDS · "}{verdictText}
-        </span>
+        {revealed ? (
+          <span
+            className="text-lg font-black tracking-widest"
+            style={{ color: finalStrike ? "#22c55e" : "#ef4444", animation: "fadeInPop 0.25s ease-out both" }}
+          >
+            {overturned ? "OVERTURNED · " : "CALL STANDS · "}{verdictText}
+          </span>
+        ) : (
+          <span className="text-lg font-black tracking-widest text-gray-500">REVIEWING…</span>
+        )}
       </div>
     </div>
   )
