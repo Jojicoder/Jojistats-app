@@ -1062,7 +1062,8 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
 
         <div className="relative z-10 flex items-center justify-between gap-2 px-3 py-4 sm:gap-4 sm:px-6 sm:py-5">
           <div className="flex min-w-0 flex-1 items-center gap-3">
-            {teamBadge(game.away, "3xl")}
+            <span className="sm:hidden">{teamBadge(game.away, "xl")}</span>
+            <span className="hidden sm:inline-flex">{teamBadge(game.away, "3xl")}</span>
             <div className="hidden sm:block min-w-0">
               <p className="truncate text-base font-bold text-gray-800">{game.away}</p>
               <p className="text-xs font-bold uppercase tracking-wider" style={{ color: awayColor }}>{awayShort}</p>
@@ -1084,7 +1085,8 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
           </div>
 
           <div className="flex min-w-0 flex-1 flex-row-reverse items-center gap-3">
-            {teamBadge(game.home, "3xl")}
+            <span className="sm:hidden">{teamBadge(game.home, "xl")}</span>
+            <span className="hidden sm:inline-flex">{teamBadge(game.home, "3xl")}</span>
             <div className="hidden sm:block min-w-0 text-right">
               <p className="truncate text-base font-bold text-gray-800">{game.home}</p>
               <p className="text-xs font-bold uppercase tracking-wider" style={{ color: homeColor }}>{homeShort}</p>
