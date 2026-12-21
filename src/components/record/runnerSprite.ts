@@ -205,7 +205,7 @@ export function drawRunner(
   call?: string,
   /** Signed time since arrival, used only for a feet-first slide. */
   afterArrivalMs = 0,
-  motion: { jog?: boolean; ready?: boolean; slideT?: number; cheer?: { kind: number; amount: number; phase: number } } = {},
+  motion: { jog?: boolean; ready?: boolean; slideT?: number; cap?: string; cheer?: { kind: number; amount: number; phase: number } } = {},
 ) {
   const length = Math.hypot(heading.x, heading.y) || 1
   const ux = heading.x / length
@@ -250,7 +250,7 @@ export function drawRunner(
   }
 
   if (motion.cheer && motion.cheer.amount > 0 && motion.cheer.kind > 0) body = cheering(body, motion.cheer)
-  paintBody(ctx, body, reach, ux, uy, color, accent)
+  paintBody(ctx, body, reach, ux, uy, color, accent, motion.cap ? { cap: motion.cap, pants: motion.cap } : {})
   ctx.restore()
 }
 
@@ -276,7 +276,7 @@ function cheering(body: Body, cheer: { kind: number; amount: number; phase: numb
 // Times are in windup units, measured from motion and plate crossing.
 export function drawLeadOff(
   ctx: CanvasRenderingContext2D, x: number, y: number, scale: number,
-  color: string, delivery: number, afterPlate: number, advances: boolean,
+  color: string, delivery: number, afterPlate: number, advances: boolean, cap?: string,
 ) {
   const smooth = (v: number) => {
     const t = Math.max(0, Math.min(1, v))
@@ -317,6 +317,6 @@ export function drawLeadOff(
   const hx = -0.97 * push
   const hy = 1 + (0.24 - 1) * push
   const hl = Math.hypot(hx, hy)
-  paintBody(ctx, body, 0, hx / hl, hy / hl, color, "#e2e8f0")
+  paintBody(ctx, body, 0, hx / hl, hy / hl, color, "#e2e8f0", cap ? { cap, pants: cap } : {})
   ctx.restore()
 }

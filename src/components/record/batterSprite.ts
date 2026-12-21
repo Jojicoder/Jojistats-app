@@ -395,6 +395,8 @@ export function drawBatter(
   aim?: { x: number; y: number },
   motion?: SwingMotion,
   style?: BatStyle,
+  /** The team's cap colour: the helmet and trousers, the same as the fielders wear. */
+  capColor?: string,
 ) {
   const mirror = batHand === "L" ? -1 : 1
   const pose = battingPose(t, motion, mirror, style)
@@ -422,7 +424,7 @@ export function drawBatter(
   const run = motion?.run ?? 0
   const drop = motion?.drop ?? 0
   const skin = "#f5c5a3"
-  const pants = "#1f2937"
+  const pants = capColor ?? "#1f2937"
   // Build: a taller or thicker player. The feet stay on the ground, and the barrel's aim is worked out in the same scale.
   const wide = style ? 0.96 + 0.1 * style[6] / 100 : 1
   const tall = style ? 0.96 + 0.07 * style[5] / 100 : 1
@@ -635,9 +637,10 @@ export function drawBatter(
     ? 4 : -2) * motion.sulk + (motion.gesture === 0 ? 4 * motion.glance : 0) : 0
   const brimY = hy - 2 - 5 * tilt - 3 * back - chin
   dot([hx, hy], 11, 11.5, skin)
-  dot([hx + (9 + 2 * track) * facing, brimY], 6, 2.6, uniformColor)
-  dot([hx - facing, hy - 4 + 2.6 * back + 1.5 * tilt], 12.5, 10 + back, uniformColor)
-  dot([hx - facing, hy + 1 + 2 * back], 3, 4, uniformColor)
+  const helmet = capColor ?? uniformColor
+  dot([hx + (9 + 2 * track) * facing, brimY], 6, 2.6, helmet)
+  dot([hx - facing, hy - 4 + 2.6 * back + 1.5 * tilt], 12.5, 10 + back, helmet)
+  dot([hx - facing, hy + 1 + 2 * back], 3, 4, helmet)
 
   // Both arms stay in view: the front one reaches back across to the grip
   if (!tucked) {

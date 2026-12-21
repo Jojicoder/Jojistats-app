@@ -31,6 +31,8 @@ type Props = {
   fielderAccentColor?: string
   runnerColor?: string
   runnerAccentColor?: string
+  /** Cap colour, worn on the helmet and trousers, to match the team in the field. */
+  runnerSecondaryColor?: string
 }
 
 type LabelMeta = { text: string; color: string; shadow: string }
@@ -155,6 +157,7 @@ export default function FieldView({
   fielderAccentColor = "#e0f2fe",
   runnerColor = "#dc2626",
   runnerAccentColor = "#ffffff",
+  runnerSecondaryColor,
 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const animIdRef = useRef<number>(0)
@@ -366,7 +369,7 @@ export default function FieldView({
       for (const base of ["first", "second", "third"] as const) {
         if (!bases?.[base] || runners.some(r => r.advance.from === base)) continue
         const p = project(bags[base])
-        drawRunner(ctx, p.x, p.y, 1.18 * scale, { x: 1, y: 0 }, 0, "stand", runnerColor, runnerAccentColor)
+        drawRunner(ctx, p.x, p.y, 1.18 * scale, { x: 1, y: 0 }, 0, "stand", runnerColor, runnerAccentColor, undefined, 0, { cap: runnerSecondaryColor })
       }
       for (const r of runners) {
         const { advance, totalDist, slide } = r
@@ -391,7 +394,7 @@ export default function FieldView({
         drawRunner(ctx, p.x, p.y, 1.18 * scale, heading, totalDist * progress + over * Math.SQRT2,
           slide && remaining < 17 ? "slide" : moving ? "run" : "stand",
           runnerColor, runnerAccentColor, called ? (out ? OUT_COLOR : SAFE_COLOR) : undefined, after,
-          { jog: homer, ready: caught && t < 0, slideT: 1 - remaining / 17,
+          { jog: homer, ready: caught && t < 0, slideT: 1 - remaining / 17, cap: runnerSecondaryColor,
             cheer: homer && advance.from === "home" ? { kind: cheerKind(advance.runner, exitVelo), amount: cheerAmount(t), phase: elapsed * 0.01 } : undefined })
         ctx.restore()
       }
@@ -572,7 +575,7 @@ export default function FieldView({
       cancelAnimationFrame(animIdRef.current)
       resizeObserver?.disconnect()
     }
-  }, [reaction, speed, bases, defenders, exitVelo, fielderCode, launchAngle, result, traj, runnerAdvances, fielderColor, fielderSecondaryColor, fielderAccentColor, runnerColor, runnerAccentColor])
+  }, [reaction, speed, bases, defenders, exitVelo, fielderCode, launchAngle, result, traj, runnerAdvances, fielderColor, fielderSecondaryColor, fielderAccentColor, runnerColor, runnerAccentColor, runnerSecondaryColor])
 
   const outsOnPlay = runnerAdvances.filter((a) => a.result === "out").length
   const rl = result ? resultLabel(result, outsOnPlay) : null

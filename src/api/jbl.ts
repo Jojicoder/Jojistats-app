@@ -427,6 +427,33 @@ export async function getJblPreviews(date: string, year?: number): Promise<JblPr
   return json?.games ?? []
 }
 
+/** A team's record and last five results before a date (games on that date and later are never counted). */
+export type JblRecentForm = { wins: number; losses: number; last5: ("W" | "L")[] }
+
+export async function getJblRecentForm(date: string, year?: number): Promise<Map<string, JblRecentForm>> {
+  const root = await seasonRoot(year)
+  const season = await fetchJson<JblSeasonJson>(`${root}/season.json`, "JBL season")
+  const forms = new Map<string, JblRecentForm>()
+  const form = (team: string) => {
+    let value = forms.get(team)
+    if (!value) forms.set(team, value = { wins: 0, losses: 0, last5: [] })
+    return value
+  }
+  const played = season.schedule.filter((game) => game.date < date && game.finalScore)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.gameId.localeCompare(b.gameId))
+  for (const game of played) {
+    const score = game.finalScore!
+    for (const [team, won] of [[game.away, score.away > score.home], [game.home, score.home > score.away]] as const) {
+      const entry = form(team)
+      if (won) entry.wins++
+      else entry.losses++
+      entry.last5.push(won ? "W" : "L")
+      if (entry.last5.length > 5) entry.last5.shift()
+    }
+  }
+  return forms
+}
+
 /** Engine-published postseason (null until playoffs.json exists for the season). */
 export async function getJblPlayoffs(year?: number): Promise<unknown | null> {
   const root = await seasonRoot(year)

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
-import { getJblPreviews, getJblScheduleForDate, JBL_SEASONS, jblTeamSlug, type JblPreviewGame, type JblScheduleGame } from "../../api/jbl"
+import { getJblPreviews, getJblRecentForm, getJblScheduleForDate, JBL_SEASONS, jblTeamSlug, type JblPreviewGame, type JblRecentForm, type JblScheduleGame } from "../../api/jbl"
 import { teamBadge, teamColors } from "./teamTheme"
 import { gameStorageKey, isGameRevealed } from "./gameReveal"
 import { useKeepJblSeason } from "../../hooks/useKeepJblSeason"
@@ -68,6 +68,7 @@ export default function TodayGamesTab({
   const selectedDate = hasRequestedDate ? requestedDate! : season === current ? today : openingDay ?? today
   const [games, setGames] = useState<JblScheduleGame[] | null>(null)
   const [previews, setPreviews] = useState<Map<string, JblPreviewGame>>(new Map())
+  const [recentForm, setRecentForm] = useState<Map<string, JblRecentForm>>(new Map())
   const [error, setError] = useState("")
 
   /** Picking a day in another JBL season also moves the header to it. */
@@ -108,6 +109,9 @@ export default function TodayGamesTab({
       .then((list) => {
         if (!cancelled) setPreviews(new Map(list.map((preview) => [preview.gameId, preview])))
       })
+      .catch(() => {})
+    getJblRecentForm(selectedDate, season)
+      .then((forms) => { if (!cancelled) setRecentForm(forms) })
       .catch(() => {})
     return () => {
       cancelled = true
@@ -341,6 +345,27 @@ export default function TodayGamesTab({
                         <span className="text-gray-400">{preview.homeStarter.hand}HP</span>
                       </p>
                     </div>
+                    {(recentForm.get(game.away) || recentForm.get(game.home)) && (
+                      <div className="mt-2 flex items-center justify-between gap-3 text-[11px] text-gray-500">
+                        {[game.away, game.home].map((team, side) => {
+                          const form = recentForm.get(team)
+                          return (
+                            <p key={team} className={`flex min-w-0 flex-1 items-center gap-1.5 ${side ? "justify-end" : ""}`}>
+                              {form ? (
+                                <>
+                                  <span className="font-mono font-bold tabular-nums text-gray-700">{form.wins}-{form.losses}</span>
+                                  <span className="flex gap-0.5">
+                                    {form.last5.map((result, i) => (
+                                      <span key={i} className={`inline-block w-3.5 rounded-sm text-center text-[9px] font-black leading-[14px] ${result === "W" ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-600"}`}>{result}</span>
+                                    ))}
+                                  </span>
+                                </>
+                              ) : null}
+                            </p>
+                          )
+                        })}
+                      </div>
+                    )}
                     <div className="mt-2 flex h-2 overflow-hidden rounded-full bg-gray-100">
                       <div style={{ width: `${preview.winProbability.away * 100}%`, background: awayColor }} />
                       <div className="flex-1" style={{ background: homeColor, opacity: 0.55 }} />

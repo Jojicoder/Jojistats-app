@@ -123,7 +123,7 @@ export function drawFielder(
     // The elbows hang below the line from shoulder to hand; arms stretch to where the play needs the hand
     elbow: [reachArm(shouldersAt[0], hands[0]), reachArm(shouldersAt[1], hands[1])],
   }
-  paintBody(ctx, body, 0, 1, 0, jersey, trim, { cap, mitt: 0, mittTilt: 1.3 * cross })
+  paintBody(ctx, body, 0, 1, 0, jersey, trim, { cap, pants: cap, mitt: 0, mittTilt: 1.3 * cross })
   if (sinceCatch >= 0 && sinceThrow < 0) {
     const transfer = motion.bare && kind === "ground" ? 1 : ramp(1 + sinceThrow / set)
     ctx.beginPath()

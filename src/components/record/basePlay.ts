@@ -19,7 +19,7 @@ export function baseTiming(event: BasePlay) {
 // Brief overhead cutaway. This keeps both ends of the throw in view even
 // when the destination would be offscreen in the catcher's camera.
 export function drawBasePlay(ctx: CanvasRenderingContext2D, w: number, h: number, event: BasePlay,
-  t: number, jersey: string, cap: string, trim: string, offense: string, accent: string) {
+  t: number, jersey: string, cap: string, trim: string, offense: string, accent: string, offenseCap?: string) {
   const { steal, out, release, catchAt, tag, arrival, call } = baseTiming(event)
   const { base } = event
   const s = Math.min(w / 375, h / 225)
@@ -82,7 +82,7 @@ export function drawBasePlay(ctx: CanvasRenderingContext2D, w: number, h: number
   drawRunner(ctx, start.x + (bag.x - start.x) * progress, start.y + (bag.y - start.y) * progress,
     s, { x: bag.x - start.x, y: bag.y - start.y }, progress * (steal ? 84 : 36),
     slide ? (steal ? "slide" : "dive") : progress ? "run" : "stand", offense, accent,
-    t >= call ? (out ? "#ff856c" : "#66ffa1") : undefined, t - arrival, { slideT: slide })
+    t >= call ? (out ? "#ff856c" : "#66ffa1") : undefined, t - arrival, { slideT: slide, cap: offenseCap })
   drawUmpire(ctx, bag.x - f * 38 * s, bag.y - 23 * s, 1.15 * s / 5.2, out ? "out" : "safe", t - call, true)
   ctx.textAlign = "center"
   ctx.font = `bold ${10 * s}px sans-serif`

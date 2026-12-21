@@ -12,6 +12,7 @@ import FormReport from "./FormReport"
 import BoxScore, { PlayerLink } from "./BoxScore"
 import { formLevel } from "./formLevel"
 import { onDark } from "./onDark"
+import { getJblStats, type JblSeasonStats } from "../../api/jbl"
 import { CALLS, sfx, useBallSound } from "../record/ballSound"
 import { gameStorageKey, isGameRevealed, markGameWatched } from "./gameReveal"
 import type {
@@ -473,6 +474,15 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
   const momentumRef = useRef<HTMLDivElement>(null)
   const liveViewRef = useRef<HTMLDivElement>(null)
   const staffRef = useRef<HTMLDivElement>(null)
+  // Season stats up to the day before this game (never including it), for the batter and pitcher cards.
+  const [seasonStats, setSeasonStats] = useState<JblSeasonStats | null>(null)
+  useEffect(() => {
+    let cancelled = false
+    const year = Number(game.date.slice(0, 4))
+    if (!Number.isFinite(year) || game.gameId?.startsWith("debug-")) return
+    getJblStats(year).then(result => { if (!cancelled) setSeasonStats(result && result.throughDate < game.date ? result : null) }).catch(() => {})
+    return () => { cancelled = true }
+  }, [game.date, game.gameId])
 
   // Announcements are otherwise only cleared by whatever event happens to
   // come next in the stream, which left some (pickoffs, substitutions late
@@ -694,6 +704,20 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
     return { total, mix, recent, outPitch }
   }, [events, idx, pitcher])
   const defendingTeamName = currentTop ? game.home : game.away
+  const battingTeamName = currentTop ? game.away : game.home
+  const batterLine = useMemo(() => {
+    const row = seasonStats?.batters.find(b => b.name === batter && b.team === battingTeamName)
+    if (!row || row.ab === 0) return null
+    return `${(row.h / row.ab).toFixed(3).replace(/^0/, "")} AVG · ${row.hr} HR · ${row.rbi} RBI`
+  }, [seasonStats, batter, battingTeamName])
+  const pitcherLines = useMemo(() => {
+    const lines = new Map<string, string>()
+    for (const row of seasonStats?.pitchers ?? []) {
+      if (row.team !== defendingTeamName || row.outs === 0) continue
+      lines.set(row.name, `${row.w}-${row.l} · ${(row.er * 27 / row.outs).toFixed(2)} ERA · ${row.so} K`)
+    }
+    return lines
+  }, [seasonStats, defendingTeamName])
   const pitchingStaff = useMemo(() => {
     const staff: Array<{
       name: string
@@ -1118,6 +1142,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                 fielderAccentColor={defenseColors.accent}
                 runnerColor={offenseColors.primary}
                 runnerAccentColor={offenseColors.accent}
+                runnerSecondaryColor={offenseColors.secondary}
               />
             ) : (
               <StrikeZoneView
@@ -1126,6 +1151,8 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                 pitcherAccentColor={defenseColors.accent}
                 batterColor={offenseColors.primary}
                 batterAccentColor={offenseColors.accent}
+                batterSecondaryColor={offenseColors.secondary}
+                runnerSecondaryColor={offenseColors.secondary}
                 reaction={reaction}
                 history={pitchHistory}
                 incoming={pitchIncoming}
@@ -1220,6 +1247,11 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
               <div className="bg-white/10 px-5 py-2.5 text-center text-sm font-black tracking-[0.18em] text-gray-300 uppercase">
                 {currentTop ? awayShort : homeShort} Order
               </div>
+              {batterLine && (
+                <div className="border-b border-white/10 px-4 py-1.5 text-center text-xs font-bold text-gray-300">
+                  <span className="text-white">{batter}</span> · {batterLine}
+                </div>
+              )}
               <div className="px-3 py-3 space-y-1">
                 {(currentTop ? lineups.away : lineups.home).map((name, i) => {
                   const isCurrent = name === batter
@@ -1541,6 +1573,9 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                               </span>
                               {member.note !== member.roleType && <span> · {member.note}</span>}
                             </div>
+                            {pitcherLines.has(member.name) && (
+                              <div className="truncate text-xs font-bold normal-case tracking-normal text-gray-400">{pitcherLines.get(member.name)}</div>
+                            )}
                           </div>
                           <div className="shrink-0 text-right font-mono text-base font-bold text-gray-400 tabular-nums">
                             <span className="text-white">{member.line.pitches}</span>P&nbsp;
