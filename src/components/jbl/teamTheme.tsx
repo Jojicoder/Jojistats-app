@@ -3,10 +3,6 @@ import { jblTeamSlug } from "../../api/jbl"
 
 export type TeamColors = { primary: string; secondary: string; accent: string }
 
-const NAVY_DARK = "#0f172a"
-const NAVY_SLATE = "#1e293b"
-const NAVY_MIDNIGHT = "#0f111a"
-const NAVY_ROYAL = "#1e3a8a"
 
 const TEAM_HOME_COLORS: Record<string, TeamColors> = {
   // North Division — New York
@@ -32,28 +28,30 @@ const TEAM_HOME_COLORS: Record<string, TeamColors> = {
   "Silver Spring Ghosts":   { primary: "#94a3b8", secondary: "#1e293b", accent: "#ffffff" },
 }
 
+// Road uniforms, drawn from each team's logo: a light road jersey (or the logo's dark colour where the
+// logo is dark) with the cap and trousers in the logo's main colour, and its second colour for the trim.
 const TEAM_AWAY_COLORS: Record<string, TeamColors> = {
   // North Division — New York
-  "Brooklyn Hammers":       { primary: "#4b4b43", secondary: "#ef4444", accent: "#ffffff" },
-  "Bronx Wolves":           { primary: "#ffffff", secondary: NAVY_ROYAL,  accent: "#fbbf24" },
-  "Queens Titans":          { primary: "#27303f", secondary: "#f97316", accent: "#facc15" },
-  "Harlem Eagles":          { primary: NAVY_ROYAL,  secondary: "#6366f1", accent: "#ffffff" },
-  "Staten Island Foxes":    { primary: "#1c1917", secondary: "#f97316", accent: "#fef3c7" },
-  "Newark Knights":         { primary: "#f59e0b", secondary: "#451a03", accent: "#ffffff" },
+  "Brooklyn Hammers":       { primary: "#f3efe0", secondary: "#1d4ed8", accent: "#facc15" }, // blue hammers, yellow handles
+  "Bronx Wolves":           { primary: "#e5e7eb", secondary: "#b91c1c", accent: "#4b5563" }, // grey wolf, red throat
+  "Queens Titans":          { primary: "#eef0e6", secondary: "#047857", accent: "#065f46" }, // green crest, cream helm
+  "Harlem Eagles":          { primary: "#f6efe4", secondary: "#ea580c", accent: "#292524" }, // orange beak, cream head
+  "Staten Island Foxes":    { primary: "#1e3a8a", secondary: "#eab308", accent: "#ffffff" }, // gold fox, navy outline
+  "Newark Knights":         { primary: "#ddd6fe", secondary: "#6d28d9", accent: "#f8fafc" }, // lilac helmet, purple plume
   // Mid Division — Philadelphia
-  "Fishtown Ferals":        { primary: "#b45309", secondary: NAVY_SLATE, accent: "#a3e635" },
-  "Kensington Iron":        { primary: "#e2e8f0", secondary: "#374151", accent: "#1c1917" },
-  "Germantown Colonials":   { primary: "#e6dfd3", secondary: "#b91c1c", accent: NAVY_DARK },
-  "Manayunk Runners":       { primary: "#64748b", secondary: "#db2777", accent: "#fdf2f8" },
-  "Fairmount Rams":         { primary: "#0284c7", secondary: NAVY_MIDNIGHT, accent: "#facc15" },
-  "South Philly Stallions": { primary: "#78350f", secondary: "#1c1917", accent: "#ffffff" },
+  "Fishtown Ferals":        { primary: "#134e4a", secondary: "#14b8a6", accent: "#bef264" }, // teal cat, lime eyes
+  "Kensington Iron":        { primary: "#4b5563", secondary: "#f59e0b", accent: "#f3f4f6" }, // grey anvil, orange glow
+  "Germantown Colonials":   { primary: "#efe7d6", secondary: "#6d28d9", accent: "#f59e0b" }, // purple hat, gold trim
+  "Manayunk Runners":       { primary: "#f1efe3", secondary: "#15803d", accent: "#14532d" }, // green shoe, cream wing
+  "Fairmount Rams":         { primary: "#f5ede0", secondary: "#be185d", accent: "#f9a8d4" }, // pink horns, cream face
+  "South Philly Stallions": { primary: "#e5e0d0", secondary: "#a16207", accent: "#facc15" }, // grey horse, gold stripe
   // South Division — DC / MD / VA
-  "Georgetown Ravens":      { primary: "#191026", secondary: "#be123c", accent: "#fbbf24" },
-  "Capitol Hill Senators":  { primary: "#0d9488", secondary: NAVY_SLATE, accent: "#ffffff" },
-  "Anacostia Kings":        { primary: "#4c1d95", secondary: "#312e81", accent: "#ffffff" },
-  "Alexandria Cannons":     { primary: "#ea580c", secondary: "#27272a", accent: "#fef3c7" },
-  "Bethesda Blaze":         { primary: "#06b6d4", secondary: NAVY_ROYAL,  accent: "#ffffff" },
-  "Silver Spring Ghosts":   { primary: "#cbd5e1", secondary: "#4c1d95", accent: "#10b981" },
+  "Georgetown Ravens":      { primary: "#0f2a4a", secondary: "#38bdf8", accent: "#f8fafc" }, // blue bird, navy outline
+  "Capitol Hill Senators":  { primary: "#1e3a5f", secondary: "#be123c", accent: "#f8fafc" }, // navy dome, red wave
+  "Anacostia Kings":        { primary: "#f1efe0", secondary: "#4d7c0f", accent: "#d4a017" }, // lime mane, gold crown
+  "Alexandria Cannons":     { primary: "#e7e5e4", secondary: "#1e40af", accent: "#8b5cf6" }, // blue cannon, purple wheel
+  "Bethesda Blaze":         { primary: "#f5efe6", secondary: "#c2410c", accent: "#ef4444" }, // flame orange and red
+  "Silver Spring Ghosts":   { primary: "#27355b", secondary: "#94a3b8", accent: "#f8fafc" }, // navy cap, pale ghost
 }
 
 export function teamColors(name: string, side: "home" | "away" = "home"): TeamColors {
