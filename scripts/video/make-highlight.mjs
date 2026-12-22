@@ -256,7 +256,7 @@ try {
   const key = `jbl-game-idx-${gameId}`
   const openAt = async (index) => {
     await evaluate(`localStorage.setItem(${JSON.stringify(key)}, "${index}")`)
-    await send("Page.navigate", { url: `http://localhost:${PREVIEW_PORT}/jbl/games/${gameId}?pace=fast` })
+    await send("Page.navigate", { url: `http://localhost:${PREVIEW_PORT}/jbl/games/${gameId}?pace=broadcast` })
     let ready = false
     for (let i = 0; i < 200 && !ready; i++) {
       await sleep(100)
@@ -281,7 +281,7 @@ try {
     if (n > 0) await openAt(clip.from)
     else await evaluate(`document.getElementById("video-card").remove()`)
     // Until the page has moved on past the play, plus a safety limit
-    for (let frame = 0; frame < FPS * 20; frame++) {
+    for (let frame = 0; frame < FPS * 45; frame++) {
       await step()
       if (Number(await evaluate(`localStorage.getItem(${JSON.stringify(key)})`)) >= clip.to + 2) break
       for (const sound of await takeCatches()) catches.push({ at: frameCount / FPS, ...sound })
