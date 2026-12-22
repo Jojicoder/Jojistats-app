@@ -105,6 +105,9 @@ const clips = chosen.map(({ index, kind }) => kind === "abs"
   : { from: lastPitchBefore(index), to: index })
   // The last pitch of a scoring at-bat may itself be the challenged one: show it once
   .filter((clip, i, all) => all.findIndex((other) => other.from === clip.from) === i)
+  // The page opens on the event before `from`; when that is the previous batter's play it shows
+  // their field view first, so open one event later, on the pitch itself
+  .map((clip) => ({ ...clip, start: game.events[clip.from - 1]?.type === "pitch" ? clip.from : clip.from + 1 }))
 
 const outDir = path.resolve(option("out", path.join(root, "../videos")))
 fs.mkdirSync(outDir, { recursive: true })
@@ -272,13 +275,13 @@ try {
 
   await send("Page.navigate", { url: `http://localhost:${PREVIEW_PORT}/favicon.svg` })
   await sleep(500)
-  await openAt(clips[0]?.from ?? 0)
+  await openAt(clips[0]?.start ?? 0)
   await evaluate(card([["JBL Highlights", 56], [game.away, 88], ["at", 40], [game.home, 88], [game.date, 40]]))
   await sleep(300)
   await hold(3)
 
   for (const [n, clip] of clips.entries()) {
-    if (n > 0) await openAt(clip.from)
+    if (n > 0) await openAt(clip.start)
     else await evaluate(`document.getElementById("video-card").remove()`)
     // Until the page has moved on past the play, plus a safety limit
     for (let frame = 0; frame < FPS * 45; frame++) {
