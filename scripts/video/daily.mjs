@@ -2,8 +2,8 @@
 //
 //   node scripts/video/daily.mjs [--privacy private|unlisted|public] [--out DIR] [--dry]
 //
-// Game choice: the newest date that still has a finished game nobody has posted,
-// and on that date the most exciting game (many runs, close score).
+// Game choice: a random date that has a finished game nobody has posted (dates with
+// no post yet first), and on that date the most exciting game (many runs, close score).
 // Posted games are remembered in ~/.jbl-youtube/posted.json (YT_DIR overrides the folder).
 import { spawn } from "node:child_process"
 import fs from "node:fs"
@@ -35,7 +35,12 @@ if (!fresh.length) {
   console.log("Every finished game has been posted already.")
   process.exit(0)
 }
-const newest = fresh.map((g) => g.date).sort().at(-1)
+// A random date, preferring one nothing has been posted from yet, so the channel spreads over the season
+const postedDates = new Set(finished.filter((g) => posted.has(g.gameId)).map((g) => g.date))
+const freshDates = [...new Set(fresh.map((g) => g.date))]
+const unseen = freshDates.filter((date) => !postedDates.has(date))
+const pool = unseen.length ? unseen : freshDates
+const newest = pool[Math.floor(Math.random() * pool.length)]
 const excitement = (g) => g.finalScore.away + g.finalScore.home - Math.abs(g.finalScore.away - g.finalScore.home) * 0.5
 const game = fresh.filter((g) => g.date === newest).sort((a, b) => excitement(b) - excitement(a))[0]
 console.log(`${new Date().toISOString()} picked ${game.gameId}: ${game.away} ${game.finalScore.away} - ${game.finalScore.home} ${game.home} (${game.date})`)
