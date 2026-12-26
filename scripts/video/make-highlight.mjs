@@ -376,7 +376,7 @@ try {
   const away = entry.finalScore.away, home = entry.finalScore.home
   const totalHomers = game.events.filter((event) => event.type === "play" && /home run/i.test(event.result)).length
   const note = totalHomers ? `${totalHomers} Home Run${totalHomers > 1 ? "s" : ""}` : "Final"
-  const team = (name) => `<div class="team"><img src="${url(path.join(pub, "jbl/logos", `${slug(name)}.png`))}"><div>${name}</div></div>`
+  const team = (name) => `<div class="team"><img src="${url(path.join(pub, "jbl/combined", `${slug(name)}.png`))}"><div>${name}</div></div>`
   const html = `<!doctype html><meta charset="utf-8"><style>
 @font-face{font-family:B;src:url("${url(path.join(pub, "fonts/barlow-condensed-800.woff2"))}");font-weight:800}
 *{margin:0;box-sizing:border-box}
