@@ -13,6 +13,7 @@ import BoxScore, { PlayerLink } from "./BoxScore"
 import { formLevel } from "./formLevel"
 import { onDark } from "./onDark"
 import { playCaption } from "./callouts"
+import { fixRunnerAdvances } from "./runnerAdvances"
 import { getJblStats, type JblSeasonStats } from "../../api/jbl"
 import { CALLS, sfx, useBallSound } from "../record/ballSound"
 import { gameStorageKey, isGameRevealed, markGameWatched } from "./gameReveal"
@@ -443,7 +444,7 @@ function Decisions({ game }: { game: GameData }) {
 }
 
 export default function GameDetails({ game, isVisible }: { game: GameData; isVisible: boolean }) {
-  const events = game.events
+  const events = useMemo(() => fixRunnerAdvances(game.events), [game.events])
   const gameKey = gameStorageKey(game.gameId, game.away, game.home, game.date)
   const storageKey = `jbl-game-idx-${gameKey}`
 
@@ -1289,8 +1290,8 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
             {caption && !announcement && (
               <div className="pointer-events-none absolute left-1/2 top-3 z-20 -translate-x-1/2 select-none" style={{ animation: "fadeInPop 0.25s ease-out forwards" }}>
                 <span
-                  className="block rounded-full px-5 py-1.5 text-center text-sm font-black uppercase tracking-[0.16em] text-white shadow-lg ring-1 ring-white/20 sm:text-base"
-                  style={{ background: caption.tone === "big" ? "rgba(202,138,4,0.92)" : caption.tone === "good" ? "rgba(21,128,61,0.9)" : caption.tone === "bad" ? "rgba(185,28,28,0.9)" : "rgba(15,23,42,0.88)" }}
+                  className="block rounded-full px-5 py-1.5 text-center text-sm uppercase tracking-wide text-white shadow-lg ring-1 ring-white/20 sm:text-base"
+                  style={{ fontFamily: "var(--font-sans)", fontWeight: 900, fontSizeAdjust: "none", background: caption.tone === "big" ? "rgba(202,138,4,0.92)" : caption.tone === "good" ? "rgba(21,128,61,0.9)" : caption.tone === "bad" ? "rgba(185,28,28,0.9)" : "rgba(15,23,42,0.88)" }}
                 >
                   {caption.text}
                 </span>
