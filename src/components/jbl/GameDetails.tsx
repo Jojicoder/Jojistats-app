@@ -1290,7 +1290,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
             {caption && !announcement && (
               <div className="pointer-events-none absolute left-1/2 top-3 z-20 -translate-x-1/2 select-none" style={{ animation: "fadeInPop 0.25s ease-out forwards" }}>
                 <span
-                  className="block rounded-full px-5 py-1.5 text-center text-sm uppercase tracking-wide text-white shadow-lg ring-1 ring-white/20 sm:text-base"
+                  className="block rounded-full px-5 py-1.5 text-center text-[clamp(12px,4vw,20px)] uppercase leading-tight tracking-wide text-white shadow-lg ring-1 ring-white/20 md:text-xs lg:text-xl xl:text-2xl"
                   style={{ fontFamily: "var(--font-sans)", fontWeight: 900, fontSizeAdjust: "none", background: caption.tone === "big" ? "rgba(202,138,4,0.92)" : caption.tone === "good" ? "rgba(21,128,61,0.9)" : caption.tone === "bad" ? "rgba(185,28,28,0.9)" : "rgba(15,23,42,0.88)" }}
                 >
                   {caption.text}
