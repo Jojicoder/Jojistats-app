@@ -175,12 +175,14 @@ const VIRTUAL_CLOCK = `(() => {
 const STAGE = `(() => {
   const stage = document.querySelector("canvas").closest(".aspect-video").parentElement
   stage.style.cssText = "position:fixed;inset:0;margin:0;z-index:9999;background:#020617"
-  // The scoreboard stays; the pitch mix and pitching staff would cover the right of the field
+  // Pitch mix and pitching staff show on the pitch view; on the field view they would cover right field
   const panel = stage.querySelector("div.absolute.right-4.top-4")
   if (panel) {
-    ;[...panel.children].slice(1).forEach((child) => (child.style.display = "none"))
-    panel.style.transform = "scale(0.82)"
-    panel.style.transformOrigin = "top right"
+    panel.classList.add("video-panel")
+    const style = document.createElement("style")
+    style.textContent = ".video-panel{transform:scale(0.72);transform-origin:top right}"
+      + " :has(> div > canvas.bg-slate-900, > canvas.bg-slate-900) > .video-panel > :not(:first-child){display:none}"
+    document.head.appendChild(style)
   }
   stage.scrollIntoView()
 })()`
