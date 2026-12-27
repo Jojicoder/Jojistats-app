@@ -383,15 +383,18 @@ export default function FieldView({
         const ahead = at(progress + 0.04)
         const behind = at(progress - 0.04)
         const heading = { x: ahead.x - behind.x, y: ahead.y - behind.y }
-        const over = r.through ? 21 * easeOutQuad(after / 560) : 0
+        // The batter runs through first, then walks back to the bag
+        const back = r.through ? easeInOutCubic((after - 900) / 800) : 0
+        const returning = back > 0 && back < 1
+        const over = r.through ? 21 * easeOutQuad(after / 560) * (1 - back) : 0
         p.x += over * scale
         p.y -= over * scale
         const remaining = totalDist * (1 - progress)
-        const moving = totalDist > 0 && t > 0 && (t < 1 || (r.through && after < 485))
+        const moving = totalDist > 0 && t > 0 && (t < 1 || (r.through && (after < 485 || returning)))
         const called = elapsed >= r.callAt && advance.result !== "held"
         ctx.save()
         if (out || advance.to === "home") ctx.globalAlpha = 1 - easeInOutCubic((after - 330) / 390)
-        drawRunner(ctx, p.x, p.y, 1.18 * scale, heading, totalDist * progress + over * Math.SQRT2,
+        drawRunner(ctx, p.x, p.y, 1.18 * scale, returning ? { x: -heading.x, y: -heading.y } : heading, totalDist * progress + over * Math.SQRT2,
           slide && remaining < 17 ? "slide" : moving ? "run" : "stand",
           runnerColor, runnerAccentColor, called ? (out ? OUT_COLOR : SAFE_COLOR) : undefined, after,
           { jog: homer, ready: caught && t < 0, slideT: 1 - remaining / 17, cap: runnerSecondaryColor,

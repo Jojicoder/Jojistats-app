@@ -133,6 +133,6 @@ export function fieldTimeline(raw: Point[], result: string, launchAngle: number,
       callAt: leg?.callAt ?? finishAtMs, through: batter && advance.to === "first" }
   })
   const totalAnimMs = Math.max(flightMs + 850, ...throwSegments.map(s => s.callAt + 1050),
-    ...runners.map(r => r.finishAtMs + (r.slide ? 840 : 740)))
+    ...runners.map(r => r.finishAtMs + (r.through ? 1900 : r.slide ? 840 : 740)))
   return { plan, flightMs, airMs, rollMs, grounder, caught, homer, primary, fielders, throwSegments, runners, totalAnimMs }
 }
