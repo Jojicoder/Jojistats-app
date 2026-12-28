@@ -4,12 +4,14 @@
 //
 // Game choice: a random date that has a finished game nobody has posted (dates with
 // no post yet first), and on that date the most exciting game (many runs, close score).
+// After posting, the files move to Google Drive (see archive.mjs).
 // Posted games are remembered in ~/.jbl-youtube/posted.json (YT_DIR overrides the folder).
 import { spawn } from "node:child_process"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
+import { archive } from "./archive.mjs"
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const root = path.resolve(here, "../..")
@@ -65,7 +67,14 @@ try {
   fs.mkdirSync(confDir, { recursive: true })
   fs.writeFileSync(postedFile, JSON.stringify([...posted].sort(), null, 1))
   console.log("Posted.")
-  notify(`Posted ${game.gameId} (${privacy})`)
+  // Already posted, so a Drive problem only leaves the files where they are
+  try {
+    console.log(`Moved to ${archive(game.gameId, outDir)}`)
+    notify(`Posted ${game.gameId} (${privacy})`)
+  } catch (error) {
+    console.error(error.message)
+    notify(`Posted ${game.gameId}, but not moved to Drive. ${error.message}`.slice(0, 200))
+  }
 } catch (error) {
   console.error(error.message)
   notify(`Failed: ${game.gameId}. ${error.message}`.slice(0, 200))
