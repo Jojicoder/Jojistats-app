@@ -26,10 +26,17 @@ export default function TopTabs({ activeView, onChangeView, tabs }: TopTabsProps
     const strip = stripRef.current
     const active = strip?.querySelector<HTMLElement>('[aria-current="page"]')
     if (!strip || !active) return
-    const stripBox = strip.getBoundingClientRect()
-    const activeBox = active.getBoundingClientRect()
-    if (activeBox.left >= stripBox.left && activeBox.right <= stripBox.right) return
-    strip.scrollLeft += activeBox.left - stripBox.left - (stripBox.width - activeBox.width) / 2
+    const revealActive = () => {
+      const stripBox = strip.getBoundingClientRect()
+      const activeBox = active.getBoundingClientRect()
+      if (activeBox.left >= stripBox.left && activeBox.right <= stripBox.right) return
+      strip.scrollLeft += activeBox.left - stripBox.left - (stripBox.width - activeBox.width) / 2
+    }
+    revealActive()
+    const observer = new ResizeObserver(revealActive)
+    observer.observe(strip)
+    observer.observe(active)
+    return () => observer.disconnect()
   }, [activeView, tabsKey])
 
   return (

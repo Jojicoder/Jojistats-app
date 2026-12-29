@@ -13,29 +13,29 @@ function TeamLink({ name, size = "md" }: { name: string; size?: "md" | "lg" | "x
   return (
     <Link to={keepSeason(`/jbl/teams/${jblTeamSlug(name)}`)} className="flex items-center gap-2 hover:underline">
       {teamBadge(name, size)}
-      <span className="font-bold" style={{ color: teamColors(name).primary }}>{name}</span>
+      <span className="font-bold" style={{ color: teamColors(name).secondary }}>{name}</span>
     </Link>
   )
 }
 
 function Highlight({ label, team, value }: { label: string; team: JblTeam; value: string }) {
   return (
-    <div className="rounded-xl bg-gray-50 p-3">
-      <p className="text-[10px] font-black uppercase tracking-widest text-gray-400">{label}</p>
+    <div className="rounded-xl border-l-4 bg-slate-50 p-4" style={{ borderColor: teamColors(team.name).primary }}>
+      <p className="text-xs font-black uppercase tracking-widest text-slate-600">{label}</p>
       <div className="mt-1 text-sm"><TeamLink name={team.name} /></div>
-      <p className="mt-0.5 text-xs text-gray-500">{value}</p>
+      <p className="display-type mt-1 text-3xl text-slate-900">{value}</p>
     </div>
   )
 }
 
 export default function ArchiveTab({ season }: { season: number }) {
-  const [archive, setArchive] = useState<JblSeasonArchive | null>(null)
+  const [archive, setArchive] = useState<JblSeasonArchive | null>()
   const [stats, setStats] = useState<JblSeasonStats | null>(null)
 
   useEffect(() => {
     let cancelled = false
     getJblStats(season).then((result) => !cancelled && setStats(result)).catch(() => {})
-    getJblSeasonArchive(season).then((result) => !cancelled && setArchive(result)).catch(() => {})
+    getJblSeasonArchive(season).then((result) => !cancelled && setArchive(result)).catch(() => !cancelled && setArchive(null))
     return () => {
       cancelled = true
     }
@@ -44,6 +44,7 @@ export default function ArchiveTab({ season }: { season: number }) {
   const teams = useMemo(() => archive?.standings.flatMap((d) => d.teams).filter((t) => t.hasStats) ?? [], [archive])
   const playoffs = archive?.playoffs as PlayoffsJson | null
 
+  if (archive === null) return <p className="rounded-xl bg-white p-5">The {season} season archive is unavailable.</p>
   const complete = archive ? archive.playedGames >= archive.totalGames : false
   const best = (pick: (t: JblTeam) => number, dir: 1 | -1) =>
     [...teams].sort((a, b) => dir * (pick(b) - pick(a)))[0]
@@ -59,17 +60,17 @@ export default function ArchiveTab({ season }: { season: number }) {
         <>
           <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-lg font-black text-gray-900">{archive.season} Season</h3>
+              <h3 className="jbl-section">{archive.season} regular season</h3>
               <span className="text-xs font-semibold text-gray-500">
-                {complete ? "Final" : `In progress · ${archive.playedGames}/${archive.totalGames} games`}
+                {complete ? `Final · ${archive.playedGames} games` : `In progress · ${archive.playedGames}/${archive.totalGames} games`}
               </span>
             </div>
             {playoffs?.champion && (
               <div className="mt-4 flex items-center gap-3 rounded-xl bg-amber-50 px-4 py-3 ring-1 ring-amber-200">
                 {teamBadge(playoffs.champion, "xl")}
                 <div>
-                  <div className="text-[10px] font-black uppercase tracking-widest text-amber-700">Champion</div>
-                  <div className="font-black text-gray-900">{playoffs.champion}</div>
+                  <div className="text-xs font-black uppercase tracking-widest text-amber-800">Champion</div>
+                  <div className="display-type text-3xl text-gray-900">{playoffs.champion}</div>
                 </div>
               </div>
             )}
@@ -84,7 +85,7 @@ export default function ArchiveTab({ season }: { season: number }) {
 
           {stats && (
             <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
-              <h3 className="text-xs font-black uppercase tracking-widest text-gray-500">
+              <h3 className="jbl-section">
                 {complete ? "Awards" : "Award race"}
               </h3>
               <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -97,14 +98,14 @@ export default function ArchiveTab({ season }: { season: number }) {
                     <div key={award.label} className="flex items-center gap-3 rounded-xl bg-amber-50 p-3 ring-1 ring-amber-200">
                       {teamBadge(award.team, "lg")}
                       <div className="min-w-0">
-                        <div className="text-[10px] font-black uppercase tracking-widest text-amber-700">{award.label}</div>
-                        <div className="truncate text-sm font-black text-gray-900">{award.name}</div>
-                        <div className="truncate text-xs text-gray-500">{award.team} · {award.detail}</div>
+                        <div className="text-xs font-black uppercase tracking-widest text-amber-800">{award.label}</div>
+                        <div className="display-type text-2xl text-gray-900">{award.name}</div>
+                        <div className="text-sm text-gray-600">{award.team} · {award.detail}</div>
                       </div>
                     </div>
                   ))}
               </div>
-              <h4 className="mt-4 text-[11px] font-bold uppercase tracking-wider text-gray-400">Stat leaders</h4>
+              <h4 className="jbl-section mt-6">Stat leaders</h4>
               <ul className="mt-1 grid grid-cols-1 gap-x-6 sm:grid-cols-2">
                 {(() => {
                   const boards = leaderBoards(stats)
@@ -136,7 +137,7 @@ export default function ArchiveTab({ season }: { season: number }) {
 
           {playoffs && playoffs.series.length > 0 && (
             <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
-              <h3 className="text-xs font-black uppercase tracking-widest text-gray-500">Postseason</h3>
+              <h3 className="jbl-section">Postseason</h3>
               <div className="mt-3 space-y-4">
                 {ROUND_ORDER.map((round) => {
                   const list = (playoffs.series as unknown as { id: string; round?: string; winner?: string; wins?: Record<string, number> }[]).filter(
@@ -168,14 +169,14 @@ export default function ArchiveTab({ season }: { season: number }) {
             </div>
           )}
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {archive.standings.map((division) => (
               <div key={division.name} className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
-                <div className="px-4 py-3 text-xs font-black uppercase tracking-widest text-green-900">{division.name}</div>
+                <div className="jbl-section px-4 py-3">{division.name}</div>
                 <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                    <tr className="text-xs font-black uppercase tracking-widest text-slate-600">
                       <th className="px-4 py-1 text-left">Team</th>
                       <th className="px-2 py-1 text-right">W</th>
                       <th className="px-2 py-1 text-right">L</th>

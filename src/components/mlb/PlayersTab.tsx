@@ -16,6 +16,8 @@ import BatterZoneMap from "./BatterZoneMap"
 import MLBGameLog from "./MLBGameLog"
 import MLBTrendChart from "./MLBTrendChart"
 import PercentileBars from "./PercentileBars"
+import { Link } from "react-router-dom"
+import { withSeason } from "./season"
 import StatGuide from "./StatGuide"
 import MLBRosterSidebar from "./MLBRosterSidebar"
 import { useResetOnChange } from "../../hooks/useResetOnChange"
@@ -227,7 +229,11 @@ export default function PlayersTab({
 
   return (
     <div className="space-y-4">
-      {isPastSeason && teamName && (
+      <Link to={withSeason("/mlb?view=players", season)} className="display-type inline-block rounded-lg bg-white px-4 py-2 text-green-900 shadow-sm hover:underline">← All MLB rosters</Link>
+      {initialPlayerId && !rosterLoading && roster.length > 0 && !roster.some(p => p.person.id === initialPlayerId) && !selectedPlayer && (
+        <p className="rounded-xl bg-white p-4 text-sm">This player is unavailable on the selected roster. Choose another player below.</p>
+      )}
+      {isPastSeason && teamName && !selectedPlayer && (
         <p className="rounded-2xl bg-white px-4 py-3 text-base font-extrabold text-gray-900 shadow-sm">
           {teamName} · {season}
         </p>
@@ -247,6 +253,7 @@ export default function PlayersTab({
           )}
           <div className={selectedPlayer && !rosterOpen ? "hidden lg:block" : ""}>
             <MLBRosterSidebar
+              key={`${season}-${selectedTeamId}`}
               selectedTeamId={selectedTeamId}
               roster={roster}
               rosterLoading={rosterLoading}
@@ -268,7 +275,7 @@ export default function PlayersTab({
             </div>
           ) : (
             <div className="@container space-y-4">
-              <ScoreHeader
+              <ScoreHeader className="league-heading rounded-2xl"
                 eyebrow={<>
                   {teamName} · {season} · {pitchingRoleLabel ?? selectedPlayer.position.abbreviation}
                   {selectedPlayer.person.batSide?.code && ` · Bats ${selectedPlayer.person.batSide.code === "S" ? "Switch" : selectedPlayer.person.batSide.code === "L" ? "Left" : "Right"}`}

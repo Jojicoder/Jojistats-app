@@ -69,7 +69,7 @@ function readableTextColor(hex: string) {
 }
 
 export function jblThemeStyle(teamName: string): CSSProperties {
-  const colors = teamColors(teamName)
+  const colors = teamName ? teamColors(teamName) : { primary: "#17644b", secondary: "#0c352f", accent: "#f4ca68" }
   const seed = teamName.split("").reduce((sum, char) => sum + char.charCodeAt(0), 0)
   const accentX = 18 + (seed * 17) % 64
   const accentY = 4 + (seed * 11) % 38

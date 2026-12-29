@@ -66,11 +66,11 @@ export default function JBLGamePage() {
   const todayHref = `/jbl?${teamQuery}view=today${selectedDate ? `&date=${selectedDate}` : ""}`
   const teamOverviewHref = selectedTeamName
     ? `/jbl/teams/${jblTeamSlug(selectedTeamName)}`
-    : `/jbl?${teamQuery}view=players`
+    : `/jbl?${teamQuery}view=team`
 
   return (
     <PageShell
-      variant="mlb"
+      variant="jbl"
       style={jblThemeStyle(selectedTeamName)}
       contentClassName="mx-auto w-full max-w-[1920px] flex-1 px-3 pb-3 pt-2 sm:px-4 sm:pb-4 sm:pt-2"
       headerProps={{

@@ -62,9 +62,9 @@ export async function getStandings(season = MLB_SEASON): Promise<DivisionRecord[
   })
 }
 
-export async function getAllTeams(): Promise<MLBTeam[]> {
+export async function getAllTeams(season = MLB_SEASON): Promise<MLBTeam[]> {
   const json = await fetchJson(
-    `${MLB_API}/teams?sportId=1&activeStatus=Y&season=${MLB_SEASON}`,
+    `${MLB_API}/teams?sportId=1&activeStatus=Y&season=${season}`,
     "Teams"
   )
   return (json.teams ?? []).filter((team: MLBTeam) => team.sport?.id === 1)

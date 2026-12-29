@@ -37,6 +37,8 @@ export default function ArchiveTab({ season }: { season: number }) {
     }
   }, [season])
 
+  const records = data?.standings.flatMap(group => group.teamRecords) ?? []
+  const mostWins = Math.max(0, ...records.map(team => team.wins))
   const worldSeries = data?.series.find((s) => s.round === "W")
   const champion = worldSeries?.teams.find((t) => t.isWinner)
 
@@ -48,13 +50,24 @@ export default function ArchiveTab({ season }: { season: number }) {
       {data && (
         <>
           <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
-            <h3 className="text-lg font-black text-gray-900">{season} Season</h3>
+            <h3 className="league-section">{season} season</h3>
+            {mostWins > 0 && (
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <span className="text-sm text-slate-600">Most regular-season wins</span>
+                {records.filter(row => row.wins === mostWins).map(row => (
+                  <Link key={row.team.id} to={teamPath(row.team.id, season)} className="flex items-center gap-2 hover:underline">
+                    <img src={logo(row.team.id)} alt="" className="size-9 object-contain" />
+                    <span className="display-type text-xl">{row.team.name} · {row.wins}–{row.losses}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
             {champion ? (
               <div className="mt-4 flex items-center gap-3 rounded-xl bg-amber-50 px-4 py-3 ring-1 ring-amber-200">
-                <img src={logo(champion.id)} alt="" className="h-10 w-10 object-contain" />
+                <img src={logo(champion.id)} alt="" className="size-16 object-contain" />
                 <div>
-                  <div className="text-[10px] font-black uppercase tracking-widest text-amber-700">World Series champion</div>
-                  <Link to={teamPath(champion.id, season)} className="font-black text-gray-900 hover:underline">{champion.name}</Link>
+                  <div className="text-xs font-black uppercase tracking-widest text-amber-800">World Series champion</div>
+                  <Link to={teamPath(champion.id, season)} className="display-type text-3xl leading-none text-gray-900 hover:underline">{champion.name}</Link>
                 </div>
               </div>
             ) : (
@@ -64,7 +77,7 @@ export default function ArchiveTab({ season }: { season: number }) {
 
           {data.awards.length > 0 && (
             <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
-              <h3 className="text-xs font-black uppercase tracking-widest text-gray-500">Awards</h3>
+              <h3 className="league-section">Awards</h3>
               <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {data.awards.map((award) => (
                   <div key={award.id} className="flex items-center gap-3 rounded-xl bg-gray-50 p-3">
@@ -76,7 +89,7 @@ export default function ArchiveTab({ season }: { season: number }) {
                     />
                     <div className="min-w-0 flex-1">
                       <div className="text-[10px] font-black uppercase tracking-widest text-gray-400">{award.name}</div>
-                      <div className="truncate text-sm font-black text-gray-900">{award.player}</div>
+                      <div className="display-type text-xl text-gray-900">{award.player}</div>
                     </div>
                     {award.teamId && <img src={logo(award.teamId)} alt="" className="h-7 w-7 object-contain" />}
                   </div>
@@ -87,7 +100,7 @@ export default function ArchiveTab({ season }: { season: number }) {
 
           {data.series.length > 0 && (
             <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
-              <h3 className="text-xs font-black uppercase tracking-widest text-gray-500">Postseason</h3>
+              <h3 className="league-section">Postseason</h3>
               <div className="mt-3 space-y-4">
                 {ROUND_ORDER.map((round) => {
                   const list = data.series.filter((s) => s.round === round)

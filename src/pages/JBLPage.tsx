@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react"
 import { useNavigate, useSearchParams } from "react-router-dom"
-import ScoreHeader from "../components/layout/ScoreHeader"
+import LeagueHeading from "../components/jbl/LeagueHeading"
 import PageShell from "../components/layout/PageShell"
 import PlayersTab from "../components/jbl/PlayersTab"
 import ArchiveTab from "../components/jbl/ArchiveTab"
@@ -13,22 +13,20 @@ import TodayGamesTab from "../components/jbl/TodayGamesTab"
 import TeamIdentityTab from "../components/jbl/TeamIdentityTab"
 import YouTubeTab from "../components/jbl/YouTubeTab"
 import { jblThemeStyle } from "../components/jbl/teamTheme"
-import { getJblSeasonOverview, JBL_SEASONS, jblTeamDivision, jblTeamSlug, type JblSeasonOverview } from "../api/jbl"
+import { getJblSeasonOverview, JBL_SEASONS, jblTeamSlug, type JblSeasonOverview } from "../api/jbl"
 import SeasonPicker from "../components/layout/SeasonPicker"
 import { useJblSeason } from "../hooks/useJblSeason"
 import { useKeepJblSeason } from "../hooks/useKeepJblSeason"
-import { ALL_TEAMS, DIVISIONS } from "../sim/jblSeason"
-import LeagueIntro, { type LeagueIntroTab } from "../components/layout/LeagueIntro"
+import { ALL_TEAMS } from "../sim/jblSeason"
+import { TeamDirectory } from "../components/jbl/TeamProfile"
 import { JBL_TABS, leagueTabs, parseView, type JblView } from "../config/leagueTabs"
 
 export default function JBLPage() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const requestedView = searchParams.get("view")
-  const initialView = parseView(JBL_TABS, requestedView)
-  const initialTeamName = searchParams.get("team") ?? ""
-  const [activeView, setActiveView] = useState<JblView>(initialView)
-  const [selectedTeamName, setSelectedTeamName] = useState(initialTeamName)
+  const activeView = parseView(JBL_TABS, requestedView)
+  const selectedTeamName = searchParams.get("team") ?? ""
   const { season, current, setSeason } = useJblSeason()
   const keepSeason = useKeepJblSeason()
   const [overview, setOverview] = useState<{ season: number; data: JblSeasonOverview } | null>(null)
@@ -47,7 +45,6 @@ export default function JBLPage() {
   }, [activeView, selectedTeamName])
 
   const handleChangeTeam = (name: string) => {
-    setSelectedTeamName(name)
     setSearchParams((params) => {
       const next = new URLSearchParams(params)
       if (name) next.set("team", name)
@@ -59,16 +56,10 @@ export default function JBLPage() {
 
   const handleChangeView = (view: string) => {
     const nextView = view as JblView
-    if (nextView === "team") {
-      if (selectedTeamName) {
-        navigate(teamUrl(selectedTeamName))
-        return
-      }
-      setActiveView("team")
+    if (nextView === "team" && selectedTeamName) {
+      navigate(teamUrl(selectedTeamName))
       return
     }
-
-    setActiveView(nextView)
     setSearchParams((current) => {
       const next = new URLSearchParams(current)
       next.set("view", nextView)
@@ -83,22 +74,24 @@ export default function JBLPage() {
   const content = () => {
     if (activeView === "team") {
       return (
-        <LeagueIntro
-          label="JBL"
-          title="A fictional pro league, played by simulation"
-          lead={`JBL has ${ALL_TEAMS.length} teams in three divisions: North, Mid and South. Its games are simulated, not real, so every score, standing and news story here comes from the simulation. Stats use the same scale as MLB.`}
-          facts={[`${ALL_TEAMS.length} teams`, `${Object.keys(DIVISIONS).length} divisions`, "Simulated games"]}
-          tabs={JBL_INTRO_TABS}
-          onOpenTab={handleChangeView}
-        />
+        <div className="mx-auto max-w-7xl space-y-5">
+          <TeamDirectory />
+          <section className="rounded-2xl bg-white p-5 shadow-sm">
+            <h2 className="mb-3 text-2xl">Explore the league</h2>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              {JBL_INTRO_TABS.map(tab => (
+                <button key={tab.view} className="rounded-lg bg-slate-50 p-3 text-left hover:bg-slate-100" onClick={() => handleChangeView(tab.view)}>
+                  <span className="display-type text-lg">{tab.label} →</span>
+                  <span className="block text-xs text-slate-600">{tab.text}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        </div>
       )
     }
     if (activeView === "identity") {
-      return selectedTeamName ? (
-        <TeamIdentityTab teamName={selectedTeamName} division={jblTeamDivision(selectedTeamName)} />
-      ) : (
-        <Notice>Select a team from the header to view Team Identity.</Notice>
-      )
+      return <div className="mx-auto max-w-7xl"><TeamIdentityTab teamName={selectedTeamName} /></div>
     }
     if (activeView === "youtube") return <YouTubeTab />
     if (season === null || current === null || !seasonData) {
@@ -132,7 +125,7 @@ export default function JBLPage() {
 
   return (
     <PageShell
-      variant="mlb"
+      variant="jbl"
       style={jblThemeStyle(selectedTeamName)}
       headerProps={{
         teamName: selectedTeamName,
@@ -147,19 +140,15 @@ export default function JBLPage() {
       onChangeView={handleChangeView}
       tabs={leagueTabs(JBL_TABS)}
     >
-        {activeView !== "team" && activeView !== "players" && activeView !== "identity" && activeView !== "youtube" && (
-          <ScoreHeader
-            className="mb-4 rounded-2xl"
-            eyebrow={<>JBL{season ? ` · ${season} Season` : ""}</>}
-            title={JBL_TABS.find((tab) => tab.view === activeView)?.label}
-          />
-        )}
-      {content()}
+      <div className="jbl-content mx-auto max-w-[1500px]">
+        <LeagueHeading view={activeView} team={team} season={season} />
+        {content()}
+      </div>
     </PageShell>
   )
 }
 
-const JBL_INTRO_TABS: readonly LeagueIntroTab[] = [
+const JBL_INTRO_TABS: readonly { view: JblView; label: string; text: string }[] = [
   { view: "players", label: "Players", text: "Rosters and player stats for the season." },
   { view: "today", label: "Today's Games", text: "Scores and the schedule for each day of the season." },
   { view: "news", label: "News", text: "Stories built from the schedule, standings, streaks and playoffs." },
@@ -168,7 +157,7 @@ const JBL_INTRO_TABS: readonly LeagueIntroTab[] = [
   { view: "playoffs", label: "Playoffs", text: "The postseason bracket and results." },
   { view: "draft", label: "Draft", text: "Draft picks, roster moves and retirements." },
   { view: "archive", label: "Archive", text: "Past seasons with their results and postseason." },
-  { view: "identity", label: "Team Identity", text: "A profile for each team. Select a team first." },
+  { view: "identity", label: "Team Identity", text: "Club philosophies, game plans and roster priorities." },
   { view: "youtube", label: "YouTube", text: "Video highlights from JBL games." },
 ]
 

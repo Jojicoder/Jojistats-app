@@ -40,14 +40,14 @@ export default function YouTubeTab() {
   return (
     <div className="space-y-4 rounded-2xl bg-white p-4 shadow-sm sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="display-type text-3xl text-gray-800 sm:text-4xl">Highlights from JBL games</h2>
+        <h2 className="display-type text-3xl text-gray-800 sm:text-4xl">{playing ? "Now playing" : "Channel highlights"}</h2>
         <a
           href={CHANNEL_URL}
           target="_blank"
           rel="noreferrer"
           className="rounded-lg bg-[#ce392d] px-4 py-2 text-sm font-bold text-white hover:opacity-90"
         >
-          JBL Baseball on YouTube
+          Open channel ↗
         </a>
       </div>
 
@@ -66,33 +66,37 @@ export default function YouTubeTab() {
               referrerPolicy="strict-origin-when-cross-origin"
               className="aspect-video w-full rounded-xl border-0 bg-black"
             />
-            {playing && <p className="mt-2 text-base font-bold text-gray-800">{playing.title}</p>}
+            {!videos.length && <p className="mt-3 text-sm text-slate-600">The latest video list is unavailable. Use the channel playlist above or open YouTube.</p>}
+            {playing && <p className="display-type mt-3 text-2xl leading-tight text-slate-900">{playing.title}</p>}
           </div>
 
           {videos.length > 0 && (
-            <ul className="max-h-[560px] space-y-1 overflow-y-auto lg:w-[340px] lg:shrink-0">
-              {videos.map((video) => (
-                <li key={video.id}>
-                  <button
-                    type="button"
-                    onClick={() => setPickedId(video.id)}
-                    aria-current={video.id === playing?.id}
-                    className={`flex w-full gap-3 rounded-lg p-2 text-left transition ${video.id === playing?.id ? "bg-gray-200" : "hover:bg-gray-100"}`}
-                  >
-                    <img
-                      src={`https://i.ytimg.com/vi/${video.id}/mqdefault.jpg`}
-                      alt=""
-                      loading="lazy"
-                      className="aspect-video w-32 shrink-0 rounded-md object-cover"
-                    />
-                    <span className="min-w-0">
-                      <span className="line-clamp-3 text-sm font-bold text-gray-800">{video.title.replace(/^JBL Highlights:\s*/, "")}</span>
-                      <span className="mt-1 block text-xs text-gray-500">{new Date(video.published).toLocaleDateString("en-US")}</span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <section className="lg:w-[350px] lg:shrink-0">
+              <h3 className="jbl-section mb-3">Latest uploads · {videos.length}</h3>
+              <ul className="max-h-[560px] space-y-1 overflow-y-auto">
+                {videos.map((video) => (
+                  <li key={video.id}>
+                    <button
+                      type="button"
+                      onClick={() => setPickedId(video.id)}
+                      aria-current={video.id === playing?.id}
+                      className={`flex w-full gap-3 rounded-lg p-2 text-left transition ${video.id === playing?.id ? "bg-slate-100 ring-2 ring-inset ring-slate-500" : "hover:bg-gray-100"}`}
+                    >
+                      <img
+                        src={`https://i.ytimg.com/vi/${video.id}/mqdefault.jpg`}
+                        alt=""
+                        loading="lazy"
+                        className="aspect-video w-32 shrink-0 rounded-md object-cover"
+                      />
+                      <span className="min-w-0">
+                        <span className="line-clamp-3 text-sm font-bold text-gray-800">{video.title.replace(/^JBL Highlights:\s*/, "")}</span>
+                        <span className="mt-1 block text-xs text-gray-600">{video.id === playing?.id && "Playing · "}{new Date(video.published).toLocaleDateString("en-US")}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
         </div>
       )}

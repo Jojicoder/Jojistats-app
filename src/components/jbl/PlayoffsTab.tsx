@@ -19,7 +19,7 @@ function SlotRow({
   const keepSeason = useKeepJblSeason()
   if (slot.kind === "tbd") {
     return (
-      <div className="flex items-center gap-3 px-3 py-2.5 text-sm text-gray-300">
+      <div className="flex items-center gap-3 px-3 py-2.5 text-sm text-gray-500">
         <span className="w-5 text-center font-mono text-xs">–</span>
         <span className="italic">{slot.label}</span>
       </div>
@@ -28,14 +28,14 @@ function SlotRow({
   const c = teamColors(slot.team.name)
   return (
     <div
-      className={`flex items-center gap-3 px-3 py-2.5 ${isWinner ? "bg-green-50" : ""} ${isLoser ? "opacity-45" : ""}`}
+      className={`flex items-center gap-3 px-3 py-2.5 ${isWinner ? "bg-green-50" : ""} ${isLoser ? "opacity-75" : ""}`}
     >
       <span className="w-5 text-center font-mono text-xs font-bold text-gray-400">{slot.seed}</span>
       {teamBadge(slot.team.name, "md")}
       <Link
         to={keepSeason(`/jbl/teams/${slot.team.id}`)}
-        className="min-w-0 flex-1 truncate text-sm font-bold hover:underline"
-        style={{ color: c.primary }}
+        className="min-w-0 flex-1 text-sm font-bold hover:underline"
+        style={{ color: c.secondary }}
       >
         {slot.team.name}
       </Link>
@@ -72,9 +72,9 @@ function SeriesCard({ series }: { series: BracketSeries }) {
             <Link
               key={gameId}
               to={keepSeason(`/jbl/games/${gameId}`)}
-              className="rounded bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-600 hover:bg-gray-200"
+              className="rounded bg-gray-100 px-2 py-1.5 text-xs font-semibold text-gray-600 hover:bg-gray-200"
             >
-              G{index + 1}
+              Game {index + 1}
             </Link>
           ))}
         </div>
@@ -124,28 +124,28 @@ export default function PlayoffsTab({ season }: { season: number }) {
     <div className="space-y-5">
       <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
         <p className="mt-1 text-sm text-gray-500">
-          3 division winners and 3 wild cards. Seeds 1–2 get a first-round bye.
+          {playoffs ? "Series scores show wins. Open a game below each matchup for the box score." : "Projected bracket based on the current standings."}
         </p>
         {bracket.champion && (
           <div className="mt-4 flex items-center gap-3 rounded-xl bg-amber-50 px-4 py-3 ring-1 ring-amber-200">
             {teamBadge(bracket.champion.name, "xl")}
             <div>
               <div className="text-[10px] font-black uppercase tracking-widest text-amber-700">Champion</div>
-              <div className="font-black text-gray-900">{bracket.champion.name}</div>
+              <div className="display-type text-3xl text-gray-900">{bracket.champion.name}</div>
             </div>
           </div>
         )}
         {!playoffs && (
           <p className="mt-3 text-xs text-gray-400">
-            Series results have not been published yet. Seeds are based on the regular-season standings.
+            Game links appear as series results are published.
           </p>
         )}
       </div>
 
-      <div className="grid gap-5 md:grid-cols-3">
+      <div className="grid gap-5 lg:grid-cols-3">
         {bracket.rounds.map((round) => (
           <div key={round.name} className="flex flex-col gap-4">
-            <h3 className="text-xs font-black uppercase tracking-widest text-gray-500">{round.name}</h3>
+            <h3 className="jbl-section border-b-2 border-slate-300 pb-2">{round.name}</h3>
             {/* Cards are centred between the column's top and bottom, independent of the heading. */}
             <div className="flex flex-1 flex-col justify-around gap-4">
               {round.series.map((series) => (
@@ -158,7 +158,7 @@ export default function PlayoffsTab({ season }: { season: number }) {
 
       <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
         <div className="px-4 py-3">
-          <h3 className="text-xs font-black uppercase tracking-widest text-green-900">Seeds</h3>
+          <h3 className="jbl-section">Playoff seeds</h3>
         </div>
         <table className="w-full text-sm">
           <tbody>

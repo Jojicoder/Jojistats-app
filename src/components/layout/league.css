@@ -1,0 +1,56 @@
+.league-shell { --league-ink: color-mix(in srgb, var(--mlb-primary) 60%, #05152c); }
+.league-shell.jbl-themed { --league-ink: var(--mlb-secondary); }
+.league-shell .league-content .score-band.league-heading { padding: clamp(1rem, 2vw, 2rem); }
+.league-shell .league-content .score-band.league-heading h1 { line-height: 1; }
+.league-shell .league-content .score-band.league-heading dl { padding-top: 1.2rem; }
+/* Keep the league navigation readable even with pale uniform colors. */
+.league-shell.mlb-themed nav.scorebar {
+  background: var(--league-ink) !important;
+  color: white;
+  border-color: var(--mlb-primary);
+  padding-block: .4rem;
+}
+.league-shell nav.scorebar :is(a,button) {
+  padding-inline: clamp(.55rem, .8vw, 1.1rem);
+  font-size: clamp(.94rem, 1.2vw, 1.18rem);
+  font-size-adjust: none;
+}
+.league-shell nav.scorebar [aria-current=page] {
+  background: #fffaf0;
+  color: var(--league-ink);
+}
+.league-shell nav.scorebar a:last-child { margin-left: auto; }
+.league-shell :is(.jbl-heading,.league-heading) {
+  background:
+    linear-gradient(105deg, var(--league-ink) 36%, transparent),
+    repeating-linear-gradient(115deg, transparent 0 12px, #ffffff09 12px 14px),
+    linear-gradient(110deg, var(--league-ink), color-mix(in srgb,var(--mlb-primary) 48%,var(--league-ink)));
+}
+.league-shell :is(.jbl-content,.league-content) :is(.text-green-900,.text-green-700,.text-green-950) {
+  color: var(--league-ink);
+}
+.league-shell :is(.jbl-content,.league-content) :is(button,a).bg-green-900 {
+  background: var(--league-ink);
+  color: white;
+}
+.league-shell :is(.jbl-content,.league-content) thead th {
+  background: #f1f5f9;
+  color: #475569;
+  padding-block: .65rem;
+}
+.league-shell :is(.jbl-content,.league-content) tbody tr:hover { background-color: #f8fafc; }
+.league-shell :is(.jbl-content,.league-content) :is(button, a, input, select):focus-visible {
+  outline: 3px solid #2785dc;
+  outline-offset: 2px;
+}
+.league-shell :is(.jbl-content,.league-content) .text-gray-400 { color: #64748b; }
+.league-shell :is(.jbl-content,.league-content) :is(.jbl-section,.league-section) {
+  font: 800 1.5rem/1.1 "Barlow Condensed", Impact, sans-serif;
+  text-transform: uppercase;
+  color: var(--league-ink);
+}
+.league-shell .score-band:is(.jbl-heading,.league-heading) { border-color: var(--mlb-primary); }
+.league-shell .score-band:is(.jbl-heading,.league-heading) h1 { font-size: clamp(1.75rem, 3vw, 2.75rem); }
+@media (max-width: 1199px) {
+  .league-shell .score-band:is(.jbl-heading,.league-heading) dl > div { flex-direction: column; gap: .25rem; }
+}

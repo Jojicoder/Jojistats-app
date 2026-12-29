@@ -145,6 +145,8 @@ export default function DraftTab({
   }
 
   const picks = data.picks.filter((p) => (!teamFilter || p.team === teamFilter) && (!round || p.round === round))
+  const firstPick = picks[0]
+  const prospect = firstPick && data.prospects.get(firstPick.prospectId)
   const moves = data.changes.filter((c) => c.type !== "minors" && (!teamFilter || c.team === teamFilter))
   const retirements = data.retirements.filter((r) => !teamFilter || r.team === teamFilter)
   const promoted = data.changes.filter((c) => c.type === "promoted").length
@@ -152,24 +154,23 @@ export default function DraftTab({
   return (
     <div className="space-y-4">
       <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5">
-        <h2 className="text-lg font-black text-gray-900">{data.season} JBL Draft</h2>
+        <h2 className="jbl-section">{data.season} draft class</h2>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
           {[
             ["Rounds", data.rounds],
             ["Picks", data.picks.length],
-            ["Make a roster", promoted],
+            ["Promotions", promoted],
             ["Retirements", data.retirements.length],
             ["Prospects", data.prospects.size],
           ].map(([label, value]) => (
             <div key={label} className="rounded-xl bg-gray-50 p-3">
-              <p className="text-[10px] font-black uppercase tracking-widest text-gray-400">{label}</p>
+              <p className="text-xs font-black uppercase tracking-widest text-slate-600">{label}</p>
               <p className="text-xl font-black text-gray-900">{value}</p>
             </div>
           ))}
         </div>
         <p className="mt-3 text-xs text-gray-500">
-          Rookies take a bench or bullpen spot only if they clearly beat the current player; the rest start in the minors.
-          OVR is the current rating, POT the ceiling.
+          OVR measures current ability. POT estimates a player’s ceiling. The roster badge marks a promotion to the JBL.
         </p>
       </div>
 
@@ -198,10 +199,22 @@ export default function DraftTab({
         </select>
       </div>
 
+      {firstPick && prospect && (
+        <section className="flex items-center gap-4 rounded-2xl bg-white p-4 shadow-sm">
+          {teamBadge(firstPick.team, "lg")}
+          <div className="flex-1">
+            <p className="text-xs uppercase tracking-widest text-slate-600">Pick #{firstPick.overall} · {firstPick.team}</p>
+            <h3 className="jbl-section">{prospect.name}</h3>
+            <p className="text-sm text-slate-600">{prospect.position} · {roleLabel(prospect.role)} · Age {prospect.age}</p>
+          </div>
+          <div className="display-type text-right text-xl">OVR {prospect.overall}<br />POT {prospect.potential}</div>
+        </section>
+      )}
       <div className="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
+        <h3 className="jbl-section p-4">Draft board · {picks.length} {picks.length === 1 ? "pick" : "picks"}</h3>
         <table className="w-full text-left">
           <thead>
-            <tr className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+            <tr className="text-xs font-black uppercase tracking-widest text-slate-600">
               <th className="px-3 py-2">#</th>
               <th className="px-3 py-2">Team</th>
               <th className="px-3 py-2">Player</th>
@@ -227,7 +240,7 @@ export default function DraftTab({
       </div>
 
       <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5">
-        <h3 className="text-sm font-black uppercase tracking-widest text-gray-500">Roster moves</h3>
+        <h3 className="jbl-section">Roster moves</h3>
         {moves.length === 0 ? (
           <p className="mt-3 text-sm text-gray-500">No roster moves.</p>
         ) : (
@@ -256,7 +269,7 @@ export default function DraftTab({
 
       {data.retirements.length > 0 && (
         <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5">
-          <h3 className="text-sm font-black uppercase tracking-widest text-gray-500">Retirements</h3>
+          <h3 className="jbl-section">Retirements</h3>
           <p className="mt-1 text-xs text-gray-500">
             Veterans retire from age 34 on. The best backup takes over the job and a drafted prospect fills the open spot.
           </p>

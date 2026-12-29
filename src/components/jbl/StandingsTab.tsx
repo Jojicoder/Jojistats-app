@@ -30,11 +30,19 @@ function StandingsCard({
   const keepSeason = useKeepJblSeason()
   const sorted = sortStandingsTeams(teams)
   const leader = sorted.find((team) => team.hasStats)
+  const second = sorted[1]
+  const gap = leader && second ? ((leader.wins - second.wins) + (second.losses - leader.losses)) / 2 : 0
 
   return (
     <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
       <div className="px-4 py-3">
-        <h3 className="text-xs font-black uppercase tracking-widest text-green-900">{title}</h3>
+        <h3 className="jbl-section">{title}</h3>
+        {leader && second?.hasStats && (
+          <p className="mt-1 text-sm text-slate-600">
+            {leader.pct === second.pct ? "Tied for first by winning percentage" :
+              gap > 0 ? `${leader.name} · ${gap} ${gap === 1 ? "game" : "games"} ahead` : `${leader.name} lead on win percentage`}
+          </p>
+        )}
       </div>
       <div className="overflow-x-auto">
       <table className="w-full text-sm">
@@ -69,7 +77,7 @@ function StandingsCard({
                     <Link
                       to={keepSeason(`/jbl/teams/${team.id}`)}
                       className="font-bold leading-tight hover:underline"
-                      style={{ color: c.primary }}
+                      style={{ color: c.secondary }}
                     >
                       {team.name}
                     </Link>
@@ -115,11 +123,11 @@ function WildCardCard({ standings, selectedTeamId }: { standings: JblStandingLea
   const keepSeason = useKeepJblSeason()
   const race = wildCardRace(standings)
   return (
-    <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 lg:max-w-2xl">
+    <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 mx-auto max-w-4xl">
       <div className="px-4 py-3">
-        <h3 className="text-xs font-black uppercase tracking-widest text-green-900">Wild card race</h3>
+        <h3 className="jbl-section">Wild card race</h3>
         <p className="mt-1 text-xs text-gray-500">
-          Division leaders are already in. The 3 best of the remaining teams take the wild card spots.
+          The line marks the final wild card spot. WCGB measures the gap to that team.
         </p>
       </div>
       <div className="overflow-x-auto">
@@ -150,7 +158,7 @@ function WildCardCard({ standings, selectedTeamId }: { standings: JblStandingLea
                   <Link
                     to={keepSeason(`/jbl/teams/${team.id}`)}
                     className="font-bold leading-tight hover:underline sm:truncate"
-                    style={{ color: teamColors(team.name).primary }}
+                    style={{ color: teamColors(team.name).secondary }}
                   >
                     {team.name}
                   </Link>
@@ -211,6 +219,7 @@ export default function StandingsTab({
       {([["division", "Divisions"], ["wildcard", "Wild Card"]] as const).map(([key, label]) => (
         <button
           key={key}
+          aria-pressed={mode === key}
           onClick={() => setMode(key)}
           className={`rounded-full px-4 py-1.5 text-sm font-bold ${mode === key ? "bg-green-900 text-white" : "bg-white text-gray-600 shadow-sm hover:bg-gray-50"}`}
         >
@@ -235,11 +244,8 @@ export default function StandingsTab({
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:grid-cols-3">
       {standings.map((league) => (
         <section key={league.name} className="min-w-0 space-y-3">
-          <h2 className="px-1 text-sm font-black uppercase tracking-[0.18em] text-green-900">
-            {league.name.toUpperCase()}
-          </h2>
           <StandingsCard
-            title={league.name.replace(" Division", "")}
+            title={league.name}
             teams={league.teams}
             selectedTeamId={selectedTeamId}
           />

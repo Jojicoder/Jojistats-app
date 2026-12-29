@@ -1,10 +1,9 @@
-import { useEffect, useState } from "react"
+import { useMlbTeams } from "../hooks/useMlbTeams"
+import { useEffect } from "react"
 import { useNavigate, useParams, useSearchParams } from "react-router-dom"
 import PageShell from "../components/layout/PageShell"
 import MLBGameDetails from "../components/mlb/MLBGameDetails"
-import { getAllTeams } from "../api/mlb"
 import { applyGlobalMLBTheme, clearGlobalMLBTheme, getTeamThemeStyle } from "../components/mlb/teamTheme"
-import type { MLBTeam } from "../components/mlb/types"
 import { leagueTabs, MLB_TABS } from "../config/leagueTabs"
 import SeasonSelect from "../components/mlb/SeasonSelect"
 import { withSeason } from "../components/mlb/season"
@@ -19,14 +18,9 @@ export default function MLBGamePage() {
   const selectedTeamId = Number(searchParams.get("teamId"))
   const selectedDate = searchParams.get("date")
   const isLive = searchParams.get("live") === "1"
-  const [teams, setTeams] = useState<MLBTeam[]>([])
   const { season } = useMlbSeason()
 
-  useEffect(() => {
-    getAllTeams()
-      .then((data) => setTeams([...data].sort((a, b) => a.name.localeCompare(b.name))))
-      .catch(() => {})
-  }, [])
+  const teams = useMlbTeams(season)
 
   useEffect(() => {
     applyGlobalMLBTheme(selectedTeamId)
@@ -60,7 +54,7 @@ export default function MLBGamePage() {
       onChangeView={() => {}}
       tabs={leagueTabs(MLB_TABS, (view) => {
         if (view === "team") {
-          return selectedTeamId ? teamPath(selectedTeamId, season) : withSeason("/mlb?view=players", season)
+          return selectedTeamId ? teamPath(selectedTeamId, season) : withSeason("/mlb?view=team", season)
         }
         return withSeason(view === "today" ? todayHref : `/mlb?${teamQuery}view=${view}`, season)
       })}

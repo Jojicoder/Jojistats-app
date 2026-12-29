@@ -2,7 +2,8 @@ import { formatInnings } from "./innings"
 import { useEffect, useMemo, useState } from "react"
 import BandToggle from "../layout/BandToggle"
 import ScoreHeader from "../layout/ScoreHeader"
-import { useSearchParams } from "react-router-dom"
+import { useKeepJblSeason } from "../../hooks/useKeepJblSeason"
+import { Link, useSearchParams } from "react-router-dom"
 import { getJblData, getJblPool, getJblVisibleGames } from "../../api/jbl"
 import {
   battingFromGames, battingHandFor, battingRawGameLog,
@@ -26,13 +27,19 @@ import type { JblGameJson } from "../../sim/jblJsonTypes"
 import type { PitcherRoleAbbr, SimBatter, SimPitcher, SimPlayerMode } from "./types"
 import { useResetOnChange } from "../../hooks/useResetOnChange"
 
+function PlayerLink({ player }: { player: SimBatter | SimPitcher }) {
+  const keepSeason = useKeepJblSeason()
+  const query = new URLSearchParams({ view: "players", team: player.team, player: player.name })
+  return <Link className="hover:underline" to={keepSeason(`/jbl?${query}`)}>{player.name}</Link>
+}
+
 // ── Batting ────────────────────────────────────────────────────────────────
 
 export function BattingView({ batters }: { batters: SimBatter[] }) {
   return (
     <div className="rounded-2xl bg-white shadow-sm overflow-hidden">
       <div className="px-4 py-3 border-b border-gray-100">
-        <h2 className="text-sm font-extrabold uppercase tracking-widest text-gray-500">Batting Leaders</h2>
+        <h2 className="jbl-section">Batters · By OPS</h2>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
@@ -59,7 +66,7 @@ export function BattingView({ batters }: { batters: SimBatter[] }) {
               return (
                 <tr key={`${p.team}-${p.name}`} className="border-b border-gray-50 last:border-0 hover:bg-gray-50 transition-colors">
                   <td className="py-2.5 pl-4 pr-2 text-gray-400 font-mono text-xs">{i + 1}</td>
-                  <td className="py-2.5 px-2 font-semibold text-gray-800 whitespace-nowrap">{p.name}</td>
+                  <td className="py-2.5 px-2 font-semibold text-gray-800 whitespace-nowrap"><PlayerLink player={p} /></td>
                   <td className="py-2.5 px-2">{teamBadge(p.team)}</td>
                   <td className="py-2.5 px-3 text-right font-mono font-bold text-blue-700">{fmtAvg(p.avg)}</td>
                   <td className="py-2.5 px-3 text-right font-mono text-gray-700">{fmtAvg(p.obp)}</td>
@@ -88,7 +95,7 @@ export function PitchingView({ pitchers }: { pitchers: SimPitcher[] }) {
   return (
     <div className="rounded-2xl bg-white shadow-sm overflow-hidden">
       <div className="px-4 py-3 border-b border-gray-100">
-        <h2 className="text-sm font-extrabold uppercase tracking-widest text-gray-500">Pitching Leaders</h2>
+        <h2 className="jbl-section">Pitchers · By ERA</h2>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
@@ -117,7 +124,7 @@ export function PitchingView({ pitchers }: { pitchers: SimPitcher[] }) {
               return (
                 <tr key={`${p.team}-${p.name}`} className="border-b border-gray-50 last:border-0 hover:bg-gray-50 transition-colors">
                   <td className="py-2.5 pl-4 pr-2 text-gray-400 font-mono text-xs">{i + 1}</td>
-                  <td className="py-2.5 px-2 font-semibold text-gray-800 whitespace-nowrap">{p.name}</td>
+                  <td className="py-2.5 px-2 font-semibold text-gray-800 whitespace-nowrap"><PlayerLink player={p} /></td>
                   <td className="py-2.5 px-2">{teamBadge(p.team)}</td>
                   <td className={`py-2.5 px-3 text-right font-bold text-xs ${roleColor}`}>{role}</td>
                   <td className="py-2.5 px-3 text-right font-mono text-gray-700">{p.w}</td>
@@ -229,7 +236,7 @@ function RosterSidebar({
 
   return (
     <div className="rounded-2xl bg-white p-4 shadow-sm">
-      <h2 className="text-base font-bold text-gray-900">Team Roster</h2>
+      <h2 className="jbl-section">Team Roster</h2>
       <p className="mt-0.5 text-sm text-gray-500">{entries.length} players</p>
       <p className="mt-3 text-xs font-bold uppercase tracking-widest text-gray-400">Sort by</p>
       <select
@@ -271,16 +278,6 @@ function RosterSidebar({
         })}
       </div>
     </div>
-  )
-}
-
-function DefaultAvatar({ className }: { className: string }) {
-  return (
-    <span className={`flex shrink-0 items-center justify-center rounded-full border border-gray-200 bg-gray-100 text-gray-400 ${className}`}>
-      <svg viewBox="0 0 24 24" fill="currentColor" className="h-3/5 w-3/5">
-        <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5Zm0 2c-3.33 0-10 1.67-10 5v3h20v-3c0-3.33-6.67-5-10-5Z" />
-      </svg>
-    </span>
   )
 }
 
@@ -326,21 +323,19 @@ function PlayerDetail({
 
   const header = (
     <ScoreHeader
+      className="jbl-heading rounded-2xl"
       eyebrow={<>{teamName} · {positionLabel}{handLabel && ` · ${handLabel}`}</>}
       title={<>
         {jerseyNumber && <span className="mr-2 text-white/70">#{jerseyNumber}</span>}
         {entry.name}
       </>}
-      leading={<>
-        {teamBadge(teamName, "xl")}
-        <DefaultAvatar className="h-14 w-14 sm:h-16 sm:w-16" />
-      </>}
+      leading={teamBadge(teamName, "xl")}
       actions={canToggle && (
         <BandToggle options={[["hitting", "Batting"], ["pitching", "Pitching"]]} value={statsMode} onChange={setStatsMode} />
       )}
       stats={
-        statsMode === "hitting" && battingData ? [["Games", battingData.games], ["AB", battingData.ab]]
-        : statsMode === "pitching" && pitchingData ? [["Games", pitchingData.gr], ["IP", formatInnings(pitchingData.ip)]]
+        statsMode === "hitting" && battingData ? [["Games", battingData.games], ["AB", battingData.ab], ["HR", battingData.hr], ["OPS", fmtAvg(battingData.ops)]]
+        : statsMode === "pitching" && pitchingData ? [["Games", pitchingData.gr], ["IP", formatInnings(pitchingData.ip)], ["ERA", pitchingData.era.toFixed(2)], ["WHIP", pitchingData.whip.toFixed(2)]]
         : undefined
       }
     />
@@ -512,6 +507,8 @@ export default function PlayersTab({
   selectedTeamName?: string
   season: number
 }) {
+  const keepSeason = useKeepJblSeason()
+  const [search, setSearch] = useState("")
   const [mode, setMode] = useState<SimPlayerMode>("batting")
   const [data, setData] = useState<PoolSnapshot | null>(null)
   const [games, setGames] = useState<JblGameJson[]>([])
@@ -550,41 +547,53 @@ export default function PlayersTab({
   // A team's own numbers come from its games, which may be newer than the league file
   const batters = useMemo(() => (selectedTeamName ? battingFromGames(games) : data?.batters ?? []), [selectedTeamName, games, data])
   const pitchers = useMemo(() => (selectedTeamName ? pitchingFromGames(games) : data?.pitchers ?? []), [selectedTeamName, games, data])
-  const filteredBatters = selectedTeamName ? batters.filter((p) => p.team === selectedTeamName) : batters
-  const filteredPitchers = selectedTeamName ? pitchers.filter((p) => p.team === selectedTeamName) : pitchers
+  const query = search.trim().toLowerCase()
+  const matches = (p: SimBatter | SimPitcher) => selectedTeamName
+    ? p.team === selectedTeamName
+    : `${p.name} ${p.team}`.toLowerCase().includes(query)
+  const filteredBatters = batters.filter(p => p.name !== "Automatic Runner" && matches(p))
+  const filteredPitchers = pitchers.filter(matches)
 
   if (error) return <div className="rounded-2xl bg-white p-6 shadow-sm text-sm text-red-500">{error}</div>
   if (!data) return <div className="p-4 text-sm text-gray-500">Loading...</div>
 
   if (selectedTeamName) {
     return (
-      <TeamRosterExplorer
-        teamName={selectedTeamName}
-        batters={filteredBatters}
-        pitchers={filteredPitchers}
-        games={games}
-        league={data.league}
-      />
+      <>
+        <Link to={keepSeason("/jbl?view=players")} className="display-type mb-3 inline-block rounded-lg bg-white px-4 py-2 text-green-900 shadow-sm hover:underline">← All JBL players</Link>
+        <TeamRosterExplorer
+          teamName={selectedTeamName}
+          batters={filteredBatters}
+          pitchers={filteredPitchers}
+          games={games}
+          league={data.league}
+        />
+      </>
     )
   }
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-1 overflow-x-auto rounded-xl bg-[#f7f8f3] p-1">
+      <div className="flex flex-wrap items-center gap-2 rounded-xl bg-white p-3 shadow-sm">
         {(["batting", "pitching"] as const).map((nextMode) => (
           <button
             key={nextMode}
             type="button"
+            aria-pressed={mode === nextMode}
             onClick={() => setMode(nextMode)}
             className={`rounded-lg px-3 py-2 text-sm font-semibold transition ${
-              mode === nextMode ? "bg-white text-green-900 shadow-sm" : "text-gray-500 hover:bg-white hover:text-green-900"
+              mode === nextMode ? "bg-green-900 text-white" : "text-gray-500 hover:bg-white hover:text-green-900"
             }`}
           >
-            {nextMode === "batting" ? "Batting" : "Pitching"}
+            {nextMode === "batting" ? `Batting · ${filteredBatters.length}` : `Pitching · ${filteredPitchers.length}`}
           </button>
         ))}
+        <input type="search" aria-label="Search players or teams" value={search} onChange={e => setSearch(e.target.value)}
+          placeholder="Search players or teams" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm sm:ml-auto sm:w-72" />
       </div>
-      {mode === "batting" ? <BattingView batters={filteredBatters} /> : <PitchingView pitchers={filteredPitchers} />}
+      {!(mode === "batting" ? filteredBatters : filteredPitchers).length
+        ? <p className="rounded-xl bg-white p-6 text-sm">No matches in this list. Try another name or switch categories.</p>
+        : mode === "batting" ? <BattingView batters={filteredBatters} /> : <PitchingView pitchers={filteredPitchers} />}
     </div>
   )
 }

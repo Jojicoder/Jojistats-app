@@ -1,5 +1,3 @@
-import ScoreHeader from "../layout/ScoreHeader"
-
 const SECTIONS: { title: string; note?: string; stats: [string, string, string][] }[] = [
   {
     title: "Batting",
@@ -35,12 +33,10 @@ const SECTIONS: { title: string; note?: string; stats: [string, string, string][
 export default function StatGuide() {
   return (
     <div className="space-y-4">
-      <ScoreHeader eyebrow="Players" title="How to read the stats">
-        <p className="mt-2 text-sm">Choose a team from the menu at the top to see its players.</p>
-      </ScoreHeader>
+      <h2 className="league-section">How to read the stats</h2>
       {SECTIONS.map(({ title, note, stats }) => (
         <section key={title} className="rounded-2xl bg-white p-3 shadow-sm sm:p-4">
-          <h2 className="text-base font-bold text-gray-900">{title}</h2>
+          <h2 className="text-2xl text-gray-900">{title}</h2>
           {note && <p className="mt-1 text-xs text-gray-600">{note}</p>}
           <dl className="mt-3 grid gap-2 sm:grid-cols-2 sm:gap-3 xl:grid-cols-4">
             {stats.map(([key, name, meaning]) => (

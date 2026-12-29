@@ -16,8 +16,8 @@ const logo = (id: number) => `https://www.mlbstatic.com/team-logos/${id}.svg`
 function TeamRow({ team, won, decided, season }: { team: PostseasonTeam; won: boolean; decided: boolean; season: number }) {
   return (
     <Link to={teamPath(team.id, season)} className={`flex items-center gap-2 px-3 py-2 hover:underline ${won ? "bg-green-50" : ""}`}>
-      <img src={logo(team.id)} alt="" className={`h-6 w-6 object-contain ${decided && !won ? "opacity-40" : ""}`} />
-      <span className={`min-w-0 flex-1 truncate text-sm ${won ? "font-black text-gray-900" : decided ? "text-gray-400" : "font-semibold text-gray-700"}`}>
+      <img src={logo(team.id)} alt="" className={`size-9 object-contain ${decided && !won ? "opacity-70" : ""}`} />
+      <span className={`min-w-0 flex-1 text-sm ${won ? "font-black text-gray-900" : decided ? "text-gray-400" : "font-semibold text-gray-700"}`}>
         {team.name}
       </span>
       <span className={`font-mono text-sm font-black tabular-nums ${won ? "text-green-800" : "text-gray-400"}`}>{team.wins}</span>
@@ -42,7 +42,7 @@ function SeriesCard({ series, teamsById, season }: { series: PostseasonSeries; t
             <Link
               key={game.gamePk}
               to={withSeason(`/mlb/games/${game.gamePk}`, season)}
-              className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-600 hover:bg-gray-200"
+              className="rounded-lg bg-gray-100 px-3 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-200"
             >
               {label}
             </Link>
@@ -89,10 +89,10 @@ export default function PlayoffsTab({ season }: { season: number }) {
       <div className={champion ? "rounded-2xl bg-white p-3 shadow-sm" : "hidden"}>
         {champion && (
           <div className="flex items-center gap-3 rounded-xl bg-amber-50 px-4 py-3 ring-1 ring-amber-200">
-            <img src={logo(champion.id)} alt="" className="h-10 w-10 object-contain" />
+            <img src={logo(champion.id)} alt="" className="size-16 object-contain" />
             <div>
-              <div className="text-[10px] font-black uppercase tracking-widest text-amber-700">World Series champion</div>
-              <Link to={teamPath(champion.id, season)} className="font-black text-gray-900 hover:underline">{champion.name}</Link>
+              <div className="text-xs font-black uppercase tracking-widest text-amber-800">World Series champion</div>
+              <Link to={teamPath(champion.id, season)} className="display-type text-3xl leading-none text-gray-900 hover:underline">{champion.name}</Link>
             </div>
           </div>
         )}
@@ -114,13 +114,13 @@ export default function PlayoffsTab({ season }: { season: number }) {
         if (rounds.length === 0) return null
         return (
           <section key={league} className="space-y-3">
-            <h3 className="text-xs font-black uppercase tracking-widest text-gray-500">
+            <h3 className="league-section">
               {league === "AL" ? "American League" : "National League"}
             </h3>
-            <div className="grid gap-5 md:grid-cols-3">
+            <div className="grid gap-5 lg:grid-cols-3">
               {rounds.map((round) => (
                 <div key={round.key} className="flex flex-col gap-2">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-gray-400">{round.name}</div>
+                  <div className="display-type border-b-2 border-slate-300 pb-2 text-xl text-slate-800">{round.name}</div>
                   <div className="flex flex-1 flex-col justify-around gap-3">
                     {series
                       ?.filter((s) => s.round === round.key && s.league === league)
@@ -137,8 +137,8 @@ export default function PlayoffsTab({ season }: { season: number }) {
 
       {worldSeries && (
         <section className="space-y-3">
-          <h3 className="text-xs font-black uppercase tracking-widest text-gray-500">World Series</h3>
-          <div className="md:w-1/3">
+          <h3 className="league-section">World Series</h3>
+          <div className="lg:w-1/3">
             <SeriesCard series={worldSeries} teamsById={teamsById} season={season} />
           </div>
         </section>

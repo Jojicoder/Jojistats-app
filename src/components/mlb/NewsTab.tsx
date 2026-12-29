@@ -62,6 +62,7 @@ export default function NewsTab({ selectedTeamId, season }: { selectedTeamId?: n
   const paddedMonth = String(month).padStart(2, "0")
   const startDate = isPastSeason ? `${season}-${paddedMonth}-01` : isoDaysAgo(days)
   const endDate = isPastSeason ? `${season}-${paddedMonth}-${lastDay}` : isoDaysAgo(0)
+  const [query, setQuery] = useState("")
   const [filter, setFilter] = useState<Filter>("all")
   const [hideMinors, setHideMinors] = useState(true)
   const [items, setItems] = useState<MlbTransaction[] | null>(null)
@@ -96,6 +97,7 @@ export default function NewsTab({ selectedTeamId, season }: { selectedTeamId?: n
         seen.add(key)
         return true
       })
+      .filter(t => t.description.toLowerCase().includes(query.trim().toLowerCase()))
       .filter((t) => filter === "all" || CATEGORY[t.type] === filter)
       .filter((t) => !hideMinors || !/minor league/i.test(t.description))
       .filter((t) => !selectedTeamId || t.toTeamId === selectedTeamId || t.fromTeamId === selectedTeamId)
@@ -104,15 +106,21 @@ export default function NewsTab({ selectedTeamId, season }: { selectedTeamId?: n
         // Trades first within a day.
         return Number(b.type === "Trade") - Number(a.type === "Trade")
       })
-  }, [items, filter, hideMinors, selectedTeamId])
+  }, [items, filter, hideMinors, selectedTeamId, query])
 
   return (
     <div className="space-y-4">
       <div className="space-y-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="league-section">Transactions {items && `· ${visible.length}`}</h2>
+          <input type="search" value={query} onChange={e => { setQuery(e.target.value); setShown(PAGE_SIZE) }}
+            aria-label="Search transactions" placeholder="Search players or clubs" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm sm:w-72" />
+        </div>
         <div className="flex flex-wrap gap-2">
           {FILTERS.map(({ key, label }) => (
             <button
               key={key}
+              aria-pressed={filter === key}
               onClick={() => setFilter(key)}
               className={`rounded-full px-3 py-1 text-xs font-bold ${filter === key ? "bg-green-900 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"}`}
             >
@@ -169,12 +177,12 @@ export default function NewsTab({ selectedTeamId, season }: { selectedTeamId?: n
         <div className="rounded-2xl bg-white p-6 text-sm text-gray-500 shadow-sm">No moves match these filters.</div>
       )}
 
-      <div className="space-y-2">
+      <div className="grid gap-3 lg:grid-cols-2">
         {visible.slice(0, shown).map((t) => {
           const category = CATEGORY[t.type]
           return (
             <article key={t.id} className="flex gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5">
-              <div className="hidden shrink-0 flex-col gap-1 sm:flex">
+              <div className="flex shrink-0 flex-col gap-1">
                 {[t.fromTeamId, t.toTeamId].filter((id): id is number => id !== null).map((id) => (
                   <Link key={id} to={teamPath(id, season)}>
                     <img src={logo(id)} alt="" className="h-8 w-8 object-contain" />
@@ -182,7 +190,7 @@ export default function NewsTab({ selectedTeamId, season }: { selectedTeamId?: n
                 ))}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2 text-[10px] font-black uppercase tracking-widest text-gray-400">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-black uppercase tracking-widest text-slate-600">
                   <span className={`rounded px-1.5 py-0.5 ${TYPE_STYLE[category]}`}>{t.type}</span>
                   <span>{formatDate(t.date)}</span>
                 </div>

@@ -136,9 +136,9 @@ export default function TodayGamesTab({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-green-700">
-              {isToday ? "Today's Games" : "JBL Schedule"}
+              {isToday ? "Today" : "Schedule"} {games && `· ${games.length} ${games.length === 1 ? "game" : "games"}`}
             </p>
-            <h2 className="mt-1 text-lg font-extrabold text-green-950">
+            <h2 className="mt-1 text-3xl leading-none text-green-950">
               {displayDate.toLocaleDateString("en-US", {
                 weekday: "long",
                 month: "long",
@@ -147,16 +147,24 @@ export default function TodayGamesTab({
               })}
             </h2>
           </div>
-          <input
-            type="date"
-            value={selectedDate}
-            onChange={(event) => event.target.value && setSelectedDate(event.target.value)}
-            aria-label="Select game date"
-            className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-700"
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            {openingDay && selectedDate !== openingDay && (
+              <button className="rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-800 hover:bg-slate-200" onClick={() => setSelectedDate(openingDay)}>Opening day</button>
+            )}
+            {!isToday && season === current && (
+              <button className="rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-800 hover:bg-slate-200" onClick={() => setSelectedDate(today)}>Today</button>
+            )}
+            <input
+              type="date"
+              value={selectedDate}
+              onChange={(event) => event.target.value && setSelectedDate(event.target.value)}
+              aria-label="Select game date"
+              className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-700"
+            />
+          </div>
         </div>
         <div className="mt-4 overflow-x-auto pb-1">
-          <div className="grid min-w-[455px] grid-cols-7 gap-1 sm:min-w-[560px] sm:gap-2">
+          <div className="grid grid-cols-7 gap-1 sm:gap-2">
             {weekDates.map((dateValue) => {
               const date = parseLocalDate(dateValue)
               const isSelected = dateValue === selectedDate
@@ -176,10 +184,10 @@ export default function TodayGamesTab({
                       : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
                   }`}
                 >
-                  <span className="block text-[9px] font-bold uppercase tracking-wide">
+                  <span className="block text-[11px] font-bold uppercase tracking-wide">
                     {date.toLocaleDateString("en-US", { weekday: "short" })}
                   </span>
-                  <span className="block text-base font-extrabold leading-none">
+                  <span className="block text-2xl font-extrabold leading-none">
                     {date.getDate()}
                   </span>
                   <span className="mt-0.5 block h-2.5 text-[8px] font-bold uppercase">
@@ -205,11 +213,11 @@ export default function TodayGamesTab({
       {games?.length === 0 && (
         <div className="rounded-2xl bg-white px-6 py-10 text-center shadow-sm">
           <p className="text-lg font-bold text-gray-800">
-            {isToday ? "Off day — no games today" : "No games scheduled"}
+            {isToday ? "No games today" : "No games scheduled"}
           </p>
           {!isToday && (
             <p className="mt-1 text-sm text-gray-500">
-              JBL has no games for this date. Try the previous or next day.
+              Choose another date on the calendar to see the day’s matchups.
             </p>
           )}
           <div className="mt-4 flex justify-center gap-2">

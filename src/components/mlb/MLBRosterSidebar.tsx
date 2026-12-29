@@ -1,3 +1,4 @@
+import { useState } from "react"
 import type { RosterPlayer } from "./types"
 
 type PitchingRole = "starter" | "reliever" | "closer"
@@ -40,18 +41,24 @@ export default function MLBRosterSidebar({
   onSortChange,
   onSelectPlayer,
 }: Props) {
+  const [query, setQuery] = useState("")
+  const filtered = sortedRoster.filter(player =>
+    `${player.person.fullName} ${player.jerseyNumber ?? ""}`.toLowerCase().includes(query.trim().toLowerCase())
+  )
   return (
     <div className="rounded-2xl bg-white p-4 shadow-sm">
       {!selectedTeamId ? (
         <p className="text-sm text-gray-400">Select a team from the dropdown above.</p>
       ) : (
         <>
-          <h2 className="text-base font-bold text-gray-900">Team Roster</h2>
+          <h2 className="league-section">Team roster</h2>
           <p className="mt-0.5 text-sm text-gray-500">
             {rosterLoading ? "Loading..." : `${roster.length} players`}
           </p>
           {!rosterLoading && roster.length > 0 && (
             <>
+              <input type="search" aria-label="Find a player" placeholder="Name or jersey number" value={query}
+                onChange={e => setQuery(e.target.value)} className="mt-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
               <p className="mt-3 text-xs font-bold uppercase tracking-widest text-gray-400">Sort by</p>
               <select
                 value={rosterSort}
@@ -63,7 +70,8 @@ export default function MLBRosterSidebar({
                 <option value="num">Jersey Number</option>
               </select>
               <div className="max-h-80 space-y-2 overflow-y-auto lg:max-h-[60vh]">
-                {sortedRoster.map((player) => {
+                {!filtered.length && <p className="py-2 text-sm text-slate-600">No players match your search.</p>}
+                {filtered.map((player) => {
                   const isSelected = selectedPlayer?.person.id === player.person.id
                   const rosterPitchingRole = isSelected
                     ? pitchingRole

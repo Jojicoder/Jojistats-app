@@ -71,6 +71,7 @@ export default function StandingsTab({
       {([["division", "Divisions"], ["wildcard", "Wild Card"]] as const).map(([key, label]) => (
         <button
           key={key}
+          aria-pressed={shownMode === key}
           onClick={() => setMode(key)}
           className={`rounded-full px-4 py-1.5 text-sm font-bold ${shownMode === key ? "bg-green-900 text-white" : "bg-white text-gray-600 shadow-sm hover:bg-gray-50"}`}
         >
@@ -96,17 +97,17 @@ export default function StandingsTab({
         const leagueDivs = sorted.filter((d) => d.name.startsWith(prefix))
         return (
           <section key={prefix}>
-            <h2 className="mb-3 text-sm font-extrabold uppercase tracking-widest text-green-900">
+            <h2 className="league-section mb-3">
               {name}
             </h2>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {leagueDivs.map((div) => (
                 <div key={div.name} className="rounded-2xl bg-white p-4 shadow-sm">
-                  <p className="mb-3 text-xs font-bold uppercase tracking-widest text-green-700">
+                  <p className="display-type mb-3 text-xl text-green-700">
                     {div.name.replace("American League", "AL").replace("National League", "NL")}
                   </p>
                   <div className="overflow-x-auto">
-                  <table className="w-full min-w-[260px] text-xs">
+                  <table className="w-full min-w-[260px] text-sm">
                     <thead>
                       <tr className="border-b border-gray-100 text-gray-400">
                         <th className="pb-1.5 text-left font-semibold">Team</th>
@@ -126,15 +127,15 @@ export default function StandingsTab({
                           className={`border-b border-gray-50 last:border-0 ${
                             isSelected
                               ? "border-l-4 border-l-green-900 bg-green-50"
-                              : ""
+                              : i === 0 ? "bg-slate-50" : ""
                           }`}
                         >
-                          <td className="py-1.5 pr-2">
+                          <td className="py-3 pr-2">
                             <div className="flex items-center gap-1.5">
                               <img
                                 src={`https://www.mlbstatic.com/team-logos/${row.team.id}.svg`}
                                 alt=""
-                                className="h-5 w-5 shrink-0 object-contain"
+                                className="size-8 shrink-0 object-contain"
                               />
                               <Link
                                 to={teamPath(row.team.id, season)}

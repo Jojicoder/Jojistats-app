@@ -22,29 +22,29 @@ function formatDate(date: string) {
   })
 }
 
-function NewsCard({ item }: { item: NewsItem }) {
+function NewsCard({ item, featured }: { item: NewsItem; featured: boolean }) {
   const keepSeason = useKeepJblSeason()
   const lead = item.teams[0]
   const color = lead ? teamColors(lead).primary : "#6b7280"
   return (
     <article
-      className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5"
+      className="h-full overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5"
       style={{ borderLeft: `4px solid ${color}` }}
     >
       <div className="flex gap-4 p-4">
-        <div className="hidden shrink-0 flex-col gap-2 sm:flex">
+        <div className="flex shrink-0 flex-col gap-2">
           {item.teams.slice(0, 2).map((team) => (
-            <span key={team}>{teamBadge(team, "xl")}</span>
+            <span key={team}>{teamBadge(team, featured ? "lg" : "md")}</span>
           ))}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2 text-[10px] font-black uppercase tracking-widest text-gray-400">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-black uppercase tracking-widest text-slate-600">
             <span>{NEWS_CATEGORY_LABELS[item.category]}</span>
             {item.importance === 3 && (
               <span className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-700">{IMPORTANCE_LABEL[3]}</span>
             )}
           </div>
-          <h3 className="mt-1 text-base font-black leading-snug text-gray-900">{item.headline}</h3>
+          <h3 className={`mt-1 font-bold leading-tight text-slate-900 ${featured ? "display-type text-3xl sm:text-4xl" : "text-lg"}`}>{item.headline}</h3>
           <p className="mt-1 text-sm leading-relaxed text-gray-600">{item.body}</p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {item.gameId && (
@@ -151,10 +151,11 @@ export default function NewsTab({
   return (
     <div className="space-y-5">
       <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
-        <p className="mt-1 text-sm text-gray-500">
-          Streaks, milestones, division races and the postseason, written from the season data.
-        </p>
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="jbl-section">Latest stories</h2>
+          <span className="text-sm text-slate-600">{shown.length} of {filtered.length}</span>
+        </div>
+        <div className="flex flex-wrap gap-2">
           {CATEGORY_ORDER.map((key) => (
             <button
               key={key}
@@ -163,6 +164,7 @@ export default function NewsTab({
                 setCategory(key)
                 setVisible(PAGE_SIZE)
               }}
+              aria-pressed={category === key}
               className={chip(category === key)}
             >
               {NEWS_CATEGORY_LABELS[key]} <span className="opacity-60">{counts[key] ?? 0}</span>
@@ -203,10 +205,14 @@ export default function NewsTab({
 
       {groups.map((group) => (
         <section key={group.date} className="space-y-3">
-          <h3 className="text-xs font-black uppercase tracking-widest text-gray-500">{formatDate(group.date)}</h3>
-          {group.items.map((item) => (
-            <NewsCard key={item.id} item={item} />
-          ))}
+          <h3 className="jbl-section">{formatDate(group.date)}</h3>
+          <div className="grid gap-3 lg:grid-cols-2">
+            {group.items.map((item) => (
+              <div key={item.id} className={item === shown[0] || group.items.length === 1 ? "lg:col-span-2" : ""}>
+                <NewsCard item={item} featured={item === shown[0]} />
+              </div>
+            ))}
+          </div>
         </section>
       ))}
 

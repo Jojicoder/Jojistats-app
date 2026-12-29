@@ -1,3 +1,4 @@
+import "./league.css"
 import type { CSSProperties, ReactNode } from "react"
 import Header, { type HeaderProps } from "./Header"
 import TopTabs, { type TabItem } from "./TopTabs"
@@ -8,7 +9,7 @@ type PageShellProps = {
   headerProps: HeaderProps
   onChangeView: (view: string) => void
   tabs: TabItem[]
-  variant?: "default" | "mlb" | "team"
+  variant?: "default" | "mlb" | "team" | "jbl"
   style?: CSSProperties
   contentClassName?: string
 }
@@ -28,7 +29,7 @@ export default function PageShell({
 }: PageShellProps) {
   return (
     <div
-      className={`${variant === "mlb" || variant === "team" ? "mlb-themed" : ""} flex flex-1 flex-col bg-[#faf9f2]`}
+      className={`${variant === "jbl" ? "mlb-themed league-shell jbl-themed" : variant === "mlb" ? "mlb-themed league-shell" : variant === "team" ? "mlb-themed" : ""} flex flex-1 flex-col bg-[#faf9f2]`}
       style={style}
     >
       <Header {...headerProps} />

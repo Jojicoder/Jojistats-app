@@ -12,11 +12,11 @@ function LeaderCard({ board }: { board: Board }) {
   const color = teamColors(first.team).primary
   return (
     <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
-      <div className="px-4 pt-3 text-[10px] font-black uppercase tracking-widest text-green-900">{board.label}</div>
+      <div className="px-4 pt-3 jbl-section">{board.label}</div>
       <div className="flex items-center gap-3 px-4 py-3" style={{ borderLeft: `4px solid ${color}` }}>
-        {teamBadge(first.team, "xl")}
+        {teamBadge(first.team, "lg")}
         <div className="min-w-0 flex-1">
-          <div className="truncate text-sm font-black text-gray-900">{first.name}</div>
+          <Link className="display-type block text-xl leading-tight text-slate-900 hover:underline" to={keepSeason(`/jbl?view=players&team=${encodeURIComponent(first.team)}&player=${encodeURIComponent(first.name)}`)}>{first.name}</Link>
           <Link to={keepSeason(`/jbl/teams/${jblTeamSlug(first.team)}`)} className="truncate text-xs text-gray-500 hover:underline">
             {first.team}
           </Link>
@@ -27,9 +27,9 @@ function LeaderCard({ board }: { board: Board }) {
         {rest.map((entry, index) => (
           <li key={`${entry.team}:${entry.name}`} className="flex items-center gap-2 px-4 py-1.5 text-xs">
             <span className="w-4 text-gray-400">{index + 2}</span>
-            <span className="min-w-0 flex-1 truncate font-semibold text-gray-700">
+            <Link className="min-w-0 flex-1 truncate font-semibold text-gray-700 hover:underline" to={keepSeason(`/jbl?view=players&team=${encodeURIComponent(entry.team)}&player=${encodeURIComponent(entry.name)}`)}>
               {entry.name} <span className="font-normal text-gray-400">· {entry.team}</span>
-            </span>
+            </Link>
             <span className="font-mono tabular-nums text-gray-600">{entry.value}</span>
           </li>
         ))}
@@ -39,6 +39,7 @@ function LeaderCard({ board }: { board: Board }) {
 }
 
 export default function LeadersTab({ season }: { season: number }) {
+  const [category, setCategory] = useState("All")
   const [stats, setStats] = useState<JblSeasonStats | null | undefined>(undefined)
 
   useEffect(() => {
@@ -55,14 +56,20 @@ export default function LeadersTab({ season }: { season: number }) {
   return (
     <div className="space-y-5">
       <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
-        <p className="mt-1 text-xs text-gray-500">
+        <div className="mb-3 flex gap-2">
+          {["All", "Batting", "Pitching"].map(label => (
+            <button key={label} aria-pressed={category === label} onClick={() => setCategory(label)}
+              className={`rounded-full px-4 py-1.5 text-sm ${category === label ? "bg-green-900" : "bg-slate-100 hover:bg-slate-200"}`}>{label}</button>
+          ))}
+        </div>
+        <p className="text-sm text-slate-600">
           Through {stats.throughDate} · {stats.gamesPlayed} games. Rate stats need {stats.qualifying.pa} plate appearances
           (batting) or {Math.floor(stats.qualifying.outs / 3)} innings (pitching).
         </p>
       </div>
-      {([["Batting", data.batting], ["Pitching", data.pitching]] as const).map(([title, list]) => (
+      {([["Batting", data.batting], ["Pitching", data.pitching]] as const).filter(([title]) => category === "All" || category === title).map(([title, list]) => (
         <section key={title} className="space-y-3">
-          <h3 className="text-xs font-black uppercase tracking-widest text-gray-500">{title}</h3>
+          <h3 className="jbl-section">{title}</h3>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {list.map((board) => (
               <LeaderCard key={board.key} board={board} />

@@ -1,8 +1,9 @@
+import { useMlbTeams } from "../hooks/useMlbTeams"
+import SeasonForm from "../components/mlb/SeasonForm"
 import { useEffect, useMemo, useState } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
 import PageShell from "../components/layout/PageShell"
 import {
-  getAllTeams,
   getRoster,
   getTeam,
   getTeamSchedule,
@@ -42,7 +43,6 @@ export default function MLBTeamPage() {
   const pageKey = `${teamId}:${season}`
 
   const [team, setTeam] = useState<MLBTeam | null>(null)
-  const [teams, setTeams] = useState<MLBTeam[]>([])
   const [roster, setRoster] = useState<RosterPlayer[]>([])
   const [stats, setStats] = useState<MLBTeamStats | null>(null)
   const [schedule, setSchedule] = useState<MLBGame[]>([])
@@ -51,12 +51,7 @@ export default function MLBTeamPage() {
   const [showAllGames, setShowAllGames] = useState(false)
   const isValidTeamId = Number.isInteger(teamId) && teamId > 0
 
-  // The header list always shows today's teams, whatever season is open
-  useEffect(() => {
-    getAllTeams()
-      .then((all) => setTeams([...all].sort((a, b) => a.name.localeCompare(b.name))))
-      .catch(() => {})
-  }, [])
+  const teams = useMlbTeams(season)
 
   useResetOnChange([pageKey], () => {
     setShowAllGames(false)
@@ -114,7 +109,7 @@ export default function MLBTeamPage() {
 
   const completedGames = useMemo(
     () => schedule
-      .filter((game) => game.status.abstractGameState === "Final")
+      .filter((game) => game.status.abstractGameState === "Final" && game.teams.home.score != null && game.teams.away.score != null)
       .sort((a, b) => b.gameDate.localeCompare(a.gameDate)),
     [schedule]
   )
@@ -166,15 +161,16 @@ export default function MLBTeamPage() {
         )}
 
         {!loading && !error && team && stats && (
-          <div className="space-y-5">
+          <div className="league-content mx-auto max-w-[1500px] space-y-5">
             <ScoreHeader
+              className="league-heading rounded-2xl"
               eyebrow={<>{team.division?.name ?? team.league?.name ?? "MLB Team"} · {season} Season</>}
               title={team.name}
               leading={
                 <img
                   src={`https://www.mlbstatic.com/team-logos/team-cap-on-dark/${team.id}.svg`}
                   alt={`${team.name} logo`}
-                  className="h-14 w-14 shrink-0 object-contain sm:h-16 sm:w-16"
+                  className="size-20 shrink-0 object-contain sm:size-28"
                 />
               }
               actions={team.venue?.name && <span className="rounded-full bg-black/25 px-3 py-1 text-xs font-bold">{team.venue.name}</span>}
@@ -186,10 +182,30 @@ export default function MLBTeamPage() {
               ]}
             />
 
+            <SeasonForm games={completedGames} teamId={teamId} />
             <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
               <div className="min-w-0 flex-1 space-y-5">
+                <SectionCard title="Team Batting">
+                  <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3">
+                    <MlbStatTile label="AVG" value={String(stats.hitting.avg ?? "—")} />
+                    <MlbStatTile label="OBP" value={String(stats.hitting.obp ?? "—")} />
+                    <MlbStatTile label="OPS" value={String(stats.hitting.ops ?? "—")} />
+                    <MlbStatTile label="HR" value={String(stats.hitting.homeRuns ?? "—")} />
+                    <MlbStatTile label="RBI" value={String(stats.hitting.rbi ?? "—")} />
+                  </div>
+                </SectionCard>
+
+                <SectionCard title="Team Pitching">
+                  <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3">
+                    <MlbStatTile label="ERA" value={String(stats.pitching.era ?? "—")} />
+                    <MlbStatTile label="WHIP" value={String(stats.pitching.whip ?? "—")} />
+                    <MlbStatTile label="IP" value={String(stats.pitching.inningsPitched ?? "—")} />
+                    <MlbStatTile label="SO" value={String(stats.pitching.strikeOuts ?? "—")} />
+                    <MlbStatTile label="BB" value={String(stats.pitching.baseOnBalls ?? "—")} />
+                  </div>
+                </SectionCard>
                 <SectionCard title="Roster">
-                  <div className="mt-4 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                  <div className="mt-4 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-4">
                     {sortedRoster.map((player) => {
                       const card = (
                         <>
@@ -216,29 +232,9 @@ export default function MLBTeamPage() {
                     })}
                   </div>
                 </SectionCard>
-
-                <SectionCard title="Team Batting">
-                  <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3">
-                    <MlbStatTile label="AVG" value={String(stats.hitting.avg ?? "—")} />
-                    <MlbStatTile label="OBP" value={String(stats.hitting.obp ?? "—")} />
-                    <MlbStatTile label="OPS" value={String(stats.hitting.ops ?? "—")} />
-                    <MlbStatTile label="HR" value={String(stats.hitting.homeRuns ?? "—")} />
-                    <MlbStatTile label="RBI" value={String(stats.hitting.rbi ?? "—")} />
-                  </div>
-                </SectionCard>
-
-                <SectionCard title="Team Pitching">
-                  <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3">
-                    <MlbStatTile label="ERA" value={String(stats.pitching.era ?? "—")} />
-                    <MlbStatTile label="WHIP" value={String(stats.pitching.whip ?? "—")} />
-                    <MlbStatTile label="IP" value={String(stats.pitching.inningsPitched ?? "—")} />
-                    <MlbStatTile label="SO" value={String(stats.pitching.strikeOuts ?? "—")} />
-                    <MlbStatTile label="BB" value={String(stats.pitching.baseOnBalls ?? "—")} />
-                  </div>
-                </SectionCard>
               </div>
 
-              <aside className="shrink-0 lg:w-72">
+              <aside className="shrink-0 lg:w-80">
                 <div className="rounded-2xl bg-white p-5 shadow-sm lg:sticky lg:top-4">
                   <h2 className="text-base font-bold text-gray-900">{isPastSeason ? "Results" : "Recent Results"}</h2>
                   <p className="mt-0.5 text-xs text-gray-400">
@@ -289,7 +285,7 @@ function GameResult({ game, teamId }: { game: MLBGame; teamId: number }) {
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-gray-900">
-            vs {opponent.team.name}
+            {game.teams.home.team.id === teamId ? "vs" : "at"} {opponent.team.name}
           </p>
           <p className="text-xs text-gray-400">
             {new Date(game.gameDate).toLocaleDateString("en-US", {

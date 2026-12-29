@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react"
+import { useMlbTeams } from "../hooks/useMlbTeams"
+import { useEffect } from "react"
 import { useNavigate, useSearchParams } from "react-router-dom"
-import ScoreHeader from "../components/layout/ScoreHeader"
+import LeagueBanner from "../components/layout/LeagueBanner"
+import ClubDirectory from "../components/mlb/ClubDirectory"
 import PageShell from "../components/layout/PageShell"
 import PlayersTab from "../components/mlb/PlayersTab"
 import ArchiveTab from "../components/mlb/ArchiveTab"
@@ -9,44 +11,34 @@ import NewsTab from "../components/mlb/NewsTab"
 import PlayoffsTab from "../components/mlb/PlayoffsTab"
 import StandingsTab from "../components/mlb/StandingsTab"
 import TodayGamesTab from "../components/mlb/TodayGamesTab"
-import { getAllTeams } from "../api/mlb"
 import SeasonSelect from "../components/mlb/SeasonSelect"
 import { teamPath } from "../components/mlb/teamPath"
 import { useMlbSeason } from "../hooks/useMlbSeason"
 import { leagueTabs, MLB_TABS, parseView, type MlbView } from "../config/leagueTabs"
-import type { MLBTeam } from "../components/mlb/types"
-import LeagueIntro, { type LeagueIntroTab } from "../components/layout/LeagueIntro"
 import { applyGlobalMLBTheme, clearGlobalMLBTheme, getTeamThemeStyle } from "../components/mlb/teamTheme"
 
-const MLB_INTRO_TABS: readonly LeagueIntroTab[] = [
-  { view: "players", label: "Players", text: "Look up players and their stats for the selected season." },
-  { view: "today", label: "Today's Games", text: "Scores and the schedule for the selected day." },
-  { view: "news", label: "News", text: "Transactions: trades, signings and other roster moves." },
-  { view: "standings", label: "Standings", text: "Division standings and team records." },
-  { view: "leaders", label: "Leaders", text: "Who leads the league in batting and pitching." },
-  { view: "playoffs", label: "Playoffs", text: "The postseason bracket and results." },
-  { view: "archive", label: "Archive", text: "Past seasons with their awards and postseason results." },
-]
+const descriptions: Record<MlbView, string> = {
+  team: "Explore regular-season records, rosters and results from the MLB Stats API. Choose a season back to 1901.",
+  players: "Pick a club to search its roster, compare splits and explore individual game logs.",
+  today: "Choose a date for matchups, live scores and box scores.",
+  news: "Track trades, signings and roster moves. Select a club to narrow the list.",
+  standings: "Compare win percentages and games behind across both leagues.",
+  leaders: "Explore the top five in each category and open a player’s season stats.",
+  playoffs: "Follow each series through the bracket. Open a finished game to see the box score.",
+  archive: "Revisit the season’s best records, award winners and postseason results.",
+}
 
 export default function MLBPage() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const requestedView = searchParams.get("view")
-  const initialView = parseView(MLB_TABS, requestedView)
+  const activeView = parseView(MLB_TABS, requestedView)
   const initialTeamId = Number(searchParams.get("teamId"))
   const initialPlayerId = Number(searchParams.get("playerId"))
   const { season, setSeason } = useMlbSeason()
-  const [activeView, setActiveView] = useState<MlbView>(initialView)
-  const [mlbTeams, setMlbTeams] = useState<MLBTeam[]>([])
-  const [selectedTeamId, setSelectedTeamId] = useState<number | null>(
-    Number.isInteger(initialTeamId) && initialTeamId > 0 ? initialTeamId : null
-  )
+  const selectedTeamId = Number.isInteger(initialTeamId) && initialTeamId > 0 ? initialTeamId : null
 
-  useEffect(() => {
-    getAllTeams()
-      .then((data) => setMlbTeams([...data].sort((a, b) => a.name.localeCompare(b.name))))
-      .catch(() => {})
-  }, [])
+  const mlbTeams = useMlbTeams(season)
 
   useEffect(() => {
     if (activeView === "team" && selectedTeamId) {
@@ -63,9 +55,9 @@ export default function MLBPage() {
 
   const handleChangeTeam = (name: string) => {
     const team = mlbTeams.find((candidate) => candidate.name === name)
-    setSelectedTeamId(team?.id ?? null)
     setSearchParams((current) => {
       const next = new URLSearchParams(current)
+      next.delete("playerId")
       if (team) next.set("teamId", String(team.id))
       else next.delete("teamId")
       next.set("view", activeView)
@@ -75,16 +67,10 @@ export default function MLBPage() {
 
   const handleChangeView = (view: string) => {
     const nextView = view as MlbView
-    if (nextView === "team") {
-      if (selectedTeamId) {
-        navigate(teamPath(selectedTeamId, season))
-      } else {
-        setActiveView("team")
-      }
+    if (nextView === "team" && selectedTeamId) {
+      navigate(teamPath(selectedTeamId, season))
       return
     }
-
-    setActiveView(nextView)
     setSearchParams((current) => {
       const next = new URLSearchParams(current)
       next.set("view", nextView)
@@ -107,22 +93,17 @@ export default function MLBPage() {
       onChangeView={handleChangeView}
       tabs={leagueTabs(MLB_TABS)}
     >
-        {activeView !== "team" && activeView !== "players" && (
-          <ScoreHeader
-            className="mb-4 rounded-2xl"
-            eyebrow={<>MLB{season ? ` · ${season} Season` : ""}</>}
-            title={MLB_TABS.find((tab) => tab.view === activeView)?.label}
+      <div className="league-content mx-auto max-w-[1500px] space-y-4">
+        {!(activeView === "players" && selectedTeamId) && (
+          <LeagueBanner
+            label={`MLB · ${season} season`}
+            title={MLB_TABS.find(tab => tab.view === activeView)?.label ?? "MLB"}
+            description={descriptions[activeView]}
+            logo={selectedTeamId ? `https://www.mlbstatic.com/team-logos/team-cap-on-dark/${selectedTeamId}.svg` : undefined}
           />
         )}
-        {activeView === "team" && (
-          <LeagueIntro
-            label="MLB"
-            title="Major League Baseball, season by season"
-            lead="Real MLB data from the MLB Stats API. Use the season picker at the top to look at any season back to 1901."
-            facts={["Seasons since 1901", "Data: MLB Stats API"]}
-            tabs={MLB_INTRO_TABS}
-            onOpenTab={handleChangeView}
-          />
+        {(activeView === "team" || (activeView === "players" && !selectedTeamId)) && (
+          <ClubDirectory key={`${season}-${activeView}`} season={season} teams={mlbTeams} players={activeView === "players"} />
         )}
         {activeView === "today" && <TodayGamesTab selectedTeamId={selectedTeamId} season={season} />}
         {activeView === "standings" && <StandingsTab selectedTeamId={selectedTeamId} season={season} />}
@@ -142,6 +123,7 @@ export default function MLBPage() {
             }
           />
         )}
+      </div>
     </PageShell>
   )
 }

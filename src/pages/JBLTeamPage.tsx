@@ -1,13 +1,13 @@
 import { formatInnings } from "../components/jbl/innings"
 import { useEffect, useMemo, useState } from "react"
 import ColorStatTile from "../components/ui/ColorStatTile"
-import ScoreHeader from "../components/layout/ScoreHeader"
+import { TeamBanner, SeasonReport } from "../components/jbl/TeamProfile"
 import { Link, useNavigate, useParams } from "react-router-dom"
 import PageShell from "../components/layout/PageShell"
 import { getJblData, getJblVisibleGames, type JblTeam, getJblSeasonOverview, JBL_SEASONS, jblTeamSlug } from "../api/jbl"
 import { battingFromGames, fmtAvg, pitchingFromGames } from "../components/jbl/stats"
 import { filterRevealedGames } from "../components/jbl/gameReveal"
-import { jblThemeStyle, teamBadge } from "../components/jbl/teamTheme"
+import { jblThemeStyle, teamLogoUrl } from "../components/jbl/teamTheme"
 import { getStatColor } from "../components/mlb/playerStats"
 import type { GameData, SimBatter, SimPitcher } from "../components/jbl/types"
 import { JBL_TABS, leagueTabs } from "../config/leagueTabs"
@@ -44,7 +44,7 @@ export default function JBLTeamPage() {
   const { season, current, setSeason } = useJblSeason()
   const keepSeason = useKeepJblSeason()
 
-  useResetOnChange([season], () => {
+  useResetOnChange([season, teamId], () => {
     setTeams([])
     setBatters([])
     setPitchers([])
@@ -60,10 +60,7 @@ export default function JBLTeamPage() {
 
     async function load() {
       try {
-        if (!(await getJblSeasonOverview(year)).played) {
-          if (!cancelled) setError(`No games have been played in ${year} yet.`)
-          return
-        }
+        if (!(await getJblSeasonOverview(year)).played) return
         const { teams, visibleThrough } = await getJblData(undefined, year)
         const rawGames = filterRevealedGames(await getJblVisibleGames(visibleThrough, year, ALL_TEAMS.find((name) => jblTeamSlug(name) === teamId)))
         if (cancelled) return
@@ -92,7 +89,7 @@ export default function JBLTeamPage() {
   }
 
   const teamBatters = useMemo(
-    () => (team ? batters.filter((p) => p.team === team.name).sort((a, b) => a.name.localeCompare(b.name)) : []),
+    () => (team ? batters.filter((p) => p.team === team.name && p.name !== "Automatic Runner").sort((a, b) => a.name.localeCompare(b.name)) : []),
     [batters, team]
   )
   const teamPitchers = useMemo(
@@ -109,7 +106,7 @@ export default function JBLTeamPage() {
 
   return (
     <PageShell
-      variant="mlb"
+      variant="jbl"
       style={jblThemeStyle(teamName)}
       headerProps={{
         teamName,
@@ -132,16 +129,23 @@ export default function JBLTeamPage() {
         </div>
       )}
 
-      {!loading && (error || !team) && (
+      {!loading && !error && !team && teamName && season && (
+        <div className="mx-auto max-w-[1500px]">
+          <TeamBanner name={teamName} season={season}>
+            <p className="bg-white p-6 text-slate-700">No games have been played in {season} yet. Explore Team Identity for the club’s approach to the season.</p>
+          </TeamBanner>
+        </div>
+      )}
+
+      {!loading && (error || !teamName) && (
         <div className="rounded-2xl bg-white p-6 text-sm text-red-500 shadow-sm">
           {error || "Team not found."}
         </div>
       )}
 
       {!loading && team && (
-        <div className="space-y-5">
+        <div className="mx-auto max-w-[1500px] space-y-5">
           {(() => {
-            const gamesPlayed = team.wins + team.losses
             const rosterCount = teamBatters.length + teamPitchers.length
 
             const teamAvg = weightedAvg(teamBatters.map((p) => ({ value: p.avg, weight: p.pa })))
@@ -158,64 +162,12 @@ export default function JBLTeamPage() {
 
             return (
               <>
-                <ScoreHeader
-                  eyebrow={<>{team.league}{season ? ` · ${season} Season` : ""}</>}
-                  title={team.name}
-                  leading={teamBadge(team.name, "2xl")}
-                  stats={[
-                    ["Record", `${team.wins}-${team.losses}`],
-                    ["Win PCT", fmtAvg(team.pct)],
-                    ["Games", gamesPlayed],
-                    ["Players", rosterCount],
-                  ]}
-                />
+                <TeamBanner name={team.name} season={season ?? undefined}>
+                  <SeasonReport team={team} teams={teams} players={rosterCount} recent={recentGames} />
+                </TeamBanner>
 
                 <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
                   <div className="min-w-0 flex-1 space-y-5">
-                    <SectionCard title="Roster">
-                      <div className="mt-4 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-                        {teamBatters.map((p) => (
-                          <Link
-                            key={`bat-${p.name}`}
-                            to={keepSeason(`/jbl?team=${encodeURIComponent(team.name)}&view=players&player=${encodeURIComponent(p.name)}`)}
-                            className="flex items-center gap-3 rounded-xl bg-[#f7f8f3] px-3 py-2.5 transition hover:bg-[#eef0e9] hover:shadow-sm"
-                          >
-                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-green-200 bg-green-50 text-xs font-bold text-green-900">
-                              {p.position || "B"}
-                            </div>
-                            <div className="min-w-0">
-                              <p className="truncate text-sm font-semibold text-gray-800">{p.name}</p>
-                              <p className="text-xs text-gray-400">
-                                {p.jerseyNumber ? `#${p.jerseyNumber} · ` : ""}
-                                {p.position || "Batter"}
-                              </p>
-                            </div>
-                          </Link>
-                        ))}
-                        {teamPitchers.map((p) => {
-                          const role = p.role
-                          return (
-                            <Link
-                              key={`pit-${p.name}`}
-                              to={keepSeason(`/jbl?team=${encodeURIComponent(team.name)}&view=players&player=${encodeURIComponent(p.name)}`)}
-                              className="flex items-center gap-3 rounded-xl bg-[#f7f8f3] px-3 py-2.5 transition hover:bg-[#eef0e9] hover:shadow-sm"
-                            >
-                              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-blue-200 bg-blue-50 text-xs font-bold text-blue-900">
-                                P
-                              </div>
-                              <div className="min-w-0">
-                                <p className="truncate text-sm font-semibold text-gray-800">{p.name}</p>
-                                <p className="text-xs text-gray-400">
-                                  {p.jerseyNumber ? `#${p.jerseyNumber} · ` : ""}
-                                  {role}
-                                </p>
-                              </div>
-                            </Link>
-                          )
-                        })}
-                      </div>
-                    </SectionCard>
-
                     <SectionCard title="Team Batting">
                       <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3">
                         <StatTile label="AVG" value={fmtAvg(teamAvg)} />
@@ -235,12 +187,55 @@ export default function JBLTeamPage() {
                         <StatTile label="SV" value={String(teamSaves)} />
                       </div>
                     </SectionCard>
+                    <SectionCard title="Roster">
+                      <div className="mt-4 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-4">
+                        {teamBatters.map((p) => (
+                          <Link
+                            key={`bat-${p.name}`}
+                            to={keepSeason(`/jbl?team=${encodeURIComponent(team.name)}&view=players&player=${encodeURIComponent(p.name)}`)}
+                            className="flex items-center gap-3 rounded-xl bg-[#f7f8f3] px-3 py-2.5 transition hover:bg-[#eef0e9] hover:shadow-sm"
+                          >
+                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-green-200 bg-green-50 text-xs font-bold text-green-900">
+                              {p.position || "B"}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-semibold text-gray-800">{p.name}</p>
+                              <p className="text-xs text-gray-600">
+                                {p.jerseyNumber ? `#${p.jerseyNumber} · ` : ""}
+                                {p.position || "Batter"}
+                              </p>
+                            </div>
+                          </Link>
+                        ))}
+                        {teamPitchers.map((p) => {
+                          const role = p.role
+                          return (
+                            <Link
+                              key={`pit-${p.name}`}
+                              to={keepSeason(`/jbl?team=${encodeURIComponent(team.name)}&view=players&player=${encodeURIComponent(p.name)}`)}
+                              className="flex items-center gap-3 rounded-xl bg-[#f7f8f3] px-3 py-2.5 transition hover:bg-[#eef0e9] hover:shadow-sm"
+                            >
+                              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-blue-200 bg-blue-50 text-xs font-bold text-blue-900">
+                                P
+                              </div>
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-semibold text-gray-800">{p.name}</p>
+                                <p className="text-xs text-gray-600">
+                                  {p.jerseyNumber ? `#${p.jerseyNumber} · ` : ""}
+                                  {role}
+                                </p>
+                              </div>
+                            </Link>
+                          )
+                        })}
+                      </div>
+                    </SectionCard>
                   </div>
 
-                  <aside className="shrink-0 lg:w-72">
+                  <aside className="shrink-0 lg:w-80">
                     <div className="rounded-2xl bg-white p-5 shadow-sm lg:sticky lg:top-4">
                       <h2 className="text-base font-bold text-gray-900">Recent Results</h2>
-                      <p className="mt-0.5 text-xs text-gray-400">
+                      <p className="mt-0.5 text-xs text-gray-600">
                         Last {recentGames.length} completed games
                       </p>
                       <div className="mt-4 space-y-2">
@@ -266,11 +261,12 @@ export default function JBLTeamPage() {
                                 }`}>
                                   {result}
                                 </span>
+                                <img className="size-8 object-contain" src={teamLogoUrl(opponent)} alt="" />
                                 <div className="min-w-0 flex-1">
                                   <p className="truncate text-sm font-semibold text-gray-900">
-                                    vs {opponent}
+                                    {isHome ? "vs" : "at"} {opponent}
                                   </p>
-                                  <p className="text-xs text-gray-400">
+                                  <p className="text-xs text-gray-600">
                                     {new Date(`${game.date}T00:00:00`).toLocaleDateString("en-US", {
                                       month: "short",
                                       day: "numeric",
@@ -285,7 +281,7 @@ export default function JBLTeamPage() {
                           )
                         })}
                         {recentGames.length === 0 && (
-                          <p className="text-sm text-gray-400">No completed games yet.</p>
+                          <p className="text-sm text-gray-600">No completed games yet.</p>
                         )}
                       </div>
                     </div>
