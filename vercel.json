@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/youtube-feed",
+      "destination": "https://www.youtube.com/feeds/videos.xml?channel_id=UCfkbWIBD6vPFqguXKRlemAA"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

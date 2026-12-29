@@ -25,6 +25,7 @@ export const JBL_TABS = [
   { label: "Draft", view: "draft" },
   { label: "Archive", view: "archive" },
   { label: "Team Identity", view: "identity" },
+  { label: "YouTube", view: "youtube" },
 ] as const
 
 export type MlbView = (typeof MLB_TABS)[number]["view"]

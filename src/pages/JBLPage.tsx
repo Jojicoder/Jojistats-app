@@ -11,6 +11,7 @@ import PlayoffsTab from "../components/jbl/PlayoffsTab"
 import StandingsTab from "../components/jbl/StandingsTab"
 import TodayGamesTab from "../components/jbl/TodayGamesTab"
 import TeamIdentityTab from "../components/jbl/TeamIdentityTab"
+import YouTubeTab from "../components/jbl/YouTubeTab"
 import { jblThemeStyle } from "../components/jbl/teamTheme"
 import { getJblSeasonOverview, JBL_SEASONS, jblTeamDivision, jblTeamSlug, type JblSeasonOverview } from "../api/jbl"
 import SeasonPicker from "../components/layout/SeasonPicker"
@@ -99,6 +100,7 @@ export default function JBLPage() {
         <Notice>Select a team from the header to view Team Identity.</Notice>
       )
     }
+    if (activeView === "youtube") return <YouTubeTab />
     if (season === null || current === null || !seasonData) {
       return <div className="p-4 text-sm text-gray-500">Loading...</div>
     }
@@ -145,7 +147,7 @@ export default function JBLPage() {
       onChangeView={handleChangeView}
       tabs={leagueTabs(JBL_TABS)}
     >
-        {activeView !== "team" && activeView !== "players" && activeView !== "identity" && (
+        {activeView !== "team" && activeView !== "players" && activeView !== "identity" && activeView !== "youtube" && (
           <ScoreHeader
             className="mb-4 rounded-2xl"
             eyebrow={<>JBL{season ? ` · ${season} Season` : ""}</>}
@@ -167,6 +169,7 @@ const JBL_INTRO_TABS: readonly LeagueIntroTab[] = [
   { view: "draft", label: "Draft", text: "Draft picks, roster moves and retirements." },
   { view: "archive", label: "Archive", text: "Past seasons with their results and postseason." },
   { view: "identity", label: "Team Identity", text: "A profile for each team. Select a team first." },
+  { view: "youtube", label: "YouTube", text: "Video highlights from JBL games." },
 ]
 
 const TEAM_NAMES = [...ALL_TEAMS].sort((a, b) => a.localeCompare(b))
