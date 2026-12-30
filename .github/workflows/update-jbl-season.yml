@@ -16,6 +16,7 @@ on:
       - "scripts/jbl_face.py"
       - "scripts/render-jbl-portraits.py"
       - "scripts/requirements-portraits.txt"
+      - "scripts/update-jbl-videos.mjs"
       - "src/components/jbl/analysis.ts"
       - "src/components/jbl/pool.ts"
       - "src/components/jbl/stats.ts"
@@ -167,6 +168,12 @@ jobs:
           fi
           node scripts/validate-jbl-json.mjs "${SEASON}"
 
+      # The YouTube tab's saved video list, for when YouTube's feed is failing.
+      - name: Save the channel's video list
+        if: github.event_name != 'push'
+        continue-on-error: true
+        run: node scripts/update-jbl-videos.mjs
+
       # New players (draft picks, call-ups) get a permanent ID, a face and a portrait.
       # A failure here never blocks the game results: the site shows the club badge instead,
       # and the next run picks up whatever is still missing.
@@ -195,6 +202,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add "public/jbl/seasons/${SEASON}" || true
+          git add public/jbl/videos.json || true
           # Only a complete portrait run is committed, so IDs and images stay in step.
           if [ "${{ steps.portraits.outcome }}" = "success" ]; then
             git add data/jbl/players.json src/components/jbl/playerIds.json public/jbl/portraits

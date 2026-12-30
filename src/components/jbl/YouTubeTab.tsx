@@ -8,8 +8,8 @@ const UPLOADS_URL = `${EMBED}/videoseries?list=UU${CHANNEL_ID.slice(2)}`
 
 type Video = { id: string; title: string; published: string }
 
-/** The channel's public videos, newest first (YouTube's feed holds the latest 15). */
-async function loadVideos(signal: AbortSignal): Promise<Video[]> {
+/** YouTube's feed holds the latest 15 public videos. */
+async function loadFeed(signal: AbortSignal): Promise<Video[]> {
   const response = await fetch("/youtube-feed", { signal })
   if (!response.ok) throw new Error(`Video feed: ${response.status}`)
   const feed = new DOMParser().parseFromString(await response.text(), "application/xml")
@@ -19,7 +19,19 @@ async function loadVideos(signal: AbortSignal): Promise<Video[]> {
       return { id: text("yt:videoId"), title: text("title"), published: text("published") }
     })
     .filter((video) => video.id)
-    .sort((a, b) => b.published.localeCompare(a.published))
+}
+
+/** The copy saved with the site, kept up to date by scripts/update-jbl-videos.mjs. */
+async function loadSaved(signal: AbortSignal): Promise<Video[]> {
+  const response = await fetch("/jbl/videos.json", { signal })
+  return response.ok ? response.json() : []
+}
+
+/** Newest first. The feed often fails, so the saved copy keeps the list on screen. */
+async function loadVideos(signal: AbortSignal): Promise<Video[]> {
+  const [saved, live] = await Promise.all([loadSaved, loadFeed].map((load) => load(signal).catch(() => [])))
+  const byId = new Map([...saved, ...live].map((video) => [video.id, video]))
+  return [...byId.values()].sort((a, b) => Date.parse(b.published) - Date.parse(a.published))
 }
 
 export default function YouTubeTab() {
