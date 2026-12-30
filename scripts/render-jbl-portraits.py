@@ -583,18 +583,36 @@ def render(job, stage, res=192):
                 r = puff.uniform(0.09, 0.14)
                 ball((s * (0.74 + puff.random() * 0.3 * out), puff.uniform(0.02, 0.42), z), (r, r, r),
                      hi if i % 9 == 0 else h, seg=12)
-        if style == "long":
-            fall = random.Random(f"long:{seed}:{s}")
-            for k in range(9):
-                f, phase = k / 8, fall.uniform(0, 2 * pi)
+        if style in ("long", "flow", "waves"):
+            # Follow the back half of the skull. Longer strands near the centre
+            # fill the nape, while the shorter outer layers tuck behind the ears.
+            fall = random.Random(f"nape:{seed}:{s}")
+            drop, wave = {"long": (1.73, 0.016), "flow": (1.47, 0.045), "waves": (1.26, 0.032)}[style]
+            steps = [i / 36 for i in range(37)]
+            for k in range(24):
+                f = k / 23
+                angle = 1.54 * f
+                phase = fall.uniform(0, 2 * pi)
+                end = drop + 0.20 * f - 0.27 * (1 - f)**4 + fall.uniform(-0.061, 0.061)
 
                 def strand(t):
-                    x = 0.69 + 0.26 * sin(t * pi * 0.62) - 0.05 * f + 0.025 * sin(8 * t + phase) + 0.07 * t
-                    return s * x, 0.08 + 0.42 * f + 0.08 * t, 0.4 - (1.75 + 0.2 * sin(phase)) * t
+                    bend = sin(pi * t)
+                    radius = 0.70 + 0.112 * bend - 0.16 * t**3
+                    radius += wave * sin(9 * t + 3 * f + phase * 0.25) + 0.013 * sin(13 * t + phase)
+                    x = s * radius * cos(angle)
+                    y = 0.104 + radius * sin(angle) + 0.11 * bend - 0.06 * t
+                    return x, y, 0.43 - end * t
 
-                steps = [i / 32 for i in range(33)]
-                line([strand(t) for t in steps], 0.085, hi if k % 4 == 0 else h,
-                     radii=[1.1 - 0.95 * t**5 for t in steps])
+                line(
+                    [strand(t) for t in steps],
+                    fall.uniform(0.064, 0.089),
+                    hi if k % 6 == 1 else h,
+                    radii=[1.08 - 1.04 * t**7 for t in steps],
+                )
+            if style != "long" and idx in (2, 4):
+                # Keep the freckle positions from the original eleven hair tufts.
+                for _ in range(11):
+                    rng.random()
         if style == "locks":
             # Start inside the crown, then sweep behind the ear before separating at the ends.
             locks = face_traits["locks"][(s + 1) // 2]
@@ -616,12 +634,12 @@ def render(job, stage, res=192):
                     h if k % 3 else hi,
                     radii=[1.36 - 0.36 * t - 0.90 * t**18 for t in steps],
                 )
-        if style in ("waves", "straight", "flow"):
+        if style == "straight":
             for i in range(11):
                 size = rng.uniform(0.102, 0.145)
-                z = 0.184 - i * (0.115 if style == "flow" else 0.044 if style == "straight" else 0.081)
+                z = 0.184 - i * 0.044
                 ball(
-                    (s * (0.73 + (0.02 if style == "straight" else 0.109) * sin(i * 0.93)), 0.232, z),
+                    (s * (0.73 + 0.02 * sin(i * 0.93)), 0.232, z),
                     (size, size * 1.35, size * 2),
                     h,
                     (0.34, s * 0.16, 0.1),
