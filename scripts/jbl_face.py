@@ -1,0 +1,285 @@
+"""Decide a new player's permanent facial traits. Plain Python: no Blender needed.
+
+Reads [{"team", "name"}] on stdin and writes one trait set per player. The result is stored in
+data/jbl/players.json, so changing these rules later only affects players registered afterwards.
+"""
+
+import json
+import random
+import sys
+
+# Original Brooklyn designs. The position in this list selects the underlying head shape.
+# Name, seed, skin, hair, eyes, width, length, nose, eye opening, smile, tilt, beard, hair style, yaw.
+specs = [
+    (
+        "Chris Webb",
+        104,
+        "d09873",
+        "492c24",
+        "5e8292",
+        1.06,
+        1.02,
+        1.05,
+        0.99,
+        0.02,
+        0.025,
+        "full",
+        "short",
+        -0.105,
+    ),
+    (
+        "Devon Harris",
+        228,
+        "90513b",
+        "201917",
+        "633924",
+        0.96,
+        1.02,
+        1.24,
+        1.0,
+        0.092,
+        0.023,
+        "goatee",
+        "curls",
+        0.105,
+    ),
+    (
+        "Felix Mora",
+        302,
+        "bf7951",
+        "291d1d",
+        "915128",
+        0.93,
+        0.94,
+        0.92,
+        1.05,
+        0.08,
+        -0.015,
+        "clean",
+        "waves",
+        -0.04,
+    ),
+    (
+        "Kai Tanaka",
+        401,
+        "da996b",
+        "1e1920",
+        "513126",
+        1.02,
+        0.97,
+        0.94,
+        0.81,
+        0.048,
+        0.046,
+        "clean",
+        "straight",
+        0.09,
+    ),
+    (
+        "Cole Maddox",
+        507,
+        "e6aa86",
+        "9b4827",
+        "5c7661",
+        0.96,
+        1.075,
+        1.02,
+        0.96,
+        0.028,
+        -0.025,
+        "stache",
+        "waves",
+        -0.12,
+    ),
+    ("Sal Reyes", 625, "975638", "271c1b", "553829", 1.095, 1, 1.17, 0.92, 0.015, 0.03, "beard", "short", 0.137),
+]
+
+
+def profile(team, name):
+    # Keep the original six designs. The simulation uses team and name as its player key.
+    if team == "Brooklyn Hammers":
+        for i, spec in enumerate(specs):
+            if name == spec[0]:
+                return i, spec
+    seed = team + ":" + name
+    r = random.Random(seed)
+    pick = r.choice
+    u = r.uniform
+    idx = r.randrange(6)
+    skin = pick(
+        [
+            "f0bd99",
+            "e9ad86",
+            "d99e77",
+            "cc8b60",
+            "c37a50",
+            "b97957",
+            "ad6744",
+            "96543d",
+            "834431",
+            "703e2e",
+            "643629",
+        ]
+    )
+    hair = pick(
+        [
+            "1d171b",
+            "271918",
+            "271a18",
+            "201917",
+            "33221c",
+            "492c24",
+            "613223",
+            "8c4623",
+            "713616",
+            "b17e49",
+            "46312a",
+        ]
+    )
+    eye = pick(
+        ["523329", "562f17", "704122", "3f281c", "6b4426", "4b2919", "80623b", "47728c", "556938", "647c84"]
+    )
+    beard = pick(["clean", "clean", "clean", "stache", "goatee", "beard", "full"])
+    style = pick(["short", "short", "straight", "waves", "curls"])
+    return idx, (
+        name,
+        seed,
+        skin,
+        hair,
+        eye,
+        u(0.919, 1.094),
+        u(0.918, 1.068),
+        u(0.82, 1.21),
+        u(0.805, 1.13),
+        u(0.059, 0.115) if idx in (1, 2) else u(-0.005, 0.061),
+        u(-0.028, 0.058),
+        beard,
+        style,
+        u(-0.143, 0.143),
+    )
+
+
+# Lower-face proportions, independent of the fitted cap. Each row gives the
+# widths at chin, mandible, jaw, lower cheek and cheekbone, then chin length.
+SHAPES = [
+    (0.34, 0.565, 0.745, 0.765, 0.774, 1.06),  # boxy
+    (0.165, 0.305, 0.47, 0.58, 0.758, 0.93),  # heart
+    (0.29, 0.515, 0.71, 0.806, 0.829, 0.85),  # round
+    (0.19, 0.365, 0.55, 0.632, 0.71, 1.16),  # oblong
+    (0.235, 0.42, 0.56, 0.641, 0.821, 1.02),  # high cheekbones
+    (0.33, 0.524, 0.69, 0.74, 0.715, 1.13),  # long square jaw
+    (0.18, 0.36, 0.633, 0.72, 0.75, 0.86),  # short tapered
+    (0.255, 0.444, 0.633, 0.698, 0.755, 1),  # oval
+    (0.32, 0.57, 0.757, 0.782, 0.745, 0.89),  # wide chin
+    (0.204, 0.33, 0.49, 0.62, 0.72, 1.08),  # narrow
+]
+
+
+def sample_face(team, name):
+    idx, spec = profile(team, name)
+    _, seed, skin, hair, eye, width, length, nose, op, smile, tilt, beard, style, turn = spec
+    # Keep the original coloring and use a separate stream for anatomy.
+    traits = random.Random(f"anatomy:{seed}")
+    u = traits.uniform
+    shape = traits.randrange(len(SHAPES))
+    if isinstance(seed, int):
+        shape = [0, 3, 1, 8, 9, 2][idx]
+    height = SHAPES[shape][-1]
+    width = 0.865 + 0.264 * (width - 0.919) / 0.175
+    length = 0.986 + 0.24 * (length - 1)
+    chin_z = 1.2 * (1 - height)
+    eye_z = u(-0.064, 0.052)
+    nose_z = chin_z * 0.28 + u(-0.075, 0.074)
+    lip_z = chin_z * 0.50 + u(-0.036, 0.036)
+    spacing = u(0.265, 0.388)
+    eye_width = min(u(0.147, 0.235), spacing - 0.081)
+    op = u(0.72, 1.17)
+    tilt = u(-0.049, 0.076)
+    iris_size = min(u(0.93, 1.18), eye_width / 0.161)
+    lid_curve = u(0.50, 1.21)
+    brow_width = u(0.027, 0.064)
+    brow_slope = u(-0.062, 0.093)
+    brow_arc = u(0.009, 0.102)
+    brow_height = min(0.257, 0.114 * op + u(0.069, 0.119))
+    socket, brow_bone, cheek = u(0.044, 0.115), u(0.04, 0.126), u(0.023, 0.119)
+    nose, bridge, tip = u(0.69, 1.45), u(0.088, 0.202), u(0.135, 0.289)
+    mouth_width = u(0.238, 0.391)
+    lip_size = u(0.58, 1.38)
+    grin = traits.random() < 0.31
+    smile = u(0.066, 0.113) if grin else u(-0.028, 0.078)
+    gap = u(0.045, 0.104) if grin else 0
+    smirk = u(-0.03, 0.03)
+    head_angle = u(-0.062, 0.062)
+    eyewear = traits.random() < 0.12
+    eye_black = not eyewear and traits.random() < 0.18
+    if beard == "beard":
+        beard = traits.choice(["chinstrap", "patch", "beard"])
+    if style == "straight":
+        style = traits.choice(["straight", "flow", "locks"])
+    if isinstance(seed, int):
+        eyewear, eye_black = idx == 4, idx == 2
+        if idx in (1, 2):
+            smile, gap = 0.11, 0.086
+        if idx == 3:
+            op, tilt, style = 0.80, 0.046, "short"
+        if idx == 2:
+            op, tilt, brow_slope, spacing = 1.04, 0.007, 0.02, 0.34
+        if idx == 0:
+            brow_width, smile, gap = 0.063, -0.018, 0
+        if idx == 1:
+            style = "locks"
+
+    turn *= 2.12
+    bulk = None
+    if beard in ["full", "beard", "goatee", "chinstrap"]:
+        bulk = 0.027 if beard == "chinstrap" else u(0.033, 0.12)
+    locks = None
+    if style == "locks":
+        locks = [[[traits.uniform(-1.23, -0.73), traits.uniform(0.038, 0.068)] for _ in range(8)] for _ in range(2)]
+    return {
+        "seed": seed,
+        "idx": idx,
+        "skin": skin,
+        "hair": hair,
+        "eye": eye,
+        "width": width,
+        "length": length,
+        "nose": nose,
+        "op": op,
+        "smile": smile,
+        "tilt": tilt,
+        "beard": beard,
+        "style": style,
+        "turn": turn,
+        "eye_z": eye_z,
+        "nose_z": nose_z,
+        "lip_z": lip_z,
+        "chin_z": chin_z,
+        "spacing": spacing,
+        "eye_width": eye_width,
+        "iris_size": iris_size,
+        "lid_curve": lid_curve,
+        "brow_width": brow_width,
+        "brow_slope": brow_slope,
+        "brow_arc": brow_arc,
+        "brow_height": brow_height,
+        "socket": socket,
+        "brow_bone": brow_bone,
+        "cheek": cheek,
+        "bridge": bridge,
+        "tip": tip,
+        "mouth_width": mouth_width,
+        "lip_size": lip_size,
+        "gap": gap,
+        "smirk": smirk,
+        "head_angle": head_angle,
+        "eyewear": eyewear,
+        "eye_black": eye_black,
+        "shape": shape,
+        "bulk": bulk,
+        "locks": locks,
+    }
+
+
+if __name__ == "__main__":
+    json.dump([sample_face(p["team"], p["name"]) for p in json.load(sys.stdin)], sys.stdout)

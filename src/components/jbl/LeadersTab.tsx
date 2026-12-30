@@ -1,11 +1,12 @@
+import PlayerPortrait from "./PlayerPortrait"
 import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { getJblStats, jblTeamSlug, type JblSeasonStats } from "../../api/jbl"
-import { teamBadge, teamColors } from "./teamTheme"
+import { teamColors } from "./teamTheme"
 import { leaderBoards, type Board } from "./leaderBoards"
 import { useKeepJblSeason } from "../../hooks/useKeepJblSeason"
 
-function LeaderCard({ board }: { board: Board }) {
+function LeaderCard({ board, season }: { board: Board; season: number }) {
   const keepSeason = useKeepJblSeason()
   const [first, ...rest] = board.entries
   if (!first) return null
@@ -14,7 +15,7 @@ function LeaderCard({ board }: { board: Board }) {
     <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
       <div className="px-4 pt-3 jbl-section">{board.label}</div>
       <div className="flex items-center gap-3 px-4 py-3" style={{ borderLeft: `4px solid ${color}` }}>
-        {teamBadge(first.team, "lg")}
+        <PlayerPortrait team={first.team} name={first.name} season={season} size="leader" />
         <div className="min-w-0 flex-1">
           <Link className="display-type block text-xl leading-tight text-slate-900 hover:underline" to={keepSeason(`/jbl?view=players&team=${encodeURIComponent(first.team)}&player=${encodeURIComponent(first.name)}`)}>{first.name}</Link>
           <Link to={keepSeason(`/jbl/teams/${jblTeamSlug(first.team)}`)} className="truncate text-xs text-gray-500 hover:underline">
@@ -72,7 +73,7 @@ export default function LeadersTab({ season }: { season: number }) {
           <h3 className="jbl-section">{title}</h3>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {list.map((board) => (
-              <LeaderCard key={board.key} board={board} />
+              <LeaderCard key={board.key} board={board} season={season} />
             ))}
           </div>
         </section>

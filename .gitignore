@@ -21,6 +21,9 @@ dist-ssr
 .vite
 .cache
 
+# Blender environment for npm run portraits:jbl
+.venv-portraits/
+
 # Coverage
 coverage
 
@@ -50,3 +53,6 @@ supabase/.temp/
 
 # One game for debugging the replay (scripts/make-debug-game.mjs)
 public/debug/
+
+# Python bytecode
+__pycache__/

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
+import PlayerPortrait from "./PlayerPortrait"
 import { Link } from "react-router-dom"
 import { getJblDraft, jblTeamSlug } from "../../api/jbl"
 import { teamBadge, teamColors } from "./teamTheme"
@@ -58,7 +59,7 @@ function Overall({ value }: { value: number }) {
   return <span className={`font-black tabular-nums ${color}`}>{value}</span>
 }
 
-function PickRow({ pick, prospect, promoted }: { pick: Pick; prospect?: Prospect; promoted: boolean }) {
+function PickRow({ pick, prospect, promoted, season }: { pick: Pick; prospect?: Prospect; promoted: boolean; season: number }) {
   const keepSeason = useKeepJblSeason()
   return (
     <tr className="border-t border-gray-100">
@@ -70,12 +71,15 @@ function PickRow({ pick, prospect, promoted }: { pick: Pick; prospect?: Prospect
         </Link>
       </td>
       <td className="px-3 py-2 text-sm font-bold text-gray-900">
+        <span className="flex flex-wrap items-center gap-2">
+        {prospect && <PlayerPortrait team={pick.team} name={prospect.name} season={season} size="row" />}
         {prospect?.name ?? `#${pick.prospectId}`}
         {promoted && (
-          <span className="ml-2 rounded bg-green-100 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-green-800">
+          <span className="rounded bg-green-100 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-green-800">
             Makes roster
           </span>
         )}
+        </span>
       </td>
       <td className="px-3 py-2 text-xs text-gray-500">{prospect?.position}</td>
       <td className="hidden px-3 py-2 text-xs text-gray-500 sm:table-cell">{prospect && roleLabel(prospect.role)}</td>
@@ -201,7 +205,7 @@ export default function DraftTab({
 
       {firstPick && prospect && (
         <section className="flex items-center gap-4 rounded-2xl bg-white p-4 shadow-sm">
-          {teamBadge(firstPick.team, "lg")}
+          <PlayerPortrait team={firstPick.team} name={prospect.name} season={data.season} size="leader" />
           <div className="flex-1">
             <p className="text-xs uppercase tracking-widest text-slate-600">Pick #{firstPick.overall} · {firstPick.team}</p>
             <h3 className="jbl-section">{prospect.name}</h3>
@@ -232,6 +236,7 @@ export default function DraftTab({
                 pick={pick}
                 prospect={data.prospects.get(pick.prospectId)}
                 promoted={promotedIds.has(pick.prospectId)}
+                season={data.season}
               />
             ))}
           </tbody>

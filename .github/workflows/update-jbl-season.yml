@@ -11,6 +11,11 @@ on:
       - "scripts/compress-jbl-json.mjs"
       - "scripts/build-jbl-stats.mjs"
       - "scripts/build-jbl-pool.ts"
+      - "scripts/build-jbl-portraits.mjs"
+      - "scripts/jbl-player-registry.mjs"
+      - "scripts/jbl_face.py"
+      - "scripts/render-jbl-portraits.py"
+      - "scripts/requirements-portraits.txt"
       - "src/components/jbl/analysis.ts"
       - "src/components/jbl/pool.ts"
       - "src/components/jbl/stats.ts"
@@ -162,6 +167,24 @@ jobs:
           fi
           node scripts/validate-jbl-json.mjs "${SEASON}"
 
+      # New players (draft picks, call-ups) get a permanent ID, a face and a portrait.
+      # A failure here never blocks the game results: the site shows the club badge instead,
+      # and the next run picks up whatever is still missing.
+      - uses: actions/setup-python@v5
+        if: github.event_name != 'push'
+        with:
+          python-version: "3.13"
+
+      - name: Render portraits for new players
+        id: portraits
+        if: github.event_name != 'push'
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libgl1
+          pip install -r scripts/requirements-portraits.txt
+          PYTHON=python npm run portraits:jbl
+
       - name: Build frontend
         run: npm ci && npm run build
 
@@ -172,6 +195,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add "public/jbl/seasons/${SEASON}" || true
+          # Only a complete portrait run is committed, so IDs and images stay in step.
+          if [ "${{ steps.portraits.outcome }}" = "success" ]; then
+            git add data/jbl/players.json src/components/jbl/playerIds.json public/jbl/portraits
+          fi
           if git diff --staged --quiet; then
             echo "No JBL JSON changes to commit."
             exit 0

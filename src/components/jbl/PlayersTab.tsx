@@ -1,3 +1,4 @@
+import PlayerPortrait from "./PlayerPortrait"
 import { formatInnings } from "./innings"
 import { useEffect, useMemo, useState } from "react"
 import BandToggle from "../layout/BandToggle"
@@ -283,6 +284,7 @@ function RosterSidebar({
 
 function PlayerDetail({
   teamName,
+  season,
   entry,
   battingData,
   pitchingData,
@@ -292,6 +294,7 @@ function PlayerDetail({
   teamAvgEra,
 }: {
   teamName: string
+  season: number
   entry: RosterEntry
   battingData?: SimBatter
   pitchingData?: SimPitcher
@@ -329,7 +332,7 @@ function PlayerDetail({
         {jerseyNumber && <span className="mr-2 text-white/70">#{jerseyNumber}</span>}
         {entry.name}
       </>}
-      leading={teamBadge(teamName, "xl")}
+      leading={<PlayerPortrait team={teamName} name={entry.name} season={season} size="profile" />}
       actions={canToggle && (
         <BandToggle options={[["hitting", "Batting"], ["pitching", "Pitching"]]} value={statsMode} onChange={setStatsMode} />
       )}
@@ -405,12 +408,14 @@ function PlayerDetail({
 
 function TeamRosterExplorer({
   teamName,
+  season,
   batters,
   pitchers,
   games,
   league,
 }: {
   teamName: string
+  season: number
   batters: SimBatter[]
   pitchers: SimPitcher[]
   games: JblGameJson[]
@@ -482,6 +487,7 @@ function TeamRosterExplorer({
         {selected ? (
           <PlayerDetail
             teamName={teamName}
+            season={season}
             entry={selected}
             battingData={batters.find((b) => b.name === selected.name)}
             pitchingData={pitchers.find((p) => p.name === selected.name)}
@@ -563,6 +569,7 @@ export default function PlayersTab({
         <Link to={keepSeason("/jbl?view=players")} className="display-type mb-3 inline-block rounded-lg bg-white px-4 py-2 text-green-900 shadow-sm hover:underline">← All JBL players</Link>
         <TeamRosterExplorer
           teamName={selectedTeamName}
+          season={season}
           batters={filteredBatters}
           pitchers={filteredPitchers}
           games={games}

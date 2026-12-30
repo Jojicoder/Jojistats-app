@@ -1,3 +1,4 @@
+import PlayerPortrait from "./PlayerPortrait"
 import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { getJblSeasonArchive, getJblStats, jblTeamSlug, type JblSeasonArchive, type JblSeasonStats, type JblTeam } from "../../api/jbl"
@@ -96,7 +97,7 @@ export default function ArchiveTab({ season }: { season: number }) {
                   .filter((a): a is NonNullable<typeof a> => Boolean(a))
                   .map((award) => (
                     <div key={award.label} className="flex items-center gap-3 rounded-xl bg-amber-50 p-3 ring-1 ring-amber-200">
-                      {teamBadge(award.team, "lg")}
+                      <PlayerPortrait team={award.team} name={award.name} season={season} size="award" />
                       <div className="min-w-0">
                         <div className="text-xs font-black uppercase tracking-widest text-amber-800">{award.label}</div>
                         <div className="display-type text-2xl text-gray-900">{award.name}</div>
