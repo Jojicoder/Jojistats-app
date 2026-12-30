@@ -148,15 +148,18 @@ def relief(x, z):
     return (
         socket * g(x, z, spacing, 0, eye_width, 0.136)
         - brow_bone * g(x, z, spacing, 0.17, 0.23, 0.093)
-        - cheek * g(x, z, 0.412, -0.238, 0.21, 0.19)
+        - cheek * g(x, z, cheek_center, -0.238, 0.21, 0.19)
+        + hollow * g(x, z, 0.52, -0.56, 0.156, 0.21)
+        + cleft * g(x, z, 0, -1.056, 0.048, 0.09)
+        + (0.062 * g(x, z, dimple, -0.564, 0.053, 0.063) if dimple else 0)
         - 0.042 * g(x, z, 0, -0.565, 0.34, 0.21)
-        - 0.045 * g(x, z, 0, -0.977, 0.26, 0.133)
+        - chin_depth * g(x, z, 0, -0.977, 0.26, 0.133)
         + 0.028 * g(x, z, 0, -0.79, 0.22, 0.05)
         - bridge * g(x, z, 0, -0.106, 0.105 * nose, 0.285)
-        - tip * g(x, z, 0, -0.298, 0.134 * nose, 0.121)
-        - 0.112 * g(x, z, 0.137 * nose, -0.354, 0.075, 0.068)
+        - tip * g(x, z, 0, tip_height, tip_width * nose, 0.121)
+        - 0.112 * g(x, z, 0.137 * nostril, -0.354, 0.075, 0.068)
         - 0.036 * g(x, z, 0, -0.385, 0.041, 0.049)
-        + 0.026 * g(x, z, 0.092 * nose, -0.395, 0.042, 0.024)
+        + 0.026 * g(x, z, 0.092 * nostril, -0.395, 0.042, 0.024)
         - 0.016 * g(x, z, 0.04, -0.482, 0.021, 0.068)
         + 0.016 * g(x, z, 0.293, -0.588, 0.034, 0.048)
     )
@@ -224,6 +227,60 @@ def render(job, stage, res=192):
     eye_black = face_traits["eye_black"]
     shape = face_traits["shape"]
     chin, mandible, jaw, lower_cheek, zygoma, _ = SHAPES[shape]
+    # Stable secondary proportions, independent of age, hairstyle and team.
+    global cheek_center, hollow, cleft, chin_depth, tip_height, tip_width, nostril, dimple
+    details = random.Random(f"features:{seed}")
+    u = details.uniform
+    # Overall silhouette reads best at thumbnail size, so it gets the widest range.
+    width *= u(0.92, 1.08)
+    length *= u(0.945, 1.055)
+    angle = u(-1, 1)
+    chin *= 1 + 0.2 * angle
+    mandible *= 1 + 0.09 * angle
+    jaw = min(0.794, jaw + u(-0.04, 0.05))
+    lower_cheek += u(-0.035, 0.034)
+    # Keep the outline widening steadily from chin to cheek so it never pinches into lumps.
+    mandible = max(chin + 0.1, min(mandible, jaw - 0.1))
+    lower_cheek = max(lower_cheek, jaw + 0.012)
+    zygoma += u(-0.032, 0.037)
+    cheek_center = u(0.35, 0.50)
+    hollow = u(-0.035, 0.042)
+    chin_depth = u(0.009, 0.122)
+    cleft = details.choice([0, 0, 0, 0.054])
+    tip_height = u(-0.337, -0.254)
+    tip_width = u(0.093, 0.175)
+    nostril = min(1.52, nose * u(0.84, 1.23))
+    bridge *= u(0.73, 1.32)
+    tip *= u(0.88, 1.26)
+    eye_width = min(spacing - 0.074, eye_width * u(0.90, 1.11))
+    op = max(0.69, min(1.23, op * u(0.82, 1.17)))
+    lid_curve = max(0.45, lid_curve * u(0.75, 1.45))
+    fold_height = details.choice([0, 0, 0.046, 0.064])
+    brow_peak = u(0.44, 0.76)
+    raised = u(-0.037, 0.037)
+    brow_span = u(0.375, 0.497)
+    brow_width *= u(0.72, 1.36)
+    spacing = max(eye_width + 0.074, spacing * u(0.92, 1.08))
+    eye_z += u(-0.035, 0.035)
+    frame_shape = u(0.55, 1.15)
+    lip_size = min(1.5, lip_size * u(0.74, 1.24))
+    mouth_width = min(0.41, mouth_width * u(0.87, 1.13))
+    if gap:
+        smile = u(0.047, 0.123)
+        gap *= u(0.54, 1.14)
+        op *= 0.94
+    else:
+        smile = u(-0.024, 0.094)
+    smirk = u(-0.039, 0.039)
+    dimple = mouth_width + 0.043 if smile > 0.053 else 0
+    moustache_width = u(0.74, 1.15)
+    moustache_drop = u(0.015, 0.073)
+    beard_edge = u(-0.072, 0.096)
+    beard_length = u(0.72, 1.32)
+    stubble = beard == "stubble"
+    beard_colour = face_traits.get("beard_colour")
+    if beard == "long":
+        beard, beard_length = "full", 1.5
     jaw_scale = face_traits["jaw_scale"]
     mandible, jaw, lower_cheek = mandible * jaw_scale, jaw * jaw_scale, lower_cheek * jaw_scale
     grey, lines = face_traits["grey"], face_traits["lines"]
@@ -286,7 +343,7 @@ def render(job, stage, res=192):
         ball((s * 0.805, -0.104, -0.218), (0.09, 0.04, 0.185), shade, (0, s * 0.25, 0))
         stroke(lambda t: (s * (0.8 + 0.065 * sin(t * pi)), -0.152, -0.319 + 0.26 * t), 0.021, sk, 20, 0.6)
         ball((s * 0.758, -0.142, -0.269), (0.052, 0.043, 0.075), sk)
-        ball(xy(s * 0.102 * nose, -0.394, 0.002), (0.043 * nose, 0.012, 0.019), dark, (0.44, s * 0.17, s * 0.26))
+        ball(xy(s * 0.102 * nostril, -0.394, 0.002), (0.043 * nostril, 0.012, 0.019), dark, (0.44, s * 0.17, s * 0.26))
 
         # Conforming almond-shaped eye and eyelid rims
         def lid(t, v):
@@ -331,14 +388,22 @@ def render(job, stage, res=192):
         stroke(lambda t: lid(t, 1), 0.012, brow, 36, 0.5)
         stroke(lambda t: lid(t, 0), 0.005, crease, 36, 0.5)
 
+        if fold_height:
+            def fold_line(t):
+                x, _, z = lid(0.08 + 0.84 * t, 1)
+                return xy(x, z + fold_height, 0.006)
+
+            stroke(fold_line, 0.009, crease, 32, 0.6)
+
         def arch(t):
-            x = s * (spacing - 0.212 + t * 0.465)
-            z = brow_height + brow_arc * sin(pi * t * 0.94) + brow_slope * (t - 0.45)
+            x = s * (spacing + (t - 0.45) * brow_span)
+            arc = t / brow_peak if t < brow_peak else (1 - t) / (1 - brow_peak)
+            z = brow_height + s * raised + brow_arc * sin(arc * pi / 2) + brow_slope * (t - 0.45)
             return xy(x, z, 0.009)
 
         stroke(arch, brow_width, brow, 48, 0.4)
         for i in range(14):
-            x, y, z = arch((i + 1) / 16)
+            x, _, z = arch((i + 1) / 16)
             stroke(
                 lambda t: xy(x + s * 0.043 * t, z + 1.1 * brow_width * (t - 0.4) * sin(pi * (i + 1) / 16), 0.016),
                 0.006,
@@ -357,8 +422,8 @@ def render(job, stage, res=192):
 
             def frame(t):
                 a = 2 * pi * t
-                x = spacing + 0.254 * cos(a)
-                return s * x, -0.995 + 0.38 * x * x, 0.152 * sin(a) * (0.98 + 0.27 * cos(a) ** 2)
+                x = spacing + 0.254 * cos(a) * (1 + (1 - frame_shape) * sin(a) ** 2)
+                return s * x, -0.995 + 0.38 * x * x, 0.152 * sin(a) * (0.98 + (1 - frame_shape) * cos(a) ** 2)
 
             stroke(frame, 0.021, ink, 72)
             line([frame(0), (s * 0.731, -0.619, 0.03), (s * 0.79, -0.035, 0.049)], 0.022, ink)
@@ -371,7 +436,7 @@ def render(job, stage, res=192):
             stroke(lambda t: xy(s * (spacing + eye_width * (1.7 * t - 0.85)), -0.108 - 0.026 * sin(pi * t), 0.006),
                    0.008 * lines, fold, 24, 0.7)
             stroke(lambda t: xy(s * (0.17 * nose + t * (mouth_width + 0.075 - 0.17 * nose)),
-                                -0.40 - 0.27 * t + 0.05 * sin(pi * t), 0.007), 0.011 * lines, fold, 30, 0.6)
+                                -0.40 - 0.27 * t + 0.05 * sin(pi * t), 0.007), 0.008 * lines, fold, 30, 0.6)
             if stage_no >= 4:
                 for k in (-1, 0, 1):
                     stroke(lambda t: xy(s * (spacing + eye_width + 0.025 + 0.085 * t), 0.012 + k * (0.022 + 0.045 * t),
@@ -417,16 +482,16 @@ def render(job, stage, res=192):
         stroke(split, 0.009, dark, 48, 0.48)
     for s in [-1, 1]:
         ball(xy(mw * s, -0.635 + smile + s * smirk), (0.016, 0.01, 0.014), crease, seg=12)
-        if beard not in ("clean", "chinstrap", "patch"):
+        if beard in ("stache", "goatee", "full"):
 
             def moustache(t):
-                x = s * (0.008 + t * mw * 1.08)
-                z = -0.515 - 0.068 * t**2 + (smile - 0.068) * t**4 + smirk * s * t
+                x = s * (0.008 + t * mw * moustache_width)
+                z = -0.515 - moustache_drop * t**2 + (smile - 0.036) * t**4 + smirk * s * t
                 return xy(x, z, 0.043)
 
             stroke(moustache, 0.072 if beard == "stache" else 0.045, h, 48, 0.42)
             for i in range(26):
-                x, y, z = moustache((i + 0.5) / 26)
+                x, _, z = moustache((i + 0.5) / 26)
                 r = 0.065 * sin(pi * (i + 0.5) / 26) ** 0.4
                 stroke(
                     lambda t: xy(x + t * s * 0.052, z + r * (0.87 - 1.87 * t), 0.078),
@@ -435,17 +500,52 @@ def render(job, stage, res=192):
                     6,
                     0.4,
                 )
+    if beard_colour and not grey:
+        h, hi = mat(beard_colour, 0.8, texture=90), mat(beard_colour, 1.2)
+    if beard == "mutton":
+        for s in (-1, 1):
+
+            def chop(u, v):
+                t = s * (0.62 + 0.93 * u)
+                top = -0.12 - 0.55 * (1 - u) ** 1.4
+                x, y, z = ring(t, top * (1 - v) + (-1.08 + 0.1 * u) * v)
+                return x + 0.04 * sin(t), y - 0.04 * cos(t), z
+
+            grid(chop, 30, 30, h)
+    if beard in ("handlebar", "horseshoe"):
+        for s in (-1, 1):
+
+            def bar(t):
+                x = s * (0.01 + t * mw * 1.3)
+                z = -0.51 - 0.1 * t**2 + (0.2 * t**6 if beard == "handlebar" else 0)
+                return xy(x, z, 0.05)
+
+            stroke(bar, 0.062, h, 48, 0.35)
+            if beard == "horseshoe":
+                stroke(lambda t: xy(s * (mw * 1.12 + 0.02 * t), -0.56 - 0.5 * t, 0.04), 0.052, h, 30, 0.25)
+    if stubble:
+        # Closely cropped shadow: short separate hairs, so no surface edge shows on the cheek.
+        shadow = mat(skin, 0.2, rough=1)
+        shadow.node_tree.nodes.get("Principled BSDF").inputs["Specular IOR Level"].default_value = 0
+        dots = random.Random(f"stubble:{seed}")
+        for _ in range(520):
+            t = (dots.random() - 0.5) * 2.5
+            top = -0.79 + 0.28 * abs(t) ** 1.65
+            x, y, z = ring(t, top + dots.random() * (-1.15 + 0.15 * t**2 - top))
+            x, y = x - 0.002 * sin(t), y + 0.002 * cos(t)
+            ball((x, y, z), (0.0065, 0.0065, 0.0065), shadow, seg=12)
     if beard == "patch":
         grid(lambda t, v: xy((t - 0.5) * (0.20 - 0.12 * v), -0.79 - 0.17 * v, 0.012), 18, 12, h)
     if beard in ["full", "beard", "goatee", "chinstrap"]:
         go = beard == "goatee"
-        bulk = face_traits["bulk"]
+        bulk = face_traits["bulk"] * beard_length
 
         def fuzz(u, v):
             t = (u - 0.5) * (1.34 if go else 3.1) * (1 - 0.26 * v if go else 1 - 0.13 * v)
             z0 = (
                 -0.862 + 0.086 * exp(-((t / 0.195) ** 2)) + (0.36 * abs(t) ** 1.55 if go else 0.30 * abs(t) ** 1.9)
             )
+            z0 += beard_edge * sin(pi * u)
             if beard == "chinstrap":
                 z0 = -1.04 + 0.27 * abs(t) ** 1.8
             z1 = -1.19 + 0.155 * abs(t) ** 2
@@ -460,39 +560,101 @@ def render(job, stage, res=192):
             v = rng.random() * 0.84
             p = fuzz(u, v)
             stroke(lambda t: fuzz(u, v + 0.14 * t), 0.006, hi if i % 5 == 0 else h, 6, 0.48)
+    if style == "curls":
+        curls = random.Random(f"curls:{seed}")
+        volume = curls.uniform(0.081, 0.167)
+        frequency = curls.uniform(9, 16)
+        length = 0.60 + 0.97 * curls.random() ** 1.55
+
     for s in (-1, 1):
-        ball((s * 0.714, 0.012, 0.21), (0.078, 0.41, 0.245), h)
-        ball((s * 0.707, -0.276, 0.092), (0.063, 0.115, 0.245), h, (0.18, s * 0.1, 0))
+        if style == "buzz":
+            # Close crop: a thin patch halfway between the hair and skin colour, hugging the head.
+            crop = mat("".join(f"{(int(hair[k:k + 2], 16) + int(skin[k:k + 2], 16)) // 2:02x}" for k in (0, 2, 4)),
+                       0.8, rough=1, texture=140)
+            ball((s * 0.71, 0.02, 0.19), (0.072, 0.39, 0.23), crop)
+        else:
+            ball((s * 0.714, 0.012, 0.21), (0.078, 0.41, 0.245), h)
+            ball((s * 0.707, -0.276, 0.092), (0.063, 0.115, 0.245), h, (0.18, s * 0.1, 0))
+        if style == "afro":
+            puff = random.Random(f"afro:{seed}:{s}")
+            for i in range(150):
+                z = puff.uniform(-0.3, 0.38)
+                out = 1 - ((z - 0.05) / 0.45) ** 2
+                r = puff.uniform(0.09, 0.14)
+                ball((s * (0.74 + puff.random() * 0.3 * out), puff.uniform(0.02, 0.42), z), (r, r, r),
+                     hi if i % 9 == 0 else h, seg=12)
+        if style == "long":
+            fall = random.Random(f"long:{seed}:{s}")
+            for k in range(9):
+                f, phase = k / 8, fall.uniform(0, 2 * pi)
+
+                def strand(t):
+                    x = 0.69 + 0.26 * sin(t * pi * 0.62) - 0.05 * f + 0.025 * sin(8 * t + phase) + 0.07 * t
+                    return s * x, 0.08 + 0.42 * f + 0.08 * t, 0.4 - (1.75 + 0.2 * sin(phase)) * t
+
+                steps = [i / 32 for i in range(33)]
+                line([strand(t) for t in steps], 0.085, hi if k % 4 == 0 else h,
+                     radii=[1.1 - 0.95 * t**5 for t in steps])
         if style == "locks":
-            for k, (end, radius) in enumerate(face_traits["locks"][(s + 1) // 2]):
-                stroke(
-                    lambda t: (
-                        s * (0.67 + k * 0.044 + 0.063 * sin(t * 7 + k)),
-                        0.11 + 0.05 * k,
-                        0.255 + (end - 0.255) * t,
-                    ),
+            # Start inside the crown, then sweep behind the ear before separating at the ends.
+            locks = face_traits["locks"][(s + 1) // 2]
+            for k, (end, radius) in enumerate(locks):
+                f = k / (len(locks) - 1)
+
+                def lock(t):
+                    spread = min(1.0, t / 0.54)
+                    spread = spread * spread * (3 - 2 * spread)
+                    x = 0.68 - 0.09 * f + spread * (0.32 * f - 0.045)
+                    x += 0.038 * sin(pi * t) + 0.027 * sin(7 * t + k) * spread - 0.045 * t**4
+                    y = 0.15 + 0.32 * f + 0.095 * sin(pi * t) - 0.075 * t
+                    return s * x, y, 0.44 + (end - 0.44) * t
+
+                steps = [i / 40 for i in range(41)]
+                line(
+                    [lock(t) for t in steps],
                     radius,
                     h if k % 3 else hi,
-                    32,
-                    0.16,
+                    radii=[1.36 - 0.36 * t - 0.90 * t**18 for t in steps],
                 )
-        if style in ("waves", "straight", "curls", "flow"):
+        if style in ("waves", "straight", "flow"):
             for i in range(11):
                 size = rng.uniform(0.102, 0.145)
                 z = 0.184 - i * (0.115 if style == "flow" else 0.044 if style == "straight" else 0.081)
                 ball(
                     (s * (0.73 + (0.02 if style == "straight" else 0.109) * sin(i * 0.93)), 0.232, z),
-                    (size, size * 1.35, size * (2 if style != "curls" else 1)),
+                    (size, size * 1.35, size * 2),
                     h,
                     (0.34, s * 0.16, 0.1),
                 )
         if style == "curls":
-            for i in range(170):
-                z = rng.uniform(-0.86, 0.24)
-                x = rng.uniform(0.7, 0.982)
-                y = rng.uniform(0.11, 0.36)
-                r = rng.uniform(0.056, 0.114)
-                ball((s * x, y, z), (r, r, r), hi if i % 7 == 0 else h, seg=12)
+            # Sweep overlapping, tapered curls from under the cap towards the nape.
+            # Both sides share the cut but have independent tips and wave phases.
+            for k in range(24):
+                depth = (k % 8) / 7
+                layer = k // 8
+                phase = curls.uniform(0, 2 * pi)
+                drop = length * (0.72 + 0.28 * depth) * curls.uniform(0.87, 1.1)
+                radius = curls.uniform(0.044, 0.066)
+
+                def curl(t):
+                    bend = frequency * drop * t + phase
+                    sweep = sin(pi * t * 0.72)
+                    x = 0.703 - 0.13 * depth**2 - layer * 0.054
+                    x += (volume + 0.155 * depth) * sweep + 0.031 * sin(bend) - 0.030 * t**3
+                    y = 0.05 + 0.48 * depth + 0.19 * t + 0.039 * cos(bend)
+                    return s * x, y, 0.41 - drop * t + 0.019 * cos(bend)
+
+                steps = [i / 32 for i in range(33)]
+                line(
+                    [curl(t) for t in steps],
+                    radius,
+                    hi if k % 5 == 0 else h,
+                    radii=[1.18 - 1.15 * t**6 for t in steps],
+                )
+            # Preserve the freckles sampled after the old 11 tufts and 170 four-draw curls.
+            if idx in (2, 4):
+                for _ in range(11 + 170 * 4):
+                    rng.random()
         if idx in (2, 4):
             for i in range(36):
                 x = s * rng.uniform(0.17, 0.594)

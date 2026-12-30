@@ -175,6 +175,53 @@ SHAPES = [
 ]
 
 
+# Skin from light to deep, in three groups that share believable hair and eye colours.
+SKIN_GROUPS = [
+    ["f6cfae", "f0bd99", "e9ad86", "d99e77"],
+    ["c98f66", "b97957", "a86a48"],
+    ["96543d", "7d4632", "653a2a", "4f2c21"],
+]
+BLACK, DARK, BROWN, CHESTNUT = "1d171b", "271a18", "492c24", "613223"
+AUBURN, GINGER, SANDY, BLOND, PLATINUM, ASH, SOOT = "8c4623", "b5532a", "b17e49", "d9b469", "ead9a8", "6e6258", "34302f"
+HAIR = [  # weights per skin group
+    {BLACK: 10, DARK: 12, BROWN: 22, CHESTNUT: 16, AUBURN: 9, GINGER: 6, SANDY: 12, BLOND: 7, PLATINUM: 1, ASH: 3, SOOT: 6},
+    {BLACK: 30, DARK: 26, BROWN: 20, CHESTNUT: 10, AUBURN: 4, SANDY: 3, BLOND: 1, SOOT: 8},
+    {BLACK: 46, DARK: 30, BROWN: 9, SOOT: 14, BLOND: 1},
+]
+STYLE = [
+    {"short": 32, "straight": 16, "waves": 14, "flow": 10, "buzz": 10, "curls": 9, "long": 8, "afro": 1},
+    {"short": 32, "straight": 12, "waves": 14, "flow": 6, "buzz": 14, "curls": 13, "long": 4, "locks": 3, "afro": 2},
+    {"short": 28, "buzz": 26, "curls": 17, "locks": 18, "afro": 11},
+]
+# About half the league has no facial hair at all; the showy shapes stay rare.
+BEARD = {"clean": 48, "stubble": 13, "goatee": 10, "stache": 8, "full": 8, "chinstrap": 5, "patch": 4,
+         "long": 1.8, "mutton": 1, "handlebar": 0.7, "horseshoe": 0.5}
+EYES = ["523329", "562f17", "704122", "3f281c", "6b4426", "4b2919", "80623b", "47728c", "556938", "647c84"]
+
+
+def mix(face):
+    """Gives a player their skin, hair and beard. Uses its own stream, so the facial shape is untouched."""
+    r = random.Random(f"mix:{face['seed']}")
+
+    def pick(weights):
+        return r.choices(list(weights), list(weights.values()))[0]
+
+    group = r.choices([0, 1, 2], [45, 28, 27])[0]
+    beard = pick(BEARD)
+    style = pick(STYLE[group])
+    hair = pick(HAIR[group])
+    f = dict(face, skin=r.choice(SKIN_GROUPS[group]), hair=hair, style=style, beard=beard, beard_colour=None)
+    f["eye"] = r.choice(EYES if group == 0 else EYES[:7])
+    if group == 0 and beard != "clean" and hair in (BROWN, CHESTNUT, SANDY) and r.random() < 0.2:
+        f["beard_colour"] = GINGER
+    f["bulk"] = {"full": round(r.uniform(0.033, 0.1), 3), "goatee": round(r.uniform(0.033, 0.11), 3),
+                 "chinstrap": 0.027, "long": 0.12}.get(beard)
+    f["locks"] = None
+    if style == "locks":
+        f["locks"] = [[[r.uniform(-1.23, -0.73), r.uniform(0.038, 0.068)] for _ in range(8)] for _ in range(2)]
+    return f
+
+
 def aging_traits(seed):
     """How this person ages. Fixed for life, so no two players grow old the same way."""
     r = random.Random(f"aging:{seed}")
@@ -194,7 +241,7 @@ def aged(face, stage):
         f.update(op=f["op"] * 1.07, brow_width=f["brow_width"] * 0.8, nose=f["nose"] * 0.92,
                  length=f["length"] * 0.965, chin_z=f["chin_z"] + 0.035, jaw_scale=0.945)
         if f["beard"] != "clean":
-            f["beard"] = "goatee" if person["early_beard"] and f["beard"] != "stache" else "clean"
+            f["beard"] = "goatee" if person["early_beard"] and f["beard"] in ("full", "long", "goatee") else "clean"
             f["bulk"] = 0.02 if f["beard"] == "goatee" else None
     elif stage == 1:
         f.update(op=f["op"] * 1.025, brow_width=f["brow_width"] * 0.91,
@@ -274,7 +321,7 @@ def sample_face(team, name):
     locks = None
     if style == "locks":
         locks = [[[traits.uniform(-1.23, -0.73), traits.uniform(0.038, 0.068)] for _ in range(8)] for _ in range(2)]
-    return {
+    return mix({
         "seed": seed,
         "idx": idx,
         "skin": skin,
@@ -317,7 +364,7 @@ def sample_face(team, name):
         "bulk": bulk,
         "locks": locks,
         "aging": aging_traits(seed),
-    }
+    })
 
 
 if __name__ == "__main__":
