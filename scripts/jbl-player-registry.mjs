@@ -32,6 +32,7 @@ export function register(registry, observations) {
       id: "p" + String(registry.nextId++).padStart(5, "0"),
       name: seen.name,
       origin: seen.origin ?? null,
+      born: null,
       stints: [{ team: seen.team, from: seen.season }],
     }
     registry.players.push(player)
@@ -40,11 +41,19 @@ export function register(registry, observations) {
   return added
 }
 
-/** Compact "team:name" → [[fromSeason, id], …] lookup bundled into the site. */
+/** Records each player's birth season the first time the data gives an age. It never changes afterwards. */
+export function recordAges(registry, observations) {
+  for (const seen of [...observations].sort((a, b) => a.season - b.season)) {
+    const player = seen.age ? findPlayer(registry, seen) : undefined
+    if (player) player.born ??= seen.season - seen.age
+  }
+}
+
+/** Compact "team:name" → [[fromSeason, id, bornSeason], …] lookup bundled into the site. */
 export function playerIndex(registry) {
   const index = {}
   for (const player of registry.players) {
-    for (const stint of player.stints) (index[stint.team + ":" + player.name] ??= []).push([stint.from, player.id])
+    for (const stint of player.stints) (index[stint.team + ":" + player.name] ??= []).push([stint.from, player.id, player.born ?? null])
   }
   for (const list of Object.values(index)) list.sort((a, b) => a[0] - b[0])
   return Object.fromEntries(Object.entries(index).sort(([a], [b]) => a.localeCompare(b)))

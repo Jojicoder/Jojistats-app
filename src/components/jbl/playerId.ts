@@ -1,9 +1,11 @@
 import playerIds from "./playerIds.json"
 
-const index: Record<string, (string | number)[][]> = playerIds
+const index: Record<string, (string | number | null)[][]> = playerIds
 
-/** Game data names players by team and name; without a season this is the latest holder. */
-export function playerId(team: string, name: string, season = Infinity) {
+/** Game data names players by team and name. Returns the holder of that name in that season. */
+export function findPlayerId(team: string, name: string, season: number) {
   const holder = index[`${team}:${name}`]?.findLast(([from]) => Number(from) <= season)
-  return holder ? String(holder[1]) : null
+  if (!holder) return null
+  const [, id, born] = holder
+  return { id: String(id), age: born === null ? null : season - Number(born) }
 }

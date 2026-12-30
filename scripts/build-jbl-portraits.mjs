@@ -1,13 +1,14 @@
 // Node 22.18+ • npm run portraits:jbl [-- --check | --force]
 // Registers new players (data/jbl/players.json), then renders any missing portrait.
-// A portrait belongs to a player ID and a club: a transfer reuses the face with a new cap and jersey.
+// A portrait belongs to a player ID, a club and an age stage: the same face changes cap after a transfer
+// and matures with age.
 // Rendering needs Python 3.13 with bpy==5.2.6 and Pillow, and public/jbl/monograms.
 // Setup: python3.13 -m venv .venv-portraits && .venv-portraits/bin/pip install -r scripts/requirements-portraits.txt
 // Set PYTHON to use another interpreter. --check only needs Node.
 import { TEAM_HOME_COLORS } from "../src/components/jbl/homeColors.ts"
-import { portraitFile } from "../src/components/jbl/portraitPath.ts"
+import { ageStage, portraitFile } from "../src/components/jbl/portraitPath.ts"
 import { slug } from "../src/components/jbl/slug.ts"
-import { findPlayer, playerIndex, register } from "./jbl-player-registry.mjs"
+import { findPlayer, playerIndex, recordAges, register } from "./jbl-player-registry.mjs"
 import { globSync, readFileSync, writeFileSync, existsSync, mkdirSync, renameSync } from "node:fs"
 import { gunzipSync } from "node:zlib"
 import { spawnSync } from "node:child_process"
@@ -24,27 +25,30 @@ const json = file => JSON.parse(readFileSync(file, "utf8"))
 const seasonOf = file => Number(file.match(/seasons[\\/](\d+)/)[1])
 
 const observations = new Map()
-function add(season, team, name, origin) {
+function add(season, team, name, { origin, age } = {}) {
   if (!team || !name || name === "Automatic Runner") return
-  observations.set([season, team, name, origin ?? ""].join(":"), { season, team, name, origin })
+  const key = [season, team, name, origin ?? ""].join(":")
+  const seen = observations.get(key) ?? { season, team, name, origin }
+  seen.age ??= age
+  observations.set(key, seen)
 }
 for (const file of globSync("public/jbl/seasons/**/games/*.json.gz")) {
   const { boxScore } = JSON.parse(gunzipSync(readFileSync(file)))
-  for (const p of [...boxScore.batters, ...boxScore.pitchers]) add(seasonOf(file), p.team, p.name)
+  for (const p of [...boxScore.batters, ...boxScore.pitchers]) add(seasonOf(file), p.team, p.name, { age: p.age })
 }
 for (const file of globSync("public/jbl/seasons/*/stats.json")) {
   const stats = json(file)
-  for (const p of [...stats.pitchers, ...stats.batters]) add(seasonOf(file), p.team, p.name)
+  for (const p of [...stats.pitchers, ...stats.batters]) add(seasonOf(file), p.team, p.name, { age: p.age })
 }
 for (const file of globSync("public/jbl/seasons/*/progression/progression.json")) {
   const data = json(file)
-  for (const p of [...data.changes, ...data.retirements]) add(seasonOf(file), p.team, p.player)
+  for (const p of [...data.changes, ...data.retirements]) add(seasonOf(file), p.team, p.player, { age: p.ageAfter ?? p.age })
 }
 // Every drafted prospect gets an identity and a face on draft day, before playing a game.
 for (const file of globSync("public/jbl/seasons/*/draft/prospects.json")) {
   const season = seasonOf(file)
   for (const p of json(file).prospects) {
-    if (p.drafted) add(season, p.drafted.team, p.name, `draft-${season}-${p.id}`)
+    if (p.drafted) add(season, p.drafted.team, p.name, { origin: `draft-${season}-${p.id}`, age: p.age })
   }
 }
 for (const file of globSync("public/jbl/seasons/*/draft/roster-changes.json")) {
@@ -53,6 +57,7 @@ for (const file of globSync("public/jbl/seasons/*/draft/roster-changes.json")) {
 
 const registry = existsSync(registryFile) ? json(registryFile) : { version: 1, nextId: 1, players: [] }
 const added = register(registry, observations.values())
+recordAges(registry, observations.values())
 if (check && added.length) throw Error(`${added.length} unregistered players. First: ${added[0].name}`)
 for (const player of added) {
   const namesake = registry.players.find(other => other !== player && other.name === player.name)
@@ -86,7 +91,8 @@ let total = 0
 for (const seen of observations.values()) {
   const player = findPlayer(registry, seen)
   if (!player) throw Error("No registry entry for " + seen.team + ":" + seen.name)
-  const file = portraitFile(player.id, seen.team)
+  const stage = ageStage(player.born == null ? null : seen.season - player.born)
+  const file = portraitFile(player.id, seen.team, stage)
   if (jobs.has(file)) continue
   const colors = TEAM_HOME_COLORS[seen.team]
   if (!colors) throw Error("Check team colors for " + seen.team)
@@ -103,7 +109,7 @@ for (const seen of observations.values()) {
     continue
   }
   const palette = [colors.primary, colors.secondary, colors.accent].map(color => color.slice(1))
-  jobs.set(file, { team: seen.team, club: slug(seen.team), colors: palette, face: player.face, file })
+  jobs.set(file, { team: seen.team, club: slug(seen.team), colors: palette, face: player.face, stage, file })
 }
 const missing = [...jobs.values()].filter(Boolean)
 console.log(registry.players.length, "players,", total, "portraits,", missing.length, "to render")

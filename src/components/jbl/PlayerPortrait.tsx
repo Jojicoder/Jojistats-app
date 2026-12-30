@@ -1,6 +1,6 @@
 import { useState } from "react"
-import { playerId } from "./playerId"
-import { portraitFile } from "./portraitPath"
+import { findPlayerId } from "./playerId"
+import { ageStage, portraitFile, PRIME } from "./portraitPath"
 import { teamBadge, teamLogoUrl } from "./teamTheme"
 
 type PortraitSize = "profile" | "leader" | "award" | "row"
@@ -15,16 +15,21 @@ const styles = {
 export default function PlayerPortrait({ team, name, season, size }: {
   team: string
   name: string
-  season?: number
+  season: number
   size: PortraitSize
 }) {
-  const id = playerId(team, name, season)
-  const src = id ? `/jbl/portraits/${portraitFile(id, team)}` : ""
-  const [failed, setFailed] = useState("")
+  const player = findPlayerId(team, name, season)
+  const stage = ageStage(player?.age ?? null)
+  // If this age's image is not rendered yet, last season's look stands in.
+  const sources = player
+    ? [stage, stage > PRIME ? stage - 1 : PRIME].map((s) => `/jbl/portraits/${portraitFile(player.id, team, s)}`)
+    : []
+  const [failed, setFailed] = useState<string[]>([])
+  const src = sources.find((source) => !failed.includes(source))
   const profile = size === "profile"
 
   // New call-ups may appear in the game files before their portraits are rendered.
-  if (!src || failed === src) return teamBadge(team, profile ? "xl" : size === "leader" ? "lg" : "md")
+  if (!src) return teamBadge(team, profile ? "xl" : size === "leader" ? "lg" : "md")
 
   return (
     <>
@@ -36,7 +41,7 @@ export default function PlayerPortrait({ team, name, season, size }: {
         src={src}
         alt={profile ? name : ""}
         loading={profile ? "eager" : "lazy"}
-        onError={() => setFailed(src)}
+        onError={() => setFailed((list) => [...list, src])}
         className={`shrink-0 rounded-full object-cover ${styles[size]}`}
       />
     </>

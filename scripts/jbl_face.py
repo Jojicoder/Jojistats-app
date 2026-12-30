@@ -175,6 +175,44 @@ SHAPES = [
 ]
 
 
+def aging_traits(seed):
+    """How this person ages. Fixed for life, so no two players grow old the same way."""
+    r = random.Random(f"aging:{seed}")
+    return {
+        "grey": round(r.uniform(0.35, 1.4), 3),
+        "lines": round(r.uniform(0.7, 1.35), 3),
+        "early_beard": r.random() < 0.3,
+    }
+
+
+# Age stages match AGE_STAGES in src/components/jbl/portraitPath.ts. Stage 2 (26-30) is the base face.
+def aged(face, stage):
+    """The same person at another age: a copy of the stored traits with that stage's changes."""
+    f = dict(face, grey=0.0, lines=0.0, jaw_scale=1.0)
+    person = face["aging"]
+    if stage == 0:
+        f.update(op=f["op"] * 1.07, brow_width=f["brow_width"] * 0.8, nose=f["nose"] * 0.92,
+                 length=f["length"] * 0.965, chin_z=f["chin_z"] + 0.035, jaw_scale=0.945)
+        if f["beard"] != "clean":
+            f["beard"] = "goatee" if person["early_beard"] and f["beard"] != "stache" else "clean"
+            f["bulk"] = 0.02 if f["beard"] == "goatee" else None
+    elif stage == 1:
+        f.update(op=f["op"] * 1.025, brow_width=f["brow_width"] * 0.91,
+                 length=f["length"] * 0.985, jaw_scale=0.975)
+        if f["bulk"]:
+            f["bulk"] *= 0.6
+    elif stage >= 3:
+        step = stage - 3  # 31-34, 35-38, 39+
+        f.update(
+            grey=min(0.92, (0.22, 0.55, 0.8)[step] * person["grey"]),
+            lines=(0.95, 1.4, 1.8)[step] * person["lines"],
+            op=f["op"] * (0.97, 0.93, 0.88)[step],
+            cheek=f["cheek"] * (0.85, 0.65, 0.5)[step],
+            jaw_scale=(1.012, 1.022, 1.03)[step],
+        )
+    return f
+
+
 def sample_face(team, name):
     idx, spec = profile(team, name)
     _, seed, skin, hair, eye, width, length, nose, op, smile, tilt, beard, style, turn = spec
@@ -278,6 +316,7 @@ def sample_face(team, name):
         "shape": shape,
         "bulk": bulk,
         "locks": locks,
+        "aging": aging_traits(seed),
     }
 
 

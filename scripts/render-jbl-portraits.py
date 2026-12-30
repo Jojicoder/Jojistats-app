@@ -13,7 +13,7 @@ import bpy as b
 from mathutils import Vector
 from PIL import Image
 
-from jbl_face import SHAPES
+from jbl_face import SHAPES, aged
 
 D = Path("public/jbl/portraits")
 D.mkdir(parents=True, exist_ok=True)
@@ -181,7 +181,8 @@ def xy(x, z, off=0.0):
 def render(job, stage, res=192):
     global root, sc, rows, nose, spheres
     # Every trait comes from the player registry, so a face never depends on the player's current club.
-    face_traits = job["face"]
+    stage_no = job.get("stage", 2)
+    face_traits = aged(job["face"], stage_no)
     global eye_z, nose_z, lip_z, chin_z, socket, brow_bone, cheek, bridge, tip, spacing, eye_width
     seed = face_traits["seed"]
     idx = face_traits["idx"]
@@ -223,6 +224,9 @@ def render(job, stage, res=192):
     eye_black = face_traits["eye_black"]
     shape = face_traits["shape"]
     chin, mandible, jaw, lower_cheek, zygoma, _ = SHAPES[shape]
+    jaw_scale = face_traits["jaw_scale"]
+    mandible, jaw, lower_cheek = mandible * jaw_scale, jaw * jaw_scale, lower_cheek * jaw_scale
+    grey, lines = face_traits["grey"], face_traits["lines"]
     # Hair and freckle detail is scattered from the same stored seed.
     rng = random.Random(seed)
     b.ops.wm.read_factory_settings(use_empty=True)
@@ -244,9 +248,12 @@ def render(job, stage, res=192):
     shade = mat(skin, 0.74)
     crease = mat(skin, 0.44)
     dark = mat("30171a", 0.55)
-    h = mat(hair, 0.8, texture=90)
-    hi = mat(hair, 1.2)
-    brow = mat(hair, 0.59)
+    def greyed(amount):
+        return "".join(f"{round(int(hair[k : k + 2], 16) * (1 - amount) + 205 * amount):02x}" for k in (0, 2, 4))
+
+    h = mat(greyed(grey), 0.8, texture=90)
+    hi = mat(greyed(min(1, grey * 1.25)), 1.2)
+    brow = mat(greyed(grey * 0.65), 0.59)
     iris = mat(eye, 1, 0.34)
     ink = mat("120f15")
     white = mat("fff3df", 0.92, 0.32)
@@ -357,6 +364,19 @@ def render(job, stage, res=192):
             line([frame(0), (s * 0.731, -0.619, 0.03), (s * 0.79, -0.035, 0.049)], 0.022, ink)
     if eyewear:
         stroke(lambda t: ((2 * t - 1) * (spacing - 0.252), -1.004, 0.048 * sin(pi * t)), 0.02, ink)
+    if lines:
+        # Under-eye and smile lines first, then crow's feet and a frown from the mid thirties.
+        fold = mat(skin, 0.48)
+        for s in [-1, 1]:
+            stroke(lambda t: xy(s * (spacing + eye_width * (1.7 * t - 0.85)), -0.108 - 0.026 * sin(pi * t), 0.006),
+                   0.008 * lines, fold, 24, 0.7)
+            stroke(lambda t: xy(s * (0.17 * nose + t * (mouth_width + 0.075 - 0.17 * nose)),
+                                -0.40 - 0.27 * t + 0.05 * sin(pi * t), 0.007), 0.011 * lines, fold, 30, 0.6)
+            if stage_no >= 4:
+                for k in (-1, 0, 1):
+                    stroke(lambda t: xy(s * (spacing + eye_width + 0.025 + 0.085 * t), 0.012 + k * (0.022 + 0.045 * t),
+                                        0.008), 0.0065 * lines, fold, 12, 0.6)
+                stroke(lambda t: xy(s * (0.04 + 0.012 * t), 0.09 + 0.12 * t, 0.009), 0.0075 * lines, fold, 14, 0.6)
     # Mouth and facial hair
     lip = mat(skin, 0.66)
     lower = mat(skin, 0.89)
