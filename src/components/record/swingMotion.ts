@@ -1,3 +1,4 @@
+import { pickDeparture, pickWalkingSpeed } from "./walkOff.ts"
 import type { GameEvent, PlayEvent } from "../jbl/types"
 import { CONTACT_AT } from "./batterSprite.ts"
 
@@ -29,6 +30,8 @@ export function batterReactions(name: string, pitch: Target, history: Target[], 
   const kind = choice % 4 < 2 ? (style + (choice % 2) * 3) % 8 : (choice >>> 4) % 8
   const fouls = history.filter(p => p.outcome === "foul").length
   return {
+    walkingSpeed: pickWalkingSpeed(choice),
+    departure: pickDeparture(choice, /swing/i.test(pitch.outcome)),
     strikeout: /strikes? out|strikeout/i.test(result) ? kind : -1,
     homer: /home run/i.test(result) ? kind % 4 : -1,
     gesture: kind % 3,
@@ -86,7 +89,9 @@ export function swingMotion(dot: Target | null, swing: Swing | null, load: numbe
   const take = !!dot && !swing
   const recover = Math.max(200, Math.min(540, recoveryMs))
   const plant = take ? smooth((ms + 200) / 185) : 0
-  const takeReset = smooth((ms - 65) / (recover - 65))
+  // A batter who has struck out does not set up again: he stays where the swing or take left him.
+  const struckOut = strikeout >= 0 && !live && !foul
+  const takeReset = struckOut ? 0 : smooth((ms - 65) / (recover - 65))
   const hold = plant * (1 - takeReset)
   const dodge = hold * smooth((px - 0.86) / 0.65) * smooth((pz - 1.15) / 1.45)
   const check = take && dot.outcome === "ball" && px < -0.83 && px > -1.06 && pz > 1.5 && pz < 3.5
@@ -130,7 +135,7 @@ export function swingMotion(dot: Target | null, swing: Swing | null, load: numbe
     waggleKind: waggle?.kind ?? 0, waggleClock: waggle?.clock ?? 0,
     sulk, sulkKind: strikeout, sulkMs: ms,
     t, take, plant, hold, settle, check, timing, finish, launch, miss, foul, follow, dodge, pitchHeight,
-    reset: live ? 0 : foul ? recovery : miss ? smooth((ms - 340) / 280) : takeReset,
+    reset: live || struckOut ? 0 : foul ? recovery : miss ? smooth((ms - 340) / 280) : takeReset,
     track, shoulders, run,
     elevation: foul ? 0.58 : 1.45 * air - 0.45,
     drop: live ? clamp((ms - lowerAt) / (homer >= 0 ? 218 * beat : 230)) : 0,

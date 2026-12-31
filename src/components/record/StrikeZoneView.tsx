@@ -1,5 +1,6 @@
 import { awaitingReturn, drawPitchBall, drawReturnThrow, flightMs, receiveDelay, returnPose } from "./pitchBall"
 import { baseTiming, drawBasePlay, type BasePlay } from "./basePlay"
+import { walkOff, TURN_AT, EXIT_AT } from "./walkOff"
 import { drawRunnerCameras } from "./runnerCamera"
 import { drawLeadOff } from "./runnerSprite"
 import { drawCatcher } from "./catcherSprite"
@@ -213,6 +214,8 @@ export default function StrikeZoneView({
   steal,
   pickoff,
   umpireSignal,
+  dugout = -1,
+  hideBatter = false,
   hideOverlay,
   frozen = false,
   speed = 1,
@@ -251,6 +254,8 @@ export default function StrikeZoneView({
   // own announcement (steal, pickoff, substitution) at the same position —
   // those don't arrive via a new `incoming` pitch, so this component has no
   // other way to know it should step aside.
+  dugout?: -1 | 1
+  hideBatter?: boolean
   hideOverlay?: boolean
   /** Stops the scene where it is (an ABS review); the clock resumes from that moment. */
   frozen?: boolean
@@ -580,8 +585,9 @@ export default function StrikeZoneView({
       const sinceArrival = elapsed - anim.windup - anim.duration
       const load = anim.target !== null ? LOADED_AT * clamp01(elapsed / anim.windup) : 0
       const recoveryMs = PITCH_INTERVAL_MS - (anim.windup + anim.duration) * pace
+      const leaving = anim.target && (anim.gestures?.strikeout ?? -1) >= 0 && sinceHit >= TURN_AT
       const batting = swingMotion(anim.target, anim.target ? anim.pendingSwing : null, load,
-        sinceHit, recoveryMs, anim.gestures?.strikeout, anim.gestures,
+        leaving ? TURN_AT : sinceHit, recoveryMs, anim.gestures?.strikeout, anim.gestures,
         { kind: habitOf(batterName) % 4, clock: now })
       // Include the stride toward first and the bat on the ground at the outer edge.
       const batterScale = Math.min(1.25 * boxScale, h * 0.39 / 96, w * 0.21 / 76)
@@ -595,21 +601,30 @@ export default function StrikeZoneView({
       const crossing = anim.target
         ? mapPitchToCamera(anim.target, zone, flip)
         : undefined
-      drawBatter(
-        ctx,
-        batterX,
-        batterFeet,
-        batterScale,
-        batHand,
-        batting.t,
-        batterColor,
-        batterAccentColor,
-        crossing,
-        batting,
-        batterStyle,
-        batterSecondaryColor,
-      )
-      drawBatterName(ctx, batterX, batterFeet + 11 * nameScale, batterDisplayName(batterName, batHand), nameScale, batterColor)
+      // After strike three the batter stays put for a moment, then walks to his bench.
+      const paintBatter = () => {
+        drawBatter(
+          ctx,
+          batterX,
+          batterFeet,
+          batterScale,
+          batHand,
+          batting.t,
+          batterColor,
+          batterAccentColor,
+          crossing,
+          batting,
+          batterStyle,
+          batterSecondaryColor,
+          leaving && anim.gestures
+            ? walkOff(sinceHit, batHand === "L" ? -dugout : dugout, anim.gestures.departure, anim.gestures.walkingSpeed)
+            : undefined,
+        )
+      }
+      if (!hideBatter && !leaving) {
+        paintBatter()
+        drawBatterName(ctx, batterX, batterFeet + 11 * nameScale, batterDisplayName(batterName, batHand), nameScale, batterColor)
+      }
 
       const thrown = anim.target && sinceArrival * pace < 1200
       const afterPlate = sinceHit
@@ -695,6 +710,8 @@ export default function StrikeZoneView({
         const umpX = flip ? plateX + frameW * 0.4 : plateX - frameW * 0.54
         drawUmpire(ctx, umpX, h + 6 * boxScale, batterScale * 0.95 * 0.55, callKind, (now - callStart) * pace)
       }
+      // On the camera's side of the catcher and umpire, so drawn over them.
+      if (!hideBatter && leaving && sinceHit < EXIT_AT) paintBatter()
       drawRunnerCameras(ctx, cameraSlot, runnerOnFirst, runnerOnThird, uniforms, {
         lead: anim.target ? clamp01(elapsed / anim.windup) : 0,
         after: clamp01(sinceArrival * pace / 360),
@@ -708,7 +725,7 @@ export default function StrikeZoneView({
       cancelAnimationFrame(rafRef.current)
       resizeObserver?.disconnect()
     }
-  }, [reaction, orderRef, momentumRef, batHand, batterName, pitchHand, pitcherStyle, batterStyle, hasRunners, runnerOnFirst, runnerOnThird, pitcherColor, pitcherSecondaryColor, pitcherAccentColor, batterColor, batterAccentColor, batterSecondaryColor, runnerSecondaryColor])
+  }, [reaction, orderRef, momentumRef, batHand, batterName, pitchHand, pitcherStyle, batterStyle, hasRunners, runnerOnFirst, runnerOnThird, pitcherColor, pitcherSecondaryColor, pitcherAccentColor, batterColor, batterAccentColor, batterSecondaryColor, runnerSecondaryColor, dugout, hideBatter])
 
   useEffect(() => {
     if (!incoming) return

@@ -1,3 +1,4 @@
+import type { WalkOff } from "./walkOff"
 import type { SwingMotion } from "./swingMotion"
 import { splinePose } from "./spline.ts"
 
@@ -397,6 +398,7 @@ export function drawBatter(
   style?: BatStyle,
   /** The team's cap colour: the helmet and trousers, the same as the fielders wear. */
   capColor?: string,
+  walk?: WalkOff,
 ) {
   const mirror = batHand === "L" ? -1 : 1
   const pose = battingPose(t, motion, mirror, style)
@@ -431,6 +433,18 @@ export function drawBatter(
   const originY = y - 40 * scale * tall
 
   ctx.save()
+  if (walk) {
+    ctx.globalAlpha *= walk.alpha
+    const { turn, target, pivot, direction, swing } = walk
+    for (const key of Object.keys(target) as (keyof typeof target)[]) {
+      const joint = pose[key]
+      for (let i = 0; i < 3; i++) joint[i] += (target[key][i] - joint[i]) * turn
+    }
+    pose.chestTurn += (direction * (18 - 7 * swing) - pose.chestTurn) * turn + pivot
+    pose.hipTurn += (direction * (10 + 5 * swing) - pose.hipTurn) * turn + pivot * 0.72
+    pose.tuck *= 1 - turn
+    x += walk.x * mirror * scale * wide
+  }
   ctx.translate(x, originY)
   ctx.scale(mirror * scale * wide, scale * tall)
   ctx.lineCap = "round"
@@ -464,7 +478,8 @@ export function drawBatter(
   const leg = (from: Joint, knee: Joint, foot: Joint) => {
     line([project(from), project(knee), project(foot)], pants, 10)
     const [fx, fy] = project(foot)
-    dot([fx + 2, fy + 2], 8, 4.5, "#0b0f19")
+    const toe = walk ? 2 + 2 * walk.turn * (walk.direction - 1) : 2
+    dot([fx + toe, fy + 2], 8, 4.5, "#0b0f19")
   }
   // Both hands follow the same grip until release. The release point is
   // fixed in the box so the runner cannot drag the falling bat along.
@@ -488,6 +503,8 @@ export function drawBatter(
     let detached = 0
     if (motion && side === -1) {
       const reachTo = (target: Point, amount: number) => {
+        // Finish a helmet tap or hip gesture before the other hand releases.
+        if (walk) amount *= 1 - ease(walk.turn / 0.4)
         detached = amount
         hand[0] += (target[0] - hand[0]) * amount
         hand[1] += (target[1] - hand[1]) * amount
@@ -504,6 +521,12 @@ export function drawBatter(
       } else if (motion.homer === 2) {
         reachTo([sx + 11, sy - 13], motion.celebrate * ease(falling * 2))
       }
+    }
+    if (walk && side === 1) {
+      const free = project(walk.free)
+      detached = ease((walk.turn - 0.4) / 0.6)
+      hand[0] += (free[0] - hand[0]) * detached
+      hand[1] += (free[1] - hand[1]) * detached
     }
     // Share extra reach across both arm segments rather than stretching
     // just the forearm. Preserve the authored bend perpendicular to the arm.
@@ -591,6 +614,18 @@ export function drawBatter(
       if (falling) dx = -Math.sqrt(33 ** 2 + 10 ** 2 - dy ** 2)
     }
   }
+  if (walk) {
+    // Rotate around the same projected grip as the near hand, never through a zero-length bat.
+    const start = Math.atan2(dy, dx)
+    const trail = Math.atan2(Math.sin(walk.batTilt), -walk.direction * Math.cos(walk.batTilt))
+    // Unwind a high follow-through on the outside of the shoulder.
+    let arc = Math.atan2(Math.sin(trail - start), Math.cos(trail - start))
+    if (start < -Math.PI / 2 && arc > 0) arc -= 2 * Math.PI
+    const angle = start + arc * walk.turn
+    const length = Math.hypot(dx, dy) * (1 - walk.turn) + 43 * walk.turn
+    dx = length * Math.cos(angle)
+    dy = Math.min(37 - grip[1], length * Math.sin(angle))
+  }
   const along = (k: number): Point => [grip[0] + dx * k, grip[1] + dy * k]
   const bat = () => {
     line([along(-0.08), along(0.3)], "#2b1d0e", 4)
@@ -609,6 +644,7 @@ export function drawBatter(
   if (behind) bat()
   if (tucked) arm(shoulderB, pose.elbowB)
 
+  if (!tucked && walk && walk.turn >= 0.5) arm(shoulderF, pose.elbowF)
   const torso = [shoulderF, shoulderB, hipB, hipF].map(project)
   ctx.fillStyle = uniformColor
   ctx.beginPath()
@@ -630,12 +666,13 @@ export function drawBatter(
   const [hx, hy] = project(pose.head)
   const turnAway = motion ? (motion.sulkKind === 4 || motion.sulkKind === 5 || (motion.take && [0, 6].includes(motion.sulkKind))
     ? freeHand(motion) * (motion.take ? 1.7 : 0.85) : 0) + (motion.gesture === 1 ? motion.glance * 1.45 : 0) : 0
-  const facing = 1 - turnAway + (look - 1) * track + (mirror - 1) * ease(run)
+  const initialFacing = 1 - turnAway + (look - 1) * track + (mirror - 1) * ease(run)
+  const facing = walk ? initialFacing + (walk.facing - initialFacing) * walk.turn : initialFacing
   const back = 1 - Math.abs(facing)
   const tilt = elevation * track + (motion?.take ? motion.hold * (motion.pitchHeight * 0.42 - 0.26) : 0)
   const chin = motion ? ((motion.take && motion.sulkKind === 7) || (!motion.take && motion.sulkKind === 3)
     ? 4 : -2) * motion.sulk + (motion.gesture === 0 ? 4 * motion.glance : 0) : 0
-  const brimY = hy - 2 - 5 * tilt - 3 * back - chin
+  const brimY = hy - 2 - 5 * tilt - 3 * back - chin * (1 - (walk?.turn ?? 0)) + 4 * (walk?.nod ?? 0)
   dot([hx, hy], 11, 11.5, skin)
   const helmet = capColor ?? uniformColor
   dot([hx + (9 + 2 * track) * facing, brimY], 6, 2.6, helmet)
@@ -644,7 +681,7 @@ export function drawBatter(
 
   // Both arms stay in view: the front one reaches back across to the grip
   if (!tucked) {
-    arm(shoulderF, pose.elbowF)
+    if (!walk || walk.turn < 0.5) arm(shoulderF, pose.elbowF)
     arm(shoulderB, pose.elbowB)
   }
   if (!behind && !tucked) bat()

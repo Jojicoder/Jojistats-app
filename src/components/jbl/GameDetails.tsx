@@ -1258,6 +1258,8 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                 momentumRef={momentumRef}
                 runnerOnFirst={currentBases.first}
                 runnerOnThird={currentBases.third}
+                dugout={currentTop ? -1 : 1}
+                hideBatter={!!dueUp}
                 hideOverlay={!!announcement || !!dueUp}
                 frozen={absFrozen}
                 speed={speed}
