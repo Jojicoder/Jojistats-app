@@ -3,13 +3,14 @@ import { findPlayerId } from "./playerId"
 import { ageStage, portraitFile, PRIME } from "./portraitPath"
 import { teamBadge, teamLogoUrl } from "./teamTheme"
 
-type PortraitSize = "profile" | "leader" | "award" | "row"
+type PortraitSize = "profile" | "leader" | "award" | "row" | "cutin"
 
 const styles = {
   profile: "h-14 w-14 border border-white/40 bg-blue-50 sm:h-16 sm:w-16",
   leader: "h-14 w-14 bg-gray-100",
   award: "h-12 w-12 bg-gray-100",
   row: "h-9 w-9 bg-gray-100",
+  cutin: "aspect-square w-full",
 }
 
 export default function PlayerPortrait({ team, name, season, size }: {
@@ -40,9 +41,9 @@ export default function PlayerPortrait({ team, name, season, size }: {
         key={src}
         src={src}
         alt={profile ? name : ""}
-        loading={profile ? "eager" : "lazy"}
+        loading={profile || size === "cutin" ? "eager" : "lazy"}
         onError={() => setFailed((list) => [...list, src])}
-        className={`shrink-0 rounded-full object-cover ${styles[size]}`}
+        className={`shrink-0 object-cover ${size === "cutin" ? "" : "rounded-full"} ${styles[size]}`}
       />
     </>
   )

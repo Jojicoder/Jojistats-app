@@ -361,7 +361,8 @@ export default function StrikeZoneView({
         (now - callStart) * pace < UMPIRE_CALL_MS ||
         (signalRef.current !== null && signalRef.current.id !== lastSignalId) ||
         !!basePlay
-      const minInterval = isAnimating ? 15 : 1000
+      // Between pitches the batter still waggles the bat, so keep drawing often enough to look smooth.
+      const minInterval = isAnimating ? 15 : 30
       if (now - lastRender < minInterval) return
       lastRender = now
 

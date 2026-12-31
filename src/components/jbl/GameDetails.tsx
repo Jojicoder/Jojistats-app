@@ -17,6 +17,8 @@ import { fixRunnerAdvances } from "./runnerAdvances"
 import { getJblStats, type JblSeasonStats } from "../../api/jbl"
 import { CALLS, sfx, useBallSound } from "../record/ballSound"
 import { gameStorageKey, isGameRevealed, markGameWatched } from "./gameReveal"
+import DueUpCutIn from "./DueUpCutIn"
+import { dueUpBatters } from "./dueUp"
 import type {
   AdvanceEvent,
   GameData,
@@ -343,6 +345,8 @@ function announceLogEntry(ev: AdvanceEvent | StolenBaseEvent | PickoffEvent | Su
 
 // An ABS challenge replay starts once the pitch has finished (normal-speed ms), then stays on screen this long.
 const ABS_START_MS = 1250
+// Added to the usual delay while the next batters are cut in (not before the first pitch of the game).
+const CUTIN_HOLD_MS = 2500
 const challengeMs = (broadcast: boolean) => broadcast ? 4200 : 2800
 
 // Broadcast pace: the game itself is unchanged, but there is room to breathe between pitches,
@@ -661,6 +665,12 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
     }
     return order
   }, [events, idx, game.awayLineup, game.homeLineup])
+  const dueUp = useMemo(
+    () => currentEvent?.type === "half_inning" && idx > 1
+      ? { event: currentEvent, batters: dueUpBatters(game, events, idx, currentEvent.isTop) }
+      : null,
+    [game, events, idx, currentEvent],
+  )
   const defenders = useMemo(() => defenseNames({
     ...game, awayLineup: lineups.away, homeLineup: lineups.home,
   }, defenseEvent), [game, defenseEvent, lineups])
@@ -832,10 +842,13 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
         : eventDelay(ev, speed, game)
     // An ABS challenge gets a moment on screen before play moves on.
     const pause = broadcast ? broadcastPause(currentEvent, ev) / speed : 0
-    const delay = baseDelay + pause + (currentEvent?.type === "pitch" && currentEvent.challenge ? challengeMs(broadcast) / speed : 0)
+    // Time to see who is due up after the sides change.
+    const cutIn = currentEvent?.type === "half_inning" && idx > 1 ? CUTIN_HOLD_MS / speed : 0
+    const delay = baseDelay + pause + cutIn + (currentEvent?.type === "pitch" && currentEvent.challenge ? challengeMs(broadcast) / speed : 0)
     const timer = setTimeout(() => {
       if (ev.type === "half_inning") {
-        setAnnouncement(idx > 0 ? { label: "CHANGE", sub: halfLabel(ev.inning, ev.isTop), color: "#94a3b8" } : null)
+        // The side change itself is shown by the due-up cut-in.
+        setAnnouncement(null)
         sfx("call", undefined, idx > 0 ? CALLS.CHANGE : CALLS["PLAY BALL"])
         setLog(l => [...l, { kind: "inning", label: halfLabel(ev.inning, ev.isTop) }])
       } else if (ev.type === "pitch") {
@@ -1245,14 +1258,24 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                 momentumRef={momentumRef}
                 runnerOnFirst={currentBases.first}
                 runnerOnThird={currentBases.third}
-                hideOverlay={!!announcement}
+                hideOverlay={!!announcement || !!dueUp}
                 frozen={absFrozen}
                 speed={speed}
               />
             )}
 
-            {/* Game announcements (substitutions, steals, pickoffs, inning
-                change) — kept as its own overlay so it shows over either
+            {dueUp && (
+              <DueUpCutIn
+                key={idx}
+                team={dueUp.event.isTop ? game.away : game.home}
+                season={Number(game.date.slice(0, 4))}
+                inning={halfLabel(dueUp.event.inning, dueUp.event.isTop)}
+                batters={dueUp.batters}
+                color={offenseColors.primary}
+              />
+            )}
+
+            {/* Game announcements (substitutions, steals, pickoffs) — kept as its own overlay so it shows over either
                 visualization, but styled and positioned identically to the
                 pitch-outcome overlay (STRIKE/BALL/FOUL) inside
                 StrikeZoneView so every in-game message reads as one system. */}
