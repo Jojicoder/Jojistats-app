@@ -1,7 +1,7 @@
 import { awaitingReturn, drawPitchBall, drawReturnThrow, flightMs, receiveDelay, returnPose } from "./pitchBall"
 import { baseTiming, drawBasePlay, type BasePlay } from "./basePlay"
-import { walkOff, TURN_AT, EXIT_AT } from "./walkOff"
 import { drawRunnerCameras } from "./runnerCamera"
+import { walkOff, TURN_AT, EXIT_AT } from "./walkOff"
 import { drawLeadOff } from "./runnerSprite"
 import { drawCatcher } from "./catcherSprite"
 import { drawUmpire, UMPIRE_CALL_MS, type UmpireCall } from "./umpireSprite"
@@ -21,6 +21,10 @@ const PITCH_COLOR: Record<string, string> = {
   slider: "#a855f7",
   changeup: "#22c55e",
   splitter: "#06b6d4",
+  forkball: "#14b8a6",
+  knuckleball: "#d6d3d1",
+  "knuckle curve": "#6366f1",
+  screwball: "#ec4899",
 }
 function pitchColor(t: string): string { return PITCH_COLOR[t.toLowerCase()] ?? "#aaaaaa" }
 
@@ -37,6 +41,7 @@ const ZL = -0.83, ZR = 0.83, ENG_ZB = 1.5, ENG_ZT = 3.5
 const PITCH_FULL: Record<string, string> = {
   fastball: "Fastball", cutter: "Cutter", sinker: "Sinker",
   curveball: "Curveball", slider: "Slider", changeup: "Changeup", splitter: "Splitter",
+  forkball: "Forkball", knuckleball: "Knuckleball", "knuckle curve": "Knuckle curve", screwball: "Screwball",
 }
 
 export type SwingInfo = {
@@ -214,11 +219,14 @@ export default function StrikeZoneView({
   steal,
   pickoff,
   umpireSignal,
-  dugout = -1,
-  hideBatter = false,
   hideOverlay,
   frozen = false,
   speed = 1,
+  skinOf,
+  defense,
+  secondSkin,
+  dugout = -1,
+  hideBatter = false,
 }: {
   reaction?: PitcherReaction
   history: PitchDot[]
@@ -254,13 +262,18 @@ export default function StrikeZoneView({
   // own announcement (steal, pickoff, substitution) at the same position —
   // those don't arrive via a new `incoming` pitch, so this component has no
   // other way to know it should step aside.
-  dugout?: -1 | 1
-  hideBatter?: boolean
   hideOverlay?: boolean
   /** Stops the scene where it is (an ABS review); the clock resumes from that moment. */
   frozen?: boolean
   /** Replay speed; the delivery and the flight shorten with it. */
   speed?: number
+  /** A player's skin colour by name, and who is in each defensive position. */
+  skinOf?: (name: string | null | undefined) => string | undefined
+  defense?: Partial<Record<string, string>>
+  secondSkin?: string
+  /** Which side of the screen the batting team's bench is on: -1 third base, 1 first base. */
+  dugout?: -1 | 1
+  hideBatter?: boolean
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const rafRef = useRef<number>(0)
@@ -375,12 +388,18 @@ export default function StrikeZoneView({
       const h = canvas.clientHeight || 480
       const uniforms = { offense: runnerColorRef.current, accent: batterAccentColor,
         defense: pitcherColor ?? "#475569", cap: pitcherSecondaryColor, trim: pitcherAccentColor,
-        runnerCap: runnerSecondaryColor }
+        runnerCap: runnerSecondaryColor,
+        skinOf, positions: defense }
       if (basePlay) {
         const t = (now - basePlay.startTime) * speedRef.current
         const { call, out, steal } = baseTiming(basePlay.event)
         drawBasePlay(ctx, w, h, basePlay.event, t, pitcherColor ?? "#475569", pitcherSecondaryColor,
-          pitcherAccentColor, runnerColorRef.current, batterAccentColor, runnerSecondaryColor)
+          pitcherAccentColor, runnerColorRef.current, batterAccentColor, runnerSecondaryColor, {
+            // A steal is thrown by the catcher, a pickoff by the pitcher.
+            thrower: skinOf?.(defense?.["success" in basePlay.event ? "C" : "P"]),
+            receiver: skinOf?.(defense?.[{ first: "1B", second: "2B", third: "3B", home: "C" }[basePlay.event.base]]),
+            runner: skinOf?.(basePlay.event.runner),
+          })
         drawRunnerCameras(ctx, cameraSlot, runnerOnFirst, runnerOnThird, uniforms,
           { lead: 1, after: 0, play: basePlay.event, time: t })
         if (!basePlay.sounded && t >= call) {
@@ -472,7 +491,7 @@ export default function StrikeZoneView({
           runnerColorRef.current ?? "#dc2626",
           live ? elapsed / anim.windup : 0,
           live ? (elapsed - anim.windup - anim.duration) / anim.windup : -1,
-          !!anim.pendingSwing?.breaksFromSecond, runnerSecondaryColor)
+          !!anim.pendingSwing?.breaksFromSecond, runnerSecondaryColor, secondSkin)
       }
 
       const pitcherSpot = { x: mound.x, y: mound.y + 23 * boxScale, scale: 0.34 * boxScale }
@@ -515,6 +534,7 @@ export default function StrikeZoneView({
         pitcherSecondaryColor,
         pitcherAccentColor,
         motion,
+        skinOf?.(defense?.P),
       )
 
       ctx.fillStyle = "rgba(0,0,0,0.18)"
@@ -616,6 +636,7 @@ export default function StrikeZoneView({
           batting,
           batterStyle,
           batterSecondaryColor,
+          skinOf?.(batterName),
           leaving && anim.gestures
             ? walkOff(sinceHit, batHand === "L" ? -dugout : dugout, anim.gestures.departure, anim.gestures.walkingSpeed)
             : undefined,
@@ -640,6 +661,7 @@ export default function StrikeZoneView({
         foul: anim.pendingSwing?.detail === "FOUL",
         catches: !anim.pendingSwing || anim.pendingSwing.detail === "MISS",
         throwBack,
+        skin: skinOf?.(defense?.C),
       })
 
       for (const dot of historyRef.current) {
@@ -666,6 +688,7 @@ export default function StrikeZoneView({
           from: releasePoint, plate: crossing, mitt, zone, w, h, scale: boxScale,
           hand: pitchHand === "R" ? 1 : -1,
           foulDirection: pullsFoul(anim.target.px, anim.target.pz) ? pull : -pull,
+          ground: { plate: plateY, mound: mound.y + 23 * boxScale },
         })
       }
 
@@ -725,7 +748,7 @@ export default function StrikeZoneView({
       cancelAnimationFrame(rafRef.current)
       resizeObserver?.disconnect()
     }
-  }, [reaction, orderRef, momentumRef, batHand, batterName, pitchHand, pitcherStyle, batterStyle, hasRunners, runnerOnFirst, runnerOnThird, pitcherColor, pitcherSecondaryColor, pitcherAccentColor, batterColor, batterAccentColor, batterSecondaryColor, runnerSecondaryColor, dugout, hideBatter])
+  }, [reaction, orderRef, momentumRef, batHand, batterName, pitchHand, pitcherStyle, batterStyle, hasRunners, runnerOnFirst, runnerOnThird, pitcherColor, pitcherSecondaryColor, pitcherAccentColor, batterColor, batterAccentColor, batterSecondaryColor, runnerSecondaryColor, skinOf, defense, secondSkin, dugout, hideBatter])
 
   useEffect(() => {
     if (!incoming) return
@@ -740,7 +763,7 @@ export default function StrikeZoneView({
       active: true,
       startTime: performance.now(),
       windup: 600 / pace,
-      duration: flightMs(incoming.velo) / pace,
+      duration: flightMs(incoming.velo, incoming.pitchType) / pace,
       pendingDot: incoming,
       target: incoming,
       pendingSwing: swingRef.current,

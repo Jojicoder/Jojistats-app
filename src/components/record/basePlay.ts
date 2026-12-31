@@ -19,7 +19,8 @@ export function baseTiming(event: BasePlay) {
 // Brief overhead cutaway. This keeps both ends of the throw in view even
 // when the destination would be offscreen in the catcher's camera.
 export function drawBasePlay(ctx: CanvasRenderingContext2D, w: number, h: number, event: BasePlay,
-  t: number, jersey: string, cap: string, trim: string, offense: string, accent: string, offenseCap?: string) {
+  t: number, jersey: string, cap: string, trim: string, offense: string, accent: string, offenseCap?: string,
+  skins: { thrower?: string; receiver?: string; runner?: string } = {}) {
   const { steal, out, release, catchAt, tag, arrival, call } = baseTiming(event)
   const { base } = event
   const s = Math.min(w / 375, h / 225)
@@ -64,9 +65,9 @@ export function drawBasePlay(ctx: CanvasRenderingContext2D, w: number, h: number
   ctx.fill()
   const homeSteal = steal && base === "home"
   const source = drawFielder(ctx, origin.x, origin.y, s, homeSteal ? 1 : dir, 0, t, homeSteal ? -Infinity : t - release,
-    "throw", jersey, cap, trim, { crouch: steal ? 1 - clamp((t - 90) / 230) : 0, tag: homeSteal ? t - tag : undefined })
+    "throw", jersey, cap, trim, { crouch: steal ? 1 - clamp((t - 90) / 230) : 0, tag: homeSteal ? t - tag : undefined, skin: skins.thrower })
   const receiver = homeSteal ? source : drawFielder(ctx, bag.x - 8 * f * s, bag.y - s, s, f,
-    0, t - catchAt, -Infinity, "throw", jersey, cap, trim, { cover: true, tag: t - tag })
+    0, t - catchAt, -Infinity, "throw", jersey, cap, trim, { cover: true, tag: t - tag, skin: skins.receiver })
   if (!homeSteal && t >= release && t < catchAt) {
     const q = (t - release) / (catchAt - release)
     const sx = origin.x + dir * 13 * s
@@ -82,7 +83,7 @@ export function drawBasePlay(ctx: CanvasRenderingContext2D, w: number, h: number
   drawRunner(ctx, start.x + (bag.x - start.x) * progress, start.y + (bag.y - start.y) * progress,
     s, { x: bag.x - start.x, y: bag.y - start.y }, progress * (steal ? 84 : 36),
     slide ? (steal ? "slide" : "dive") : progress ? "run" : "stand", offense, accent,
-    t >= call ? (out ? "#ff856c" : "#66ffa1") : undefined, t - arrival, { slideT: slide, cap: offenseCap })
+    t >= call ? (out ? "#ff856c" : "#66ffa1") : undefined, t - arrival, { slideT: slide, cap: offenseCap, skin: skins.runner })
   drawUmpire(ctx, bag.x - f * 38 * s, bag.y - 23 * s, 1.15 * s / 5.2, out ? "out" : "safe", t - call, true)
   ctx.textAlign = "center"
   ctx.font = `bold ${10 * s}px sans-serif`

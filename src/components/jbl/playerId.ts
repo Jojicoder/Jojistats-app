@@ -6,6 +6,6 @@ const index: Record<string, (string | number | null)[][]> = playerIds
 export function findPlayerId(team: string, name: string, season: number) {
   const holder = index[`${team}:${name}`]?.findLast(([from]) => Number(from) <= season)
   if (!holder) return null
-  const [, id, born] = holder
-  return { id: String(id), age: born === null ? null : season - Number(born) }
+  const [, id, born, skin] = holder
+  return { id: String(id), age: born === null ? null : season - Number(born), skin: skin ? `#${skin}` : undefined }
 }

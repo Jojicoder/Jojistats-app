@@ -1,6 +1,7 @@
 import type { WalkOff } from "./walkOff"
 import type { SwingMotion } from "./swingMotion"
 import { splinePose } from "./spline.ts"
+import { SKIN } from "./spriteKit"
 
 // The batter as seen from behind the plate: a jointed figure with depth, like
 // pitcherSprite. Poses are written for a right-handed batter standing on the
@@ -105,24 +106,45 @@ function battingPose(t: number, motion: SwingMotion | undefined, mirror: number,
   if (motion.take) {
     const out = reset ? blend(pose, POSES[0], reset) : pose
     if (style) applyStyle(out, t, reset, style, motion.plant)
-    // Follow the pitch with the chin. Only a pitch near the body pulls the
-    // hips away. Keep the hands and elbows together near the back shoulder.
-    out.head[0] += 1.6 * hold - 10 * dodge
-    out.head[1] += (1.3 - 2.4 * pitchHeight) * hold + 2 * dodge
-    out.neck[0] -= 7 * dodge
-    out.hip[0] -= 3 * dodge
-    out.hip[1] += 1.4 * hold
-    out.neck[1] += hold + settle
-    out.chestTurn += 5 * hold + 10 * check - 8 * dodge
-    out.hipTurn += 2 * hold + 4 * check
-    const shift = 5 * check - 8 * dodge
+    const { duck, retreat, stepBack, stepLift, followBall } = motion
+    // Tuck the chin and elbows for high heat. For a low pitch clear the
+    // front leg and shift onto the back foot instead of ducking into it.
+    const recoil = dodge - 0.6 * retreat
+    const bend = 5 * recoil + 7 * duck
+    out.head[0] += 1.6 * hold + 2 * check - 22 * recoil - 4 * retreat
+    out.head[1] += (1.3 - 2.4 * pitchHeight) * hold + bend + 4 * duck - 3 * pitchHeight * followBall
+    out.neck[0] -= 17 * recoil + 6 * retreat
+    out.neck[1] += hold + settle + bend
+    out.hip[0] -= 7 * dodge + 7 * retreat
+    out.hip[1] += 1.4 * hold + bend * 0.55
+    out.footF[0] -= 13 * retreat
+    out.footF[1] -= 8 * retreat
+    out.footF[2] -= 9 * retreat
+    out.kneeF[0] -= 9 * retreat + 3 * dodge
+    out.kneeF[1] -= 8 * retreat
+    out.kneeB[0] -= 4 * dodge
+    out.chestTurn += 5 * hold + 10 * check - 28 * recoil
+    out.hipTurn += 2 * hold + 4 * check - 13 * dodge
+    const shift = 5 * check - 22 * recoil - 6 * retreat
     out.hands[0] += shift
-    out.hands[1] += 2.5 * settle - 3 * dodge + 2 * check
+    out.hands[1] += 2.5 * settle + 2 * check + bend - 6 * dodge
     out.elbowB[0] += shift
-    out.elbowF[0] += shift * 0.7
-    out.elbowB[1] += 2 * settle - 3 * dodge
-    out.elbowF[1] += 2 * settle - 2 * dodge
-    out.bat[0] += 0.38 * check - 0.12 * dodge
+    out.elbowF[0] += shift - 3 * recoil
+    out.elbowB[1] += 2 * settle + bend - 3 * dodge
+    out.elbowF[1] += 2 * settle + bend - 7 * dodge
+    out.bat[0] += 0.38 * check - 0.22 * recoil
+    // For a pitch deep in the box move the base of support with the torso.
+    out.footB[0] -= 12 * stepBack
+    out.footB[1] -= 4 * stepLift * (1 - retreat)
+    out.footF[0] -= 7 * stepBack
+    out.kneeB[0] -= 11 * stepBack
+    out.kneeF[0] -= 9 * stepBack
+    out.hip[0] -= 10 * stepBack
+    out.neck[0] -= 12 * stepBack
+    out.head[0] -= 12 * stepBack
+    out.hands[0] -= 12 * stepBack
+    out.elbowF[0] -= 12 * stepBack
+    out.elbowB[0] -= 12 * stepBack
     const { glance, gesture } = motion
     out.head[0] -= (gesture === 1 ? 6 : 2) * glance
     out.head[1] += (gesture === 2 ? 3 : -2) * glance
@@ -398,6 +420,7 @@ export function drawBatter(
   style?: BatStyle,
   /** The team's cap colour: the helmet and trousers, the same as the fielders wear. */
   capColor?: string,
+  skin = SKIN,
   walk?: WalkOff,
 ) {
   const mirror = batHand === "L" ? -1 : 1
@@ -425,7 +448,6 @@ export function drawBatter(
   pose.kneeB[1] += 1
   const run = motion?.run ?? 0
   const drop = motion?.drop ?? 0
-  const skin = "#f5c5a3"
   const pants = capColor ?? "#1f2937"
   // Build: a taller or thicker player. The feet stay on the ground, and the barrel's aim is worked out in the same scale.
   const wide = style ? 0.96 + 0.1 * style[6] / 100 : 1
@@ -669,7 +691,7 @@ export function drawBatter(
   const initialFacing = 1 - turnAway + (look - 1) * track + (mirror - 1) * ease(run)
   const facing = walk ? initialFacing + (walk.facing - initialFacing) * walk.turn : initialFacing
   const back = 1 - Math.abs(facing)
-  const tilt = elevation * track + (motion?.take ? motion.hold * (motion.pitchHeight * 0.42 - 0.26) : 0)
+  const tilt = elevation * track + (motion?.take ? motion.hold * (motion.pitchHeight * 0.42 - 0.26) - 0.68 * motion.duck : 0)
   const chin = motion ? ((motion.take && motion.sulkKind === 7) || (!motion.take && motion.sulkKind === 3)
     ? 4 : -2) * motion.sulk + (motion.gesture === 0 ? 4 * motion.glance : 0) : 0
   const brimY = hy - 2 - 5 * tilt - 3 * back - chin * (1 - (walk?.turn ?? 0)) + 4 * (walk?.nod ?? 0)

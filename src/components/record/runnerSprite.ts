@@ -50,11 +50,11 @@ export const across = (center: V, half: number, turn: number, side: number): V =
   [center[0] + side * half * Math.sin(turn), center[1] + side * half * Math.cos(turn), center[2]]
 
 /** Standing, jogging, sprinting or set to go, from the stride phase. */
-export function uprightBody(phase: number, mode: "run" | "jog" | "stand" | "ready", covered: number): Body {
-  const running = mode === "run" || mode === "jog"
-  const swing = mode === "run" ? 0.8 : 0.5
+export function uprightBody(phase: number, mode: "run" | "jog" | "walk" | "stand" | "ready", covered: number): Body {
+  const running = mode === "run" || mode === "jog" || mode === "walk"
+  const swing = mode === "run" ? 0.8 : mode === "walk" ? 0.3 : 0.5
   const tilt = mode === "run" ? 0.26 + 0.14 * Math.max(0, 1 - covered / 18)
-    : mode === "jog" ? 0.12 : mode === "ready" ? 0.34 : 0.09
+    : mode === "jog" ? 0.12 : mode === "walk" ? 0.2 : mode === "ready" ? 0.34 : 0.09
   const twist = running ? 0.34 * Math.sin(phase) * (mode === "run" ? 1 : 0.6) : 0
   const stance = mode === "ready" ? 3.4 : running ? 2.5 : 2.6
   const knee: V[] = [], foot: V[] = []
@@ -62,7 +62,7 @@ export function uprightBody(phase: number, mode: "run" | "jog" | "stand" | "read
     const side = k ? 1 : -1
     const th = phase + (k ? Math.PI : 0)
     const thigh = running ? swing * Math.sin(th + 0.6) + 0.1 : mode === "ready" ? 0.55 : 0.16 + 0.04 * side
-    const flex = running ? 0.3 + 1.3 * Math.max(0, Math.cos(th - 0.4)) : mode === "ready" ? 1.05 : 0.24
+    const flex = running ? (mode === "walk" ? 0.12 + 0.6 * Math.max(0, Math.cos(th - 0.4)) : 0.3 + 1.3 * Math.max(0, Math.cos(th - 0.4))) : mode === "ready" ? 1.05 : 0.24
     const shin = thigh - flex
     const kb = side * (HIP_HALF + (stance - HIP_HALF) * 0.5)
     const kx = THIGH * Math.sin(thigh), kh = -THIGH * Math.cos(thigh)
@@ -80,9 +80,9 @@ export function uprightBody(phase: number, mode: "run" | "jog" | "stand" | "read
     const side = k ? 1 : -1
     const shoulder = across(neck, SHOULDER_HALF, twist, side)
     const opposite = phase + (k ? 0 : Math.PI)
-    const swingA = mode === "run" ? 0.95 : mode === "jog" ? 0.55 : 0
+    const swingA = mode === "run" ? 0.95 : mode === "jog" ? 0.55 : mode === "walk" ? 0.25 : 0
     const upper = running ? swingA * Math.sin(opposite) + tilt * 0.5 : mode === "ready" ? 0.22 : 0.1
-    const bend = mode === "run" ? 1.55 : mode === "jog" ? 1.3 : mode === "ready" ? 0.5 : 0.45
+    const bend = mode === "run" ? 1.55 : mode === "jog" ? 1.3 : mode === "walk" ? 0.3 : mode === "ready" ? 0.5 : 0.45
     const e: V = [shoulder[0] + UPPER_ARM * Math.sin(upper), shoulder[1] + side * 1.7, shoulder[2] - UPPER_ARM * Math.cos(upper)]
     elbow.push(e)
     hand.push([e[0] + FOREARM * Math.sin(upper + bend), e[1] - side * 0.5, e[2] - FOREARM * Math.cos(upper + bend)])
@@ -141,9 +141,10 @@ export function paintBody(
     cap?: string; mitt?: number; mittTilt?: number
     /** An umpire: trousers colour, sleeves to the wrist, fists, and no legs when only the top shows */
     pants?: string; sleeves?: boolean; fist?: number; upperOnly?: boolean
+    skin?: string
   } = {},
 ) {
-  const kit = spriteKit(ctx, 1, color, accent)
+  const kit = spriteKit(ctx, 1, color, accent, gear.skin)
   const umpire = !!gear.sleeves
   // Project the body frame onto the screen along the heading (the ground is foreshortened)
   const at = (v: V): [number, number] => [
@@ -205,12 +206,12 @@ export function drawRunner(
   call?: string,
   /** Signed time since arrival, used only for a feet-first slide. */
   afterArrivalMs = 0,
-  motion: { jog?: boolean; ready?: boolean; slideT?: number; cap?: string; cheer?: { kind: number; amount: number; phase: number } } = {},
+  motion: { jog?: boolean; ready?: boolean; slideT?: number; walk?: boolean; cap?: string; skin?: string; cheer?: { kind: number; amount: number; phase: number } } = {},
 ) {
   const length = Math.hypot(heading.x, heading.y) || 1
   const ux = heading.x / length
   const uy = heading.y / length
-  const phase = covered * (motion.jog ? 0.31 : 0.42)
+  const phase = covered * (motion.jog ? 0.31 : motion.walk ? 0.36 : 0.42)
 
   ctx.save()
   ctx.translate(x, y)
@@ -232,7 +233,7 @@ export function drawRunner(
 
   // Which body is on screen: running or standing, folding into a slide or a dive, then back up
   const entry = Math.max(0, Math.min(1, (motion.slideT ?? 1) * 2))
-  const mode = motion.ready ? "ready" : motion.jog ? "jog" : "run"
+  const mode = motion.ready ? "ready" : motion.walk ? "walk" : motion.jog ? "jog" : "run"
   const moving = pose === "run" || (pose === "slide" && entry === 0)
   const upright = uprightBody(phase, moving ? mode : motion.ready ? "ready" : "stand", covered)
   let body = upright
@@ -250,7 +251,7 @@ export function drawRunner(
   }
 
   if (motion.cheer && motion.cheer.amount > 0 && motion.cheer.kind > 0) body = cheering(body, motion.cheer)
-  paintBody(ctx, body, reach, ux, uy, color, accent, motion.cap ? { cap: motion.cap, pants: motion.cap } : {})
+  paintBody(ctx, body, reach, ux, uy, color, accent, { skin: motion.skin, ...(motion.cap ? { cap: motion.cap, pants: motion.cap } : {}) })
   ctx.restore()
 }
 
@@ -276,7 +277,7 @@ function cheering(body: Body, cheer: { kind: number; amount: number; phase: numb
 // Times are in windup units, measured from motion and plate crossing.
 export function drawLeadOff(
   ctx: CanvasRenderingContext2D, x: number, y: number, scale: number,
-  color: string, delivery: number, afterPlate: number, advances: boolean, cap?: string,
+  color: string, delivery: number, afterPlate: number, advances: boolean, cap?: string, skin?: string,
 ) {
   const smooth = (v: number) => {
     const t = Math.max(0, Math.min(1, v))
@@ -317,6 +318,6 @@ export function drawLeadOff(
   const hx = -0.97 * push
   const hy = 1 + (0.24 - 1) * push
   const hl = Math.hypot(hx, hy)
-  paintBody(ctx, body, 0, hx / hl, hy / hl, color, "#e2e8f0", cap ? { cap, pants: cap } : {})
+  paintBody(ctx, body, 0, hx / hl, hy / hl, color, "#e2e8f0", { skin, ...(cap ? { cap, pants: cap } : {}) })
   ctx.restore()
 }

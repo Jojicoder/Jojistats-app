@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { useSearchParams } from "react-router-dom"
 import AbsReplay from "./AbsReplay"
 import StrikeZoneView, { type PitchDot, type SwingInfo } from "../record/StrikeZoneView"
@@ -17,6 +17,7 @@ import { fixRunnerAdvances } from "./runnerAdvances"
 import { getJblStats, type JblSeasonStats } from "../../api/jbl"
 import { CALLS, sfx, useBallSound } from "../record/ballSound"
 import { gameStorageKey, isGameRevealed, markGameWatched } from "./gameReveal"
+import { findPlayerId } from "./playerId"
 import DueUpCutIn from "./DueUpCutIn"
 import { dueUpBatters } from "./dueUp"
 import type {
@@ -106,6 +107,10 @@ function pitchTypeShort(type: string) {
   if (normalized === "curveball") return "CB"
   if (normalized === "changeup") return "CH"
   if (normalized === "splitter") return "SP"
+  if (normalized === "forkball") return "FO"
+  if (normalized === "knuckleball") return "KN"
+  if (normalized === "knuckle curve") return "KC"
+  if (normalized === "screwball") return "SC"
   return pitchTypeLabel(type).slice(0, 2).toUpperCase()
 }
 
@@ -118,6 +123,10 @@ function pitchTone(type: string) {
   if (normalized === "slider") return "#a855f7"
   if (normalized === "changeup") return "#22c55e"
   if (normalized === "splitter") return "#06b6d4"
+  if (normalized === "forkball") return "#14b8a6"
+  if (normalized === "knuckleball") return "#d6d3d1"
+  if (normalized === "knuckle curve") return "#6366f1"
+  if (normalized === "screwball") return "#ec4899"
   return "#94a3b8"
 }
 
@@ -665,6 +674,21 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
     }
     return order
   }, [events, idx, game.awayLineup, game.homeLineup])
+  // Who is on the field for this half, so each figure has that player's skin. Before the half's
+  // first pitch nothing names them yet, so the first one still to come is used.
+  const onField = useMemo(() => {
+    const thisHalf = (e: GameEvent): e is PitchEvent | PlayEvent => (e.type === "pitch" || e.type === "play") && e.isTop === currentTop
+    const event = events.slice(0, idx).findLast(thisHalf) ?? events.slice(idx).find(thisHalf)
+    return { batter: event?.batter, defense: defenseNames({ ...game, awayLineup: lineups.away, homeLineup: lineups.home }, event ?? null) }
+  }, [events, idx, currentTop, game, lineups])
+  const skinOf = useCallback((name: string | null | undefined) => {
+    if (!name) return undefined
+    const season = Number(game.date.slice(0, 4))
+    const [offense, defense] = currentTop ? [game.away, game.home] : [game.home, game.away]
+    const onDefense = Object.values(onField.defense).includes(name)
+    const player = findPlayerId(onDefense ? defense : offense, name, season) ?? findPlayerId(onDefense ? offense : defense, name, season)
+    return player?.skin
+  }, [game, currentTop, onField])
   const dueUp = useMemo(
     () => currentEvent?.type === "half_inning" && idx > 1
       ? { event: currentEvent, batters: dueUpBatters(game, events, idx, currentEvent.isTop) }
@@ -1229,6 +1253,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                 runnerColor={offenseColors.primary}
                 runnerAccentColor={offenseColors.accent}
                 runnerSecondaryColor={offenseColors.secondary}
+                skinOf={skinOf}
               />
             ) : (
               <StrikeZoneView
@@ -1258,11 +1283,15 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                 momentumRef={momentumRef}
                 runnerOnFirst={currentBases.first}
                 runnerOnThird={currentBases.third}
-                dugout={currentTop ? -1 : 1}
-                hideBatter={!!dueUp}
                 hideOverlay={!!announcement || !!dueUp}
                 frozen={absFrozen}
                 speed={speed}
+                skinOf={skinOf}
+                defense={onField.defense}
+                secondSkin={skinOf(currentBases.second)}
+                // The visitors' bench is on the third-base side, the home team's on the first-base side.
+                dugout={currentTop ? -1 : 1}
+                hideBatter={!!dueUp}
               />
             )}
 

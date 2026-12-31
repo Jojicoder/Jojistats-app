@@ -13,6 +13,8 @@ import { CALLS, sfx } from "./ballSound"
 export type BallTraj = [number, number, number][]  // [x, y, z] engine feet
 
 type Props = {
+  /** A player's skin colour by name. */
+  skinOf?: (name: string | null | undefined) => string | undefined
   reaction?: PitcherReaction
   speed?: number
   traj: BallTraj
@@ -158,6 +160,7 @@ export default function FieldView({
   runnerColor = "#dc2626",
   runnerAccentColor = "#ffffff",
   runnerSecondaryColor,
+  skinOf,
 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const animIdRef = useRef<number>(0)
@@ -360,6 +363,7 @@ export default function FieldView({
               amount: reaction.strength * dismayAmount((elapsed - reactAt) / 340)
                 * (homer ? 1 : 1 - dismayAmount((elapsed - reactAt - 560) / 320)),
             } : undefined,
+            skin: skinOf?.(defenders[f.code]),
             quick: !f.active || grounder, bare: f.active && grounder && exitVelo < 58,
             phase: distance(f.start, f.target) * t * 0.44, run: Math.sin(moving * Math.PI),
           }))
@@ -369,7 +373,7 @@ export default function FieldView({
       for (const base of ["first", "second", "third"] as const) {
         if (!bases?.[base] || runners.some(r => r.advance.from === base)) continue
         const p = project(bags[base])
-        drawRunner(ctx, p.x, p.y, 1.18 * scale, { x: 1, y: 0 }, 0, "stand", runnerColor, runnerAccentColor, undefined, 0, { cap: runnerSecondaryColor })
+        drawRunner(ctx, p.x, p.y, 1.18 * scale, { x: 1, y: 0 }, 0, "stand", runnerColor, runnerAccentColor, undefined, 0, { cap: runnerSecondaryColor, skin: skinOf?.(bases[base]) })
       }
       for (const r of runners) {
         const { advance, totalDist, slide } = r
@@ -397,7 +401,7 @@ export default function FieldView({
         drawRunner(ctx, p.x, p.y, 1.18 * scale, returning ? { x: -heading.x, y: -heading.y } : heading, totalDist * progress + over * Math.SQRT2,
           slide && remaining < 17 ? "slide" : moving ? "run" : "stand",
           runnerColor, runnerAccentColor, called ? (out ? OUT_COLOR : SAFE_COLOR) : undefined, after,
-          { jog: homer, ready: caught && t < 0, slideT: 1 - remaining / 17, cap: runnerSecondaryColor,
+          { jog: homer, ready: caught && t < 0, slideT: 1 - remaining / 17, cap: runnerSecondaryColor, skin: skinOf?.(advance.runner),
             cheer: homer && advance.from === "home" ? { kind: cheerKind(advance.runner, exitVelo), amount: cheerAmount(t), phase: elapsed * 0.01 } : undefined })
         ctx.restore()
       }
@@ -578,7 +582,7 @@ export default function FieldView({
       cancelAnimationFrame(animIdRef.current)
       resizeObserver?.disconnect()
     }
-  }, [reaction, speed, bases, defenders, exitVelo, fielderCode, launchAngle, result, traj, runnerAdvances, fielderColor, fielderSecondaryColor, fielderAccentColor, runnerColor, runnerAccentColor, runnerSecondaryColor])
+  }, [reaction, speed, bases, defenders, exitVelo, fielderCode, launchAngle, result, traj, runnerAdvances, fielderColor, fielderSecondaryColor, fielderAccentColor, runnerColor, runnerAccentColor, runnerSecondaryColor, skinOf])
 
   const outsOnPlay = runnerAdvances.filter((a) => a.result === "out").length
   const rl = result ? resultLabel(result, outsOnPlay) : null

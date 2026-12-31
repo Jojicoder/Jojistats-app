@@ -1,4 +1,5 @@
 import { splinePose } from "./spline.ts"
+import { SKIN } from "./spriteKit"
 
 // The pitcher as seen from behind the plate: a small jointed figure posed by
 // keyframes. Joints are in three dimensions, so the body can turn side-on in
@@ -242,8 +243,8 @@ function poseAt(t: number, delivery?: Delivery) {
   const windup = !stretch && (arm + 3 * kick + reach) % 5 < 2
   const pause = !stretch && tempoRaw >= 24
   const slot = arm >= 75 ? -0.10 : arm >= 50 ? 0.46 : arm >= 27 ? 1.15 : 1.66
-  const wrist = kind === "curveball" ? -0.115 : kind === "slider" ? 0.105
-    : kind === "sinker" ? 0.13 : kind === "cutter" ? 0.065 : kind === "changeup" ? 0.04 : 0
+  const wrist = kind === "curveball" || kind === "knuckle curve" ? -0.115 : kind === "slider" ? 0.105
+    : kind === "sinker" || kind === "screwball" ? 0.13 : kind === "cutter" ? 0.065 : kind === "changeup" ? 0.04 : 0
   const start = stretch ? 0.13 : 0
   const stride = 0.48
   const eased = t < stride ? stride * Math.max(0, t - start) / (stride - start) : t
@@ -309,7 +310,8 @@ function poseAt(t: number, delivery?: Delivery) {
   pose.kneeG[2] += length * 5
   pose.hip[2] += length * 2
   const drive = phase(u, 0.46, 0.73) * (1 - phase(u, 0.81, 1))
-  const effort = kind === "changeup" ? -0.8 : kind === "splitter" ? 0.85 : speed
+  const effort = kind === "changeup" || kind === "knuckleball" ? -0.8
+    : kind === "splitter" || kind === "forkball" ? 0.85 : speed
   pose.neck[1] += effort * drive * 3
   pose.head[1] += effort * drive * 3
   pose.chestTurn -= (kind === "slider" ? 13 : effort * 7) * drive
@@ -378,12 +380,12 @@ export function drawPitcher(
   uniformSecondaryColor = "#1e293b",
   uniformAccentColor = "#ffffff",
   delivery?: Delivery,
+  skin = SKIN,
 ) {
   const current = poseAt(t, delivery)
   const settled = recover > 0 ? recoverPose(current, Math.min(1, recover), delivery) : current
   const pose = delivery?.react ? withReaction(settled, delivery.react) : settled
   const holdsBall = !delivery?.awaitingReturn && !delivery?.react?.amount && (recover >= 0.95 || t < RELEASE_AT)
-  const skin = "#f5c5a3"
 
   ctx.save()
   ctx.translate(x, y)
@@ -464,7 +466,8 @@ export function drawPitcher(
     ctx.fillStyle = "#3b2414"
     ctx.fillRect(hx - 13, hy - 13, 13 * turn, 24)
     ctx.restore()
-    if (turn > 0.3) dot([hx - 11 + 12 * turn, hy + 1], 2.5 * turn, 4 * turn, "#e0a888")
+    if (turn > 0.3) dot([hx - 11 + 12 * turn, hy + 1], 2.5 * turn, 4 * turn, skin)
+    if (turn > 0.3) dot([hx - 11 + 12 * turn, hy + 1], 2.5 * turn, 4 * turn, "rgba(15,23,42,0.14)")
     ctx.fillStyle = uniformSecondaryColor
     ctx.beginPath()
     ctx.roundRect(hx - 13, hy - 15, 26, 10, [8, 8, 2, 2])

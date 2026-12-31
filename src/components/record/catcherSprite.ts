@@ -6,6 +6,7 @@ import { spriteKit } from "./spriteKit.ts"
 type Point = { x: number; y: number }
 
 export type CatchPlan = {
+  skin?: string
   /** Where the pitch crosses; absent between pitches. */
   target?: Point
   /** Progress of the flight, 0 at release and 1 on arrival. */
@@ -171,7 +172,7 @@ export function drawCatcher(
     x: shoulder.x + dx / 2 + Math.sin(angle) * bend * side,
     y: shoulder.y + dy / 2 - Math.cos(angle) * bend * side,
   }
-  const kit = spriteKit(ctx, 2.58 * s, color, accent)
+  const kit = spriteKit(ctx, 2.58 * s, color, accent, plan.skin)
   const point = (v: Point): [number, number] => [v.x, v.y]
   ctx.save()
   ctx.globalAlpha *= armAlpha

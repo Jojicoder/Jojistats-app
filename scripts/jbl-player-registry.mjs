@@ -49,11 +49,11 @@ export function recordAges(registry, observations) {
   }
 }
 
-/** Compact "team:name" → [[fromSeason, id, bornSeason], …] lookup bundled into the site. */
+/** Compact "team:name" → [[fromSeason, id, bornSeason, skin], …] lookup bundled into the site. */
 export function playerIndex(registry) {
   const index = {}
   for (const player of registry.players) {
-    for (const stint of player.stints) (index[stint.team + ":" + player.name] ??= []).push([stint.from, player.id, player.born ?? null])
+    for (const stint of player.stints) (index[stint.team + ":" + player.name] ??= []).push([stint.from, player.id, player.born ?? null, player.face?.skin ?? null])
   }
   for (const list of Object.values(index)) list.sort((a, b) => a[0] - b[0])
   return Object.fromEntries(Object.entries(index).sort(([a], [b]) => a.localeCompare(b)))

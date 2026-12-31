@@ -48,7 +48,7 @@ function flightSeconds(velo = 90) {
 function path(pitch: AbsReplayPitch, t: number) {
   const s = t + 0.05 * t * (1 - t)
   const kind = pitch.pitchType.toLowerCase()
-  const late = kind === "splitter" ? 2 : kind === "slider" || kind === "cutter" ? 1.5 : 1
+  const late = kind === "forkball" ? 2.5 : kind === "splitter" ? 2 : kind === "slider" || kind === "cutter" ? 1.5 : 1
   const bend = s * (1 - s ** late)
   const gravity = 16.087 * flightSeconds(pitch.velo) ** 2 * t * (1 - t)
   const dz = gravity - (pitch.mz ?? 0) / 12 * bend

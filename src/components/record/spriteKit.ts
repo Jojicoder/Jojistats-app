@@ -1,10 +1,11 @@
 // Projected joints stay in the caller's coordinates. Match the flat shapes of
 // the pitcher and batter at roughly one third of their drawing scale.
 type Point = [number, number]
-const skin = "#f5c5a3"
+/** Used where the player is not known (umpires, and the record pages). */
+export const SKIN = "#f5c5a3"
 const shade = "rgba(15,23,42,0.16)"
 
-export function spriteKit(ctx: CanvasRenderingContext2D, unit: number, jersey: string, trim: string) {
+export function spriteKit(ctx: CanvasRenderingContext2D, unit: number, jersey: string, trim: string, skin = SKIN) {
   function local([x, y]: Point, angle = 0) {
     ctx.save()
     ctx.translate(x, y)
@@ -87,7 +88,8 @@ export function spriteKit(ctx: CanvasRenderingContext2D, unit: number, jersey: s
     } else {
       if (turn > 0.5) {
         oval(-2.7, -0.55, 1.02, 2.45, "#3b2414")
-        oval(-1.81, 0.36, 0.68, 1.04, "#e0a888")
+        oval(-1.81, 0.36, 0.68, 1.04, skin)
+        oval(-1.81, 0.36, 0.68, 1.04, shade)
       }
       ctx.fillStyle = cap
       ctx.beginPath()

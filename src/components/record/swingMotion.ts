@@ -93,9 +93,23 @@ export function swingMotion(dot: Target | null, swing: Swing | null, load: numbe
   const struckOut = strikeout >= 0 && !live && !foul
   const takeReset = struckOut ? 0 : smooth((ms - 65) / (recover - 65))
   const hold = plant * (1 - takeReset)
-  const dodge = hold * smooth((px - 0.86) / 0.65) * smooth((pz - 1.15) / 1.45)
-  const check = take && dot.outcome === "ball" && px < -0.83 && px > -1.06 && pz > 1.5 && pz < 3.5
-    ? smooth((ms + 125) / 145) * (1 - smooth((ms - 20) / 155)) : 0
+  // In the batter's frame +px is inside for either hand. Use the same
+  // boundaries as the plate camera, including the top and bottom corners.
+  const edge = Math.max(Math.abs(px) - 0.83, Math.abs(pz - 2.5) - 1)
+  const close = take ? 1 - smooth((Math.abs(edge) - 0.035) / 0.17) : 0
+  const high = smooth((pz - 2.55) / 0.9)
+  const low = 1 - smooth((pz - 1.55) / 0.72)
+  const inside = take ? smooth((px - 0.82) / (0.88 - 0.32 * high)) * smooth((pz - 0.35) / 0.8) : 0
+  // Pull away before arrival, stay clear until the catch, then settle back.
+  const lead = 135 + 45 * inside + clamp((95 - (dot?.velo ?? 90)) / 25) * 40
+  const escapePhase = smooth((ms + lead) / lead) * (1 - smooth((ms - 95) / (recover - 95)))
+  const dodge = inside * escapePhase
+  const stepBack = dodge * smooth((px - 1.48) / 0.44)
+  const stepLift = 4 * stepBack * (1 - escapePhase)
+  const duck = dodge * high
+  const retreat = dodge * low
+  const followBall = close * smooth((ms + 135) / 150) * (1 - smooth((ms - 75) / (recover - 75)))
+  const check = followBall * smooth((-px - 0.57) / 0.23) * (1 - smooth((ms + 10) / 150))
   const settle = take ? smooth((ms - 30) / 135) * (1 - smooth((ms - 165) / (recover - 165))) : 0
   const pitchHeight = Math.max(-1, Math.min(1, (pz - 2.5) / 1.5))
   const before = 145 + timing * 26
@@ -125,8 +139,8 @@ export function swingMotion(dot: Target | null, swing: Swing | null, load: numbe
   const shoulders = track * smooth((ms - 100) / 120) * (foul ? 0.32 * (1 - recovery) : 1 - run)
   const accent = smooth((ms - 85) / 100) * (1 - smooth((ms - 185) / Math.max(65, recover - 185)))
   const gesture = reaction?.gesture ?? 0
-  const glance = take && dot?.outcome === "ball" && strikeout < 0
-    ? accent * (1 - dodge) * (reaction?.effort ?? 0) : 0
+  const glance = take && strikeout < 0 && (dot.outcome === "ball" || dot.outcome === "called strike")
+    ? accent * close * (1 - inside) * (0.45 + 0.55 * (reaction?.effort ?? 0)) : 0
   const grit = foul ? Math.sin(recovery * Math.PI) * (reaction?.effort ?? 0) : 0
   const celebrate = homer < 0 ? 0 : smooth((ms - 128 * beat) / (128 * beat)) * (1 - run)
   const sulk = strikeout >= 0 && !live && !foul ? smooth((ms - 230) / 260) * (1 - smooth((ms - 1700) / 300)) : 0
@@ -134,7 +148,7 @@ export function swingMotion(dot: Target | null, swing: Swing | null, load: numbe
     homer, celebrate, glance, gesture, grit,
     waggleKind: waggle?.kind ?? 0, waggleClock: waggle?.clock ?? 0,
     sulk, sulkKind: strikeout, sulkMs: ms,
-    t, take, plant, hold, settle, check, timing, finish, launch, miss, foul, follow, dodge, pitchHeight,
+    t, take, plant, hold, settle, check, timing, finish, launch, miss, foul, follow, dodge, duck, retreat, stepBack, stepLift, followBall, pitchHeight,
     reset: live || struckOut ? 0 : foul ? recovery : miss ? smooth((ms - 340) / 280) : takeReset,
     track, shoulders, run,
     elevation: foul ? 0.58 : 1.45 * air - 0.45,
