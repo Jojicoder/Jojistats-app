@@ -1,0 +1,1458 @@
+1	0	2027-03-25	Bronx Wolves	Newark Knights
+2	0	2027-03-25	Germantown Colonials	Alexandria Cannons
+3	0	2027-03-25	Fishtown Ferals	Silver Spring Ghosts
+4	0	2027-03-25	Brooklyn Hammers	Harlem Eagles
+5	0	2027-03-25	Capitol Hill Senators	Fairmount Rams
+6	0	2027-03-25	Kensington Iron	Bethesda Blaze
+7	0	2027-03-25	Anacostia Kings	Manayunk Runners
+8	0	2027-03-25	Georgetown Ravens	South Philly Stallions
+9	0	2027-03-25	Queens Titans	Staten Island Foxes
+10	1	2027-03-26	Bronx Wolves	Newark Knights
+11	1	2027-03-26	Germantown Colonials	Alexandria Cannons
+12	1	2027-03-26	Fishtown Ferals	Silver Spring Ghosts
+13	1	2027-03-26	Brooklyn Hammers	Harlem Eagles
+14	1	2027-03-26	Capitol Hill Senators	Fairmount Rams
+15	1	2027-03-26	Kensington Iron	Bethesda Blaze
+16	1	2027-03-26	Anacostia Kings	Manayunk Runners
+17	1	2027-03-26	Georgetown Ravens	South Philly Stallions
+18	1	2027-03-26	Queens Titans	Staten Island Foxes
+19	2	2027-03-27	Bronx Wolves	Newark Knights
+20	2	2027-03-27	Germantown Colonials	Alexandria Cannons
+21	2	2027-03-27	Fishtown Ferals	Silver Spring Ghosts
+22	2	2027-03-27	Brooklyn Hammers	Harlem Eagles
+23	2	2027-03-27	Capitol Hill Senators	Fairmount Rams
+24	2	2027-03-27	Kensington Iron	Bethesda Blaze
+25	2	2027-03-27	Anacostia Kings	Manayunk Runners
+26	2	2027-03-27	Georgetown Ravens	South Philly Stallions
+27	2	2027-03-27	Queens Titans	Staten Island Foxes
+28	3	2027-03-28	Fishtown Ferals	Georgetown Ravens
+29	3	2027-03-28	Fairmount Rams	Germantown Colonials
+30	3	2027-03-28	Bethesda Blaze	Brooklyn Hammers
+31	3	2027-03-28	Harlem Eagles	Anacostia Kings
+32	3	2027-03-28	Alexandria Cannons	Bronx Wolves
+33	3	2027-03-28	South Philly Stallions	Kensington Iron
+34	3	2027-03-28	Newark Knights	Manayunk Runners
+35	3	2027-03-28	Staten Island Foxes	Capitol Hill Senators
+36	3	2027-03-28	Silver Spring Ghosts	Queens Titans
+37	4	2027-03-29	Fishtown Ferals	Georgetown Ravens
+38	4	2027-03-29	Fairmount Rams	Germantown Colonials
+39	4	2027-03-29	Bethesda Blaze	Brooklyn Hammers
+40	4	2027-03-29	Harlem Eagles	Anacostia Kings
+41	4	2027-03-29	Alexandria Cannons	Bronx Wolves
+42	4	2027-03-29	South Philly Stallions	Kensington Iron
+43	4	2027-03-29	Newark Knights	Manayunk Runners
+44	4	2027-03-29	Staten Island Foxes	Capitol Hill Senators
+45	4	2027-03-29	Silver Spring Ghosts	Queens Titans
+46	5	2027-03-30	Fishtown Ferals	Georgetown Ravens
+47	5	2027-03-30	Fairmount Rams	Germantown Colonials
+48	5	2027-03-30	Bethesda Blaze	Brooklyn Hammers
+49	5	2027-03-30	Harlem Eagles	Anacostia Kings
+50	5	2027-03-30	Alexandria Cannons	Bronx Wolves
+51	5	2027-03-30	South Philly Stallions	Kensington Iron
+52	5	2027-03-30	Newark Knights	Manayunk Runners
+53	5	2027-03-30	Staten Island Foxes	Capitol Hill Senators
+54	5	2027-03-30	Silver Spring Ghosts	Queens Titans
+55	6	2027-03-31	Newark Knights	Fishtown Ferals
+56	6	2027-03-31	Brooklyn Hammers	Fairmount Rams
+57	6	2027-03-31	Capitol Hill Senators	Bethesda Blaze
+58	6	2027-03-31	Germantown Colonials	Harlem Eagles
+59	6	2027-03-31	Manayunk Runners	Bronx Wolves
+60	6	2027-03-31	Kensington Iron	Staten Island Foxes
+61	6	2027-03-31	Georgetown Ravens	Silver Spring Ghosts
+62	6	2027-03-31	Queens Titans	South Philly Stallions
+63	6	2027-03-31	Anacostia Kings	Alexandria Cannons
+64	7	2027-04-01	Newark Knights	Fishtown Ferals
+65	7	2027-04-01	Brooklyn Hammers	Fairmount Rams
+66	7	2027-04-01	Capitol Hill Senators	Bethesda Blaze
+67	7	2027-04-01	Germantown Colonials	Harlem Eagles
+68	7	2027-04-01	Manayunk Runners	Bronx Wolves
+69	7	2027-04-01	Kensington Iron	Staten Island Foxes
+70	7	2027-04-01	Georgetown Ravens	Silver Spring Ghosts
+71	7	2027-04-01	Queens Titans	South Philly Stallions
+72	7	2027-04-01	Anacostia Kings	Alexandria Cannons
+73	8	2027-04-02	Newark Knights	Fishtown Ferals
+74	8	2027-04-02	Brooklyn Hammers	Fairmount Rams
+75	8	2027-04-02	Capitol Hill Senators	Bethesda Blaze
+76	8	2027-04-02	Germantown Colonials	Harlem Eagles
+77	8	2027-04-02	Manayunk Runners	Bronx Wolves
+78	8	2027-04-02	Kensington Iron	Staten Island Foxes
+79	8	2027-04-02	Georgetown Ravens	Silver Spring Ghosts
+80	8	2027-04-02	Queens Titans	South Philly Stallions
+81	8	2027-04-02	Anacostia Kings	Alexandria Cannons
+82	10	2027-04-04	Alexandria Cannons	Manayunk Runners
+83	10	2027-04-04	Georgetown Ravens	Newark Knights
+84	10	2027-04-04	South Philly Stallions	Capitol Hill Senators
+85	10	2027-04-04	Bethesda Blaze	Germantown Colonials
+86	10	2027-04-04	Fairmount Rams	Anacostia Kings
+87	10	2027-04-04	Staten Island Foxes	Brooklyn Hammers
+88	10	2027-04-04	Silver Spring Ghosts	Kensington Iron
+89	10	2027-04-04	Bronx Wolves	Harlem Eagles
+90	10	2027-04-04	Fishtown Ferals	Queens Titans
+91	11	2027-04-05	Alexandria Cannons	Manayunk Runners
+92	11	2027-04-05	Georgetown Ravens	Newark Knights
+93	11	2027-04-05	South Philly Stallions	Capitol Hill Senators
+94	11	2027-04-05	Bethesda Blaze	Germantown Colonials
+95	11	2027-04-05	Fairmount Rams	Anacostia Kings
+96	11	2027-04-05	Staten Island Foxes	Brooklyn Hammers
+97	11	2027-04-05	Silver Spring Ghosts	Kensington Iron
+98	11	2027-04-05	Bronx Wolves	Harlem Eagles
+99	11	2027-04-05	Fishtown Ferals	Queens Titans
+100	12	2027-04-06	Alexandria Cannons	Manayunk Runners
+101	12	2027-04-06	Georgetown Ravens	Newark Knights
+102	12	2027-04-06	South Philly Stallions	Capitol Hill Senators
+103	12	2027-04-06	Bethesda Blaze	Germantown Colonials
+104	12	2027-04-06	Fairmount Rams	Anacostia Kings
+105	12	2027-04-06	Staten Island Foxes	Brooklyn Hammers
+106	12	2027-04-06	Silver Spring Ghosts	Kensington Iron
+107	12	2027-04-06	Bronx Wolves	Harlem Eagles
+108	12	2027-04-06	Fishtown Ferals	Queens Titans
+109	13	2027-04-07	Manayunk Runners	Fairmount Rams
+110	13	2027-04-07	Germantown Colonials	South Philly Stallions
+111	13	2027-04-07	Anacostia Kings	Staten Island Foxes
+112	13	2027-04-07	Harlem Eagles	Alexandria Cannons
+113	13	2027-04-07	Queens Titans	Newark Knights
+114	13	2027-04-07	Bronx Wolves	Bethesda Blaze
+115	13	2027-04-07	Kensington Iron	Georgetown Ravens
+116	13	2027-04-07	Capitol Hill Senators	Fishtown Ferals
+117	13	2027-04-07	Brooklyn Hammers	Silver Spring Ghosts
+118	14	2027-04-08	Manayunk Runners	Fairmount Rams
+119	14	2027-04-08	Germantown Colonials	South Philly Stallions
+120	14	2027-04-08	Anacostia Kings	Staten Island Foxes
+121	14	2027-04-08	Harlem Eagles	Alexandria Cannons
+122	14	2027-04-08	Queens Titans	Newark Knights
+123	14	2027-04-08	Bronx Wolves	Bethesda Blaze
+124	14	2027-04-08	Kensington Iron	Georgetown Ravens
+125	14	2027-04-08	Capitol Hill Senators	Fishtown Ferals
+126	14	2027-04-08	Brooklyn Hammers	Silver Spring Ghosts
+127	15	2027-04-09	Manayunk Runners	Fairmount Rams
+128	15	2027-04-09	Germantown Colonials	South Philly Stallions
+129	15	2027-04-09	Anacostia Kings	Staten Island Foxes
+130	15	2027-04-09	Harlem Eagles	Alexandria Cannons
+131	15	2027-04-09	Queens Titans	Newark Knights
+132	15	2027-04-09	Bronx Wolves	Bethesda Blaze
+133	15	2027-04-09	Kensington Iron	Georgetown Ravens
+134	15	2027-04-09	Capitol Hill Senators	Fishtown Ferals
+135	15	2027-04-09	Brooklyn Hammers	Silver Spring Ghosts
+136	17	2027-04-11	Queens Titans	Anacostia Kings
+137	17	2027-04-11	Silver Spring Ghosts	Alexandria Cannons
+138	17	2027-04-11	Fishtown Ferals	Manayunk Runners
+139	17	2027-04-11	Newark Knights	Bethesda Blaze
+140	17	2027-04-11	Staten Island Foxes	Fairmount Rams
+141	17	2027-04-11	Georgetown Ravens	Bronx Wolves
+142	17	2027-04-11	South Philly Stallions	Harlem Eagles
+143	17	2027-04-11	Brooklyn Hammers	Capitol Hill Senators
+144	17	2027-04-11	Kensington Iron	Germantown Colonials
+145	18	2027-04-12	Queens Titans	Anacostia Kings
+146	18	2027-04-12	Silver Spring Ghosts	Alexandria Cannons
+147	18	2027-04-12	Fishtown Ferals	Manayunk Runners
+148	18	2027-04-12	Newark Knights	Bethesda Blaze
+149	18	2027-04-12	Staten Island Foxes	Fairmount Rams
+150	18	2027-04-12	Georgetown Ravens	Bronx Wolves
+151	18	2027-04-12	South Philly Stallions	Harlem Eagles
+152	18	2027-04-12	Brooklyn Hammers	Capitol Hill Senators
+153	18	2027-04-12	Kensington Iron	Germantown Colonials
+154	19	2027-04-13	Queens Titans	Anacostia Kings
+155	19	2027-04-13	Silver Spring Ghosts	Alexandria Cannons
+156	19	2027-04-13	Fishtown Ferals	Manayunk Runners
+157	19	2027-04-13	Newark Knights	Bethesda Blaze
+158	19	2027-04-13	Staten Island Foxes	Fairmount Rams
+159	19	2027-04-13	Georgetown Ravens	Bronx Wolves
+160	19	2027-04-13	South Philly Stallions	Harlem Eagles
+161	19	2027-04-13	Brooklyn Hammers	Capitol Hill Senators
+162	19	2027-04-13	Kensington Iron	Germantown Colonials
+163	20	2027-04-14	Alexandria Cannons	South Philly Stallions
+164	20	2027-04-14	Manayunk Runners	Silver Spring Ghosts
+165	20	2027-04-14	Kensington Iron	Brooklyn Hammers
+166	20	2027-04-14	Bronx Wolves	Fishtown Ferals
+167	20	2027-04-14	Harlem Eagles	Staten Island Foxes
+168	20	2027-04-14	Fairmount Rams	Bethesda Blaze
+169	20	2027-04-14	Anacostia Kings	Georgetown Ravens
+170	20	2027-04-14	Capitol Hill Senators	Newark Knights
+171	20	2027-04-14	Germantown Colonials	Queens Titans
+172	21	2027-04-15	Alexandria Cannons	South Philly Stallions
+173	21	2027-04-15	Manayunk Runners	Silver Spring Ghosts
+174	21	2027-04-15	Kensington Iron	Brooklyn Hammers
+175	21	2027-04-15	Bronx Wolves	Fishtown Ferals
+176	21	2027-04-15	Harlem Eagles	Staten Island Foxes
+177	21	2027-04-15	Fairmount Rams	Bethesda Blaze
+178	21	2027-04-15	Anacostia Kings	Georgetown Ravens
+179	21	2027-04-15	Capitol Hill Senators	Newark Knights
+180	21	2027-04-15	Germantown Colonials	Queens Titans
+181	22	2027-04-16	Alexandria Cannons	South Philly Stallions
+182	22	2027-04-16	Manayunk Runners	Silver Spring Ghosts
+183	22	2027-04-16	Kensington Iron	Brooklyn Hammers
+184	22	2027-04-16	Bronx Wolves	Fishtown Ferals
+185	22	2027-04-16	Harlem Eagles	Staten Island Foxes
+186	22	2027-04-16	Fairmount Rams	Bethesda Blaze
+187	22	2027-04-16	Anacostia Kings	Georgetown Ravens
+188	22	2027-04-16	Capitol Hill Senators	Newark Knights
+189	22	2027-04-16	Germantown Colonials	Queens Titans
+190	23	2027-04-17	Manayunk Runners	Kensington Iron
+191	23	2027-04-17	Brooklyn Hammers	Anacostia Kings
+192	23	2027-04-17	Capitol Hill Senators	Bronx Wolves
+193	23	2027-04-17	Queens Titans	Alexandria Cannons
+194	23	2027-04-17	Newark Knights	Germantown Colonials
+195	23	2027-04-17	Georgetown Ravens	Harlem Eagles
+196	23	2027-04-17	Bethesda Blaze	Silver Spring Ghosts
+197	23	2027-04-17	Fishtown Ferals	Fairmount Rams
+198	23	2027-04-17	Staten Island Foxes	South Philly Stallions
+199	24	2027-04-18	Manayunk Runners	Kensington Iron
+200	24	2027-04-18	Brooklyn Hammers	Anacostia Kings
+201	24	2027-04-18	Capitol Hill Senators	Bronx Wolves
+202	24	2027-04-18	Queens Titans	Alexandria Cannons
+203	24	2027-04-18	Newark Knights	Germantown Colonials
+204	24	2027-04-18	Georgetown Ravens	Harlem Eagles
+205	24	2027-04-18	Bethesda Blaze	Silver Spring Ghosts
+206	24	2027-04-18	Fishtown Ferals	Fairmount Rams
+207	24	2027-04-18	Staten Island Foxes	South Philly Stallions
+208	25	2027-04-19	Manayunk Runners	Kensington Iron
+209	25	2027-04-19	Brooklyn Hammers	Anacostia Kings
+210	25	2027-04-19	Capitol Hill Senators	Bronx Wolves
+211	25	2027-04-19	Queens Titans	Alexandria Cannons
+212	25	2027-04-19	Newark Knights	Germantown Colonials
+213	25	2027-04-19	Georgetown Ravens	Harlem Eagles
+214	25	2027-04-19	Bethesda Blaze	Silver Spring Ghosts
+215	25	2027-04-19	Fishtown Ferals	Fairmount Rams
+216	25	2027-04-19	Staten Island Foxes	South Philly Stallions
+217	27	2027-04-21	South Philly Stallions	Anacostia Kings
+218	27	2027-04-21	Georgetown Ravens	Capitol Hill Senators
+219	27	2027-04-21	Bethesda Blaze	Manayunk Runners
+220	27	2027-04-21	Silver Spring Ghosts	Germantown Colonials
+221	27	2027-04-21	Harlem Eagles	Newark Knights
+222	27	2027-04-21	Fishtown Ferals	Brooklyn Hammers
+223	27	2027-04-21	Bronx Wolves	Staten Island Foxes
+224	27	2027-04-21	Alexandria Cannons	Fairmount Rams
+225	27	2027-04-21	Kensington Iron	Queens Titans
+226	28	2027-04-22	South Philly Stallions	Anacostia Kings
+227	28	2027-04-22	Georgetown Ravens	Capitol Hill Senators
+228	28	2027-04-22	Bethesda Blaze	Manayunk Runners
+229	28	2027-04-22	Silver Spring Ghosts	Germantown Colonials
+230	28	2027-04-22	Harlem Eagles	Newark Knights
+231	28	2027-04-22	Fishtown Ferals	Brooklyn Hammers
+232	28	2027-04-22	Bronx Wolves	Staten Island Foxes
+233	28	2027-04-22	Alexandria Cannons	Fairmount Rams
+234	28	2027-04-22	Kensington Iron	Queens Titans
+235	29	2027-04-23	South Philly Stallions	Anacostia Kings
+236	29	2027-04-23	Georgetown Ravens	Capitol Hill Senators
+237	29	2027-04-23	Bethesda Blaze	Manayunk Runners
+238	29	2027-04-23	Silver Spring Ghosts	Germantown Colonials
+239	29	2027-04-23	Harlem Eagles	Newark Knights
+240	29	2027-04-23	Fishtown Ferals	Brooklyn Hammers
+241	29	2027-04-23	Bronx Wolves	Staten Island Foxes
+242	29	2027-04-23	Alexandria Cannons	Fairmount Rams
+243	29	2027-04-23	Kensington Iron	Queens Titans
+244	30	2027-04-24	Harlem Eagles	Bethesda Blaze
+245	30	2027-04-24	Anacostia Kings	Fishtown Ferals
+246	30	2027-04-24	Manayunk Runners	South Philly Stallions
+247	30	2027-04-24	Germantown Colonials	Georgetown Ravens
+248	30	2027-04-24	Bronx Wolves	Silver Spring Ghosts
+249	30	2027-04-24	Queens Titans	Brooklyn Hammers
+250	30	2027-04-24	Capitol Hill Senators	Kensington Iron
+251	30	2027-04-24	Staten Island Foxes	Alexandria Cannons
+252	30	2027-04-24	Fairmount Rams	Newark Knights
+253	31	2027-04-25	Harlem Eagles	Bethesda Blaze
+254	31	2027-04-25	Anacostia Kings	Fishtown Ferals
+255	31	2027-04-25	Manayunk Runners	South Philly Stallions
+256	31	2027-04-25	Germantown Colonials	Georgetown Ravens
+257	31	2027-04-25	Bronx Wolves	Silver Spring Ghosts
+258	31	2027-04-25	Queens Titans	Brooklyn Hammers
+259	31	2027-04-25	Capitol Hill Senators	Kensington Iron
+260	31	2027-04-25	Staten Island Foxes	Alexandria Cannons
+261	31	2027-04-25	Fairmount Rams	Newark Knights
+262	32	2027-04-26	Harlem Eagles	Bethesda Blaze
+263	32	2027-04-26	Anacostia Kings	Fishtown Ferals
+264	32	2027-04-26	Manayunk Runners	South Philly Stallions
+265	32	2027-04-26	Germantown Colonials	Georgetown Ravens
+266	32	2027-04-26	Bronx Wolves	Silver Spring Ghosts
+267	32	2027-04-26	Queens Titans	Brooklyn Hammers
+268	32	2027-04-26	Capitol Hill Senators	Kensington Iron
+269	32	2027-04-26	Staten Island Foxes	Alexandria Cannons
+270	32	2027-04-26	Fairmount Rams	Newark Knights
+271	34	2027-04-28	Newark Knights	Kensington Iron
+272	34	2027-04-28	Brooklyn Hammers	Georgetown Ravens
+273	34	2027-04-28	Manayunk Runners	Staten Island Foxes
+274	34	2027-04-28	Fairmount Rams	Harlem Eagles
+275	34	2027-04-28	Bethesda Blaze	Alexandria Cannons
+276	34	2027-04-28	Silver Spring Ghosts	Anacostia Kings
+277	34	2027-04-28	Queens Titans	Capitol Hill Senators
+278	34	2027-04-28	Fishtown Ferals	Germantown Colonials
+279	34	2027-04-28	South Philly Stallions	Bronx Wolves
+280	35	2027-04-29	Newark Knights	Kensington Iron
+281	35	2027-04-29	Brooklyn Hammers	Georgetown Ravens
+282	35	2027-04-29	Manayunk Runners	Staten Island Foxes
+283	35	2027-04-29	Fairmount Rams	Harlem Eagles
+284	35	2027-04-29	Bethesda Blaze	Alexandria Cannons
+285	35	2027-04-29	Silver Spring Ghosts	Anacostia Kings
+286	35	2027-04-29	Queens Titans	Capitol Hill Senators
+287	35	2027-04-29	Fishtown Ferals	Germantown Colonials
+288	35	2027-04-29	South Philly Stallions	Bronx Wolves
+289	36	2027-04-30	Newark Knights	Kensington Iron
+290	36	2027-04-30	Brooklyn Hammers	Georgetown Ravens
+291	36	2027-04-30	Manayunk Runners	Staten Island Foxes
+292	36	2027-04-30	Fairmount Rams	Harlem Eagles
+293	36	2027-04-30	Bethesda Blaze	Alexandria Cannons
+294	36	2027-04-30	Silver Spring Ghosts	Anacostia Kings
+295	36	2027-04-30	Queens Titans	Capitol Hill Senators
+296	36	2027-04-30	Fishtown Ferals	Germantown Colonials
+297	36	2027-04-30	South Philly Stallions	Bronx Wolves
+298	37	2027-05-01	Alexandria Cannons	Capitol Hill Senators
+299	37	2027-05-01	Bronx Wolves	Germantown Colonials
+300	37	2027-05-01	Silver Spring Ghosts	South Philly Stallions
+301	37	2027-05-01	Staten Island Foxes	Fishtown Ferals
+302	37	2027-05-01	Anacostia Kings	Newark Knights
+303	37	2027-05-01	Georgetown Ravens	Bethesda Blaze
+304	37	2027-05-01	Brooklyn Hammers	Manayunk Runners
+305	37	2027-05-01	Queens Titans	Fairmount Rams
+306	37	2027-05-01	Kensington Iron	Harlem Eagles
+307	38	2027-05-02	Alexandria Cannons	Capitol Hill Senators
+308	38	2027-05-02	Bronx Wolves	Germantown Colonials
+309	38	2027-05-02	Silver Spring Ghosts	South Philly Stallions
+310	38	2027-05-02	Staten Island Foxes	Fishtown Ferals
+311	38	2027-05-02	Anacostia Kings	Newark Knights
+312	38	2027-05-02	Georgetown Ravens	Bethesda Blaze
+313	38	2027-05-02	Brooklyn Hammers	Manayunk Runners
+314	38	2027-05-02	Queens Titans	Fairmount Rams
+315	38	2027-05-02	Kensington Iron	Harlem Eagles
+316	39	2027-05-03	Alexandria Cannons	Capitol Hill Senators
+317	39	2027-05-03	Bronx Wolves	Germantown Colonials
+318	39	2027-05-03	Silver Spring Ghosts	South Philly Stallions
+319	39	2027-05-03	Staten Island Foxes	Fishtown Ferals
+320	39	2027-05-03	Anacostia Kings	Newark Knights
+321	39	2027-05-03	Georgetown Ravens	Bethesda Blaze
+322	39	2027-05-03	Brooklyn Hammers	Manayunk Runners
+323	39	2027-05-03	Queens Titans	Fairmount Rams
+324	39	2027-05-03	Kensington Iron	Harlem Eagles
+325	41	2027-05-05	Harlem Eagles	Queens Titans
+326	41	2027-05-05	Bronx Wolves	Brooklyn Hammers
+327	41	2027-05-05	Fairmount Rams	Georgetown Ravens
+328	41	2027-05-05	Staten Island Foxes	Silver Spring Ghosts
+329	41	2027-05-05	Capitol Hill Senators	Manayunk Runners
+330	41	2027-05-05	Newark Knights	South Philly Stallions
+331	41	2027-05-05	Germantown Colonials	Anacostia Kings
+332	41	2027-05-05	Alexandria Cannons	Kensington Iron
+333	41	2027-05-05	Fishtown Ferals	Bethesda Blaze
+334	42	2027-05-06	Harlem Eagles	Queens Titans
+335	42	2027-05-06	Bronx Wolves	Brooklyn Hammers
+336	42	2027-05-06	Fairmount Rams	Georgetown Ravens
+337	42	2027-05-06	Staten Island Foxes	Silver Spring Ghosts
+338	42	2027-05-06	Capitol Hill Senators	Manayunk Runners
+339	42	2027-05-06	Newark Knights	South Philly Stallions
+340	42	2027-05-06	Germantown Colonials	Anacostia Kings
+341	42	2027-05-06	Alexandria Cannons	Kensington Iron
+342	42	2027-05-06	Fishtown Ferals	Bethesda Blaze
+343	43	2027-05-07	Harlem Eagles	Queens Titans
+344	43	2027-05-07	Bronx Wolves	Brooklyn Hammers
+345	43	2027-05-07	Fairmount Rams	Georgetown Ravens
+346	43	2027-05-07	Staten Island Foxes	Silver Spring Ghosts
+347	43	2027-05-07	Capitol Hill Senators	Manayunk Runners
+348	43	2027-05-07	Newark Knights	South Philly Stallions
+349	43	2027-05-07	Germantown Colonials	Anacostia Kings
+350	43	2027-05-07	Alexandria Cannons	Kensington Iron
+351	43	2027-05-07	Fishtown Ferals	Bethesda Blaze
+352	44	2027-05-08	Fishtown Ferals	Alexandria Cannons
+353	44	2027-05-08	Manayunk Runners	Georgetown Ravens
+354	44	2027-05-08	Capitol Hill Senators	Germantown Colonials
+355	44	2027-05-08	Brooklyn Hammers	Newark Knights
+356	44	2027-05-08	South Philly Stallions	Fairmount Rams
+357	44	2027-05-08	Silver Spring Ghosts	Harlem Eagles
+358	44	2027-05-08	Queens Titans	Bronx Wolves
+359	44	2027-05-08	Bethesda Blaze	Staten Island Foxes
+360	44	2027-05-08	Anacostia Kings	Kensington Iron
+361	45	2027-05-09	Fishtown Ferals	Alexandria Cannons
+362	45	2027-05-09	Manayunk Runners	Georgetown Ravens
+363	45	2027-05-09	Capitol Hill Senators	Germantown Colonials
+364	45	2027-05-09	Brooklyn Hammers	Newark Knights
+365	45	2027-05-09	South Philly Stallions	Fairmount Rams
+366	45	2027-05-09	Silver Spring Ghosts	Harlem Eagles
+367	45	2027-05-09	Queens Titans	Bronx Wolves
+368	45	2027-05-09	Bethesda Blaze	Staten Island Foxes
+369	45	2027-05-09	Anacostia Kings	Kensington Iron
+370	46	2027-05-10	Fishtown Ferals	Alexandria Cannons
+371	46	2027-05-10	Manayunk Runners	Georgetown Ravens
+372	46	2027-05-10	Capitol Hill Senators	Germantown Colonials
+373	46	2027-05-10	Brooklyn Hammers	Newark Knights
+374	46	2027-05-10	South Philly Stallions	Fairmount Rams
+375	46	2027-05-10	Silver Spring Ghosts	Harlem Eagles
+376	46	2027-05-10	Queens Titans	Bronx Wolves
+377	46	2027-05-10	Bethesda Blaze	Staten Island Foxes
+378	46	2027-05-10	Anacostia Kings	Kensington Iron
+379	47	2027-05-11	Kensington Iron	Fishtown Ferals
+380	47	2027-05-11	Fairmount Rams	Bronx Wolves
+381	47	2027-05-11	South Philly Stallions	Brooklyn Hammers
+382	47	2027-05-11	Staten Island Foxes	Germantown Colonials
+383	47	2027-05-11	Harlem Eagles	Manayunk Runners
+384	47	2027-05-11	Georgetown Ravens	Queens Titans
+385	47	2027-05-11	Silver Spring Ghosts	Capitol Hill Senators
+386	47	2027-05-11	Alexandria Cannons	Newark Knights
+387	47	2027-05-11	Anacostia Kings	Bethesda Blaze
+388	48	2027-05-12	Kensington Iron	Fishtown Ferals
+389	48	2027-05-12	Fairmount Rams	Bronx Wolves
+390	48	2027-05-12	South Philly Stallions	Brooklyn Hammers
+391	48	2027-05-12	Staten Island Foxes	Germantown Colonials
+392	48	2027-05-12	Harlem Eagles	Manayunk Runners
+393	48	2027-05-12	Georgetown Ravens	Queens Titans
+394	48	2027-05-12	Silver Spring Ghosts	Capitol Hill Senators
+395	48	2027-05-12	Alexandria Cannons	Newark Knights
+396	48	2027-05-12	Anacostia Kings	Bethesda Blaze
+397	49	2027-05-13	Kensington Iron	Fishtown Ferals
+398	49	2027-05-13	Fairmount Rams	Bronx Wolves
+399	49	2027-05-13	South Philly Stallions	Brooklyn Hammers
+400	49	2027-05-13	Staten Island Foxes	Germantown Colonials
+401	49	2027-05-13	Harlem Eagles	Manayunk Runners
+402	49	2027-05-13	Georgetown Ravens	Queens Titans
+403	49	2027-05-13	Silver Spring Ghosts	Capitol Hill Senators
+404	49	2027-05-13	Alexandria Cannons	Newark Knights
+405	49	2027-05-13	Anacostia Kings	Bethesda Blaze
+406	51	2027-05-15	Newark Knights	Silver Spring Ghosts
+407	51	2027-05-15	Queens Titans	Bethesda Blaze
+408	51	2027-05-15	Bronx Wolves	Anacostia Kings
+409	51	2027-05-15	Germantown Colonials	Manayunk Runners
+410	51	2027-05-15	Capitol Hill Senators	Harlem Eagles
+411	51	2027-05-15	Brooklyn Hammers	Alexandria Cannons
+412	51	2027-05-15	Fishtown Ferals	South Philly Stallions
+413	51	2027-05-15	Staten Island Foxes	Georgetown Ravens
+414	51	2027-05-15	Fairmount Rams	Kensington Iron
+415	52	2027-05-16	Newark Knights	Silver Spring Ghosts
+416	52	2027-05-16	Queens Titans	Bethesda Blaze
+417	52	2027-05-16	Bronx Wolves	Anacostia Kings
+418	52	2027-05-16	Germantown Colonials	Manayunk Runners
+419	52	2027-05-16	Capitol Hill Senators	Harlem Eagles
+420	52	2027-05-16	Brooklyn Hammers	Alexandria Cannons
+421	52	2027-05-16	Fishtown Ferals	South Philly Stallions
+422	52	2027-05-16	Staten Island Foxes	Georgetown Ravens
+423	52	2027-05-16	Fairmount Rams	Kensington Iron
+424	53	2027-05-17	Newark Knights	Silver Spring Ghosts
+425	53	2027-05-17	Queens Titans	Bethesda Blaze
+426	53	2027-05-17	Bronx Wolves	Anacostia Kings
+427	53	2027-05-17	Germantown Colonials	Manayunk Runners
+428	53	2027-05-17	Capitol Hill Senators	Harlem Eagles
+429	53	2027-05-17	Brooklyn Hammers	Alexandria Cannons
+430	53	2027-05-17	Fishtown Ferals	South Philly Stallions
+431	53	2027-05-17	Staten Island Foxes	Georgetown Ravens
+432	53	2027-05-17	Fairmount Rams	Kensington Iron
+433	54	2027-05-18	Manayunk Runners	Queens Titans
+434	54	2027-05-18	Harlem Eagles	Fishtown Ferals
+435	54	2027-05-18	Alexandria Cannons	Georgetown Ravens
+436	54	2027-05-18	Germantown Colonials	Brooklyn Hammers
+437	54	2027-05-18	Anacostia Kings	Capitol Hill Senators
+438	54	2027-05-18	Kensington Iron	Bronx Wolves
+439	54	2027-05-18	Silver Spring Ghosts	Fairmount Rams
+440	54	2027-05-18	Bethesda Blaze	South Philly Stallions
+441	54	2027-05-18	Newark Knights	Staten Island Foxes
+442	55	2027-05-19	Manayunk Runners	Queens Titans
+443	55	2027-05-19	Harlem Eagles	Fishtown Ferals
+444	55	2027-05-19	Alexandria Cannons	Georgetown Ravens
+445	55	2027-05-19	Germantown Colonials	Brooklyn Hammers
+446	55	2027-05-19	Anacostia Kings	Capitol Hill Senators
+447	55	2027-05-19	Kensington Iron	Bronx Wolves
+448	55	2027-05-19	Silver Spring Ghosts	Fairmount Rams
+449	55	2027-05-19	Bethesda Blaze	South Philly Stallions
+450	55	2027-05-19	Newark Knights	Staten Island Foxes
+451	56	2027-05-20	Manayunk Runners	Queens Titans
+452	56	2027-05-20	Harlem Eagles	Fishtown Ferals
+453	56	2027-05-20	Alexandria Cannons	Georgetown Ravens
+454	56	2027-05-20	Germantown Colonials	Brooklyn Hammers
+455	56	2027-05-20	Anacostia Kings	Capitol Hill Senators
+456	56	2027-05-20	Kensington Iron	Bronx Wolves
+457	56	2027-05-20	Silver Spring Ghosts	Fairmount Rams
+458	56	2027-05-20	Bethesda Blaze	South Philly Stallions
+459	56	2027-05-20	Newark Knights	Staten Island Foxes
+460	58	2027-05-22	Brooklyn Hammers	Newark Knights
+461	58	2027-05-22	Georgetown Ravens	Anacostia Kings
+462	58	2027-05-22	Manayunk Runners	Kensington Iron
+463	58	2027-05-22	Bethesda Blaze	Silver Spring Ghosts
+464	58	2027-05-22	Bronx Wolves	Queens Titans
+465	58	2027-05-22	South Philly Stallions	Fairmount Rams
+466	58	2027-05-22	Capitol Hill Senators	Alexandria Cannons
+467	58	2027-05-22	Fishtown Ferals	Germantown Colonials
+468	58	2027-05-22	Staten Island Foxes	Harlem Eagles
+469	59	2027-05-23	Brooklyn Hammers	Newark Knights
+470	59	2027-05-23	Georgetown Ravens	Anacostia Kings
+471	59	2027-05-23	Manayunk Runners	Kensington Iron
+472	59	2027-05-23	Bethesda Blaze	Silver Spring Ghosts
+473	59	2027-05-23	Bronx Wolves	Queens Titans
+474	59	2027-05-23	South Philly Stallions	Fairmount Rams
+475	59	2027-05-23	Capitol Hill Senators	Alexandria Cannons
+476	59	2027-05-23	Fishtown Ferals	Germantown Colonials
+477	59	2027-05-23	Staten Island Foxes	Harlem Eagles
+478	60	2027-05-24	Brooklyn Hammers	Newark Knights
+479	60	2027-05-24	Georgetown Ravens	Anacostia Kings
+480	60	2027-05-24	Manayunk Runners	Kensington Iron
+481	60	2027-05-24	Bethesda Blaze	Silver Spring Ghosts
+482	60	2027-05-24	Bronx Wolves	Queens Titans
+483	60	2027-05-24	South Philly Stallions	Fairmount Rams
+484	60	2027-05-24	Capitol Hill Senators	Alexandria Cannons
+485	60	2027-05-24	Fishtown Ferals	Germantown Colonials
+486	60	2027-05-24	Staten Island Foxes	Harlem Eagles
+487	61	2027-05-25	Capitol Hill Senators	Bethesda Blaze
+488	61	2027-05-25	Silver Spring Ghosts	Georgetown Ravens
+489	61	2027-05-25	Fairmount Rams	Kensington Iron
+490	61	2027-05-25	Germantown Colonials	Manayunk Runners
+491	61	2027-05-25	South Philly Stallions	Fishtown Ferals
+492	61	2027-05-25	Queens Titans	Harlem Eagles
+493	61	2027-05-25	Newark Knights	Staten Island Foxes
+494	61	2027-05-25	Bronx Wolves	Brooklyn Hammers
+495	61	2027-05-25	Anacostia Kings	Alexandria Cannons
+496	62	2027-05-26	Capitol Hill Senators	Bethesda Blaze
+497	62	2027-05-26	Silver Spring Ghosts	Georgetown Ravens
+498	62	2027-05-26	Fairmount Rams	Kensington Iron
+499	62	2027-05-26	Germantown Colonials	Manayunk Runners
+500	62	2027-05-26	South Philly Stallions	Fishtown Ferals
+501	62	2027-05-26	Queens Titans	Harlem Eagles
+502	62	2027-05-26	Newark Knights	Staten Island Foxes
+503	62	2027-05-26	Bronx Wolves	Brooklyn Hammers
+504	62	2027-05-26	Anacostia Kings	Alexandria Cannons
+505	63	2027-05-27	Capitol Hill Senators	Bethesda Blaze
+506	63	2027-05-27	Silver Spring Ghosts	Georgetown Ravens
+507	63	2027-05-27	Fairmount Rams	Kensington Iron
+508	63	2027-05-27	Germantown Colonials	Manayunk Runners
+509	63	2027-05-27	South Philly Stallions	Fishtown Ferals
+510	63	2027-05-27	Queens Titans	Harlem Eagles
+511	63	2027-05-27	Newark Knights	Staten Island Foxes
+512	63	2027-05-27	Bronx Wolves	Brooklyn Hammers
+513	63	2027-05-27	Anacostia Kings	Alexandria Cannons
+514	64	2027-05-28	Anacostia Kings	Capitol Hill Senators
+515	64	2027-05-28	Alexandria Cannons	Silver Spring Ghosts
+516	64	2027-05-28	Manayunk Runners	South Philly Stallions
+517	64	2027-05-28	Brooklyn Hammers	Queens Titans
+518	64	2027-05-28	Harlem Eagles	Newark Knights
+519	64	2027-05-28	Staten Island Foxes	Bronx Wolves
+520	64	2027-05-28	Bethesda Blaze	Georgetown Ravens
+521	64	2027-05-28	Kensington Iron	Germantown Colonials
+522	64	2027-05-28	Fishtown Ferals	Fairmount Rams
+523	65	2027-05-29	Anacostia Kings	Capitol Hill Senators
+524	65	2027-05-29	Alexandria Cannons	Silver Spring Ghosts
+525	65	2027-05-29	Manayunk Runners	South Philly Stallions
+526	65	2027-05-29	Brooklyn Hammers	Queens Titans
+527	65	2027-05-29	Harlem Eagles	Newark Knights
+528	65	2027-05-29	Staten Island Foxes	Bronx Wolves
+529	65	2027-05-29	Bethesda Blaze	Georgetown Ravens
+530	65	2027-05-29	Kensington Iron	Germantown Colonials
+531	65	2027-05-29	Fishtown Ferals	Fairmount Rams
+532	66	2027-05-30	Anacostia Kings	Capitol Hill Senators
+533	66	2027-05-30	Alexandria Cannons	Silver Spring Ghosts
+534	66	2027-05-30	Manayunk Runners	South Philly Stallions
+535	66	2027-05-30	Brooklyn Hammers	Queens Titans
+536	66	2027-05-30	Harlem Eagles	Newark Knights
+537	66	2027-05-30	Staten Island Foxes	Bronx Wolves
+538	66	2027-05-30	Bethesda Blaze	Georgetown Ravens
+539	66	2027-05-30	Kensington Iron	Germantown Colonials
+540	66	2027-05-30	Fishtown Ferals	Fairmount Rams
+541	68	2027-06-01	Fishtown Ferals	Manayunk Runners
+542	68	2027-06-01	Queens Titans	Staten Island Foxes
+543	68	2027-06-01	Bronx Wolves	Newark Knights
+544	68	2027-06-01	Capitol Hill Senators	Silver Spring Ghosts
+545	68	2027-06-01	South Philly Stallions	Kensington Iron
+546	68	2027-06-01	Germantown Colonials	Fairmount Rams
+547	68	2027-06-01	Bethesda Blaze	Anacostia Kings
+548	68	2027-06-01	Georgetown Ravens	Alexandria Cannons
+549	68	2027-06-01	Brooklyn Hammers	Harlem Eagles
+550	69	2027-06-02	Fishtown Ferals	Manayunk Runners
+551	69	2027-06-02	Queens Titans	Staten Island Foxes
+552	69	2027-06-02	Bronx Wolves	Newark Knights
+553	69	2027-06-02	Capitol Hill Senators	Silver Spring Ghosts
+554	69	2027-06-02	South Philly Stallions	Kensington Iron
+555	69	2027-06-02	Germantown Colonials	Fairmount Rams
+556	69	2027-06-02	Bethesda Blaze	Anacostia Kings
+557	69	2027-06-02	Georgetown Ravens	Alexandria Cannons
+558	69	2027-06-02	Brooklyn Hammers	Harlem Eagles
+559	70	2027-06-03	Fishtown Ferals	Manayunk Runners
+560	70	2027-06-03	Queens Titans	Staten Island Foxes
+561	70	2027-06-03	Bronx Wolves	Newark Knights
+562	70	2027-06-03	Capitol Hill Senators	Silver Spring Ghosts
+563	70	2027-06-03	South Philly Stallions	Kensington Iron
+564	70	2027-06-03	Germantown Colonials	Fairmount Rams
+565	70	2027-06-03	Bethesda Blaze	Anacostia Kings
+566	70	2027-06-03	Georgetown Ravens	Alexandria Cannons
+567	70	2027-06-03	Brooklyn Hammers	Harlem Eagles
+568	71	2027-06-04	South Philly Stallions	Germantown Colonials
+569	71	2027-06-04	Kensington Iron	Fishtown Ferals
+570	71	2027-06-04	Staten Island Foxes	Brooklyn Hammers
+571	71	2027-06-04	Capitol Hill Senators	Georgetown Ravens
+572	71	2027-06-04	Newark Knights	Queens Titans
+573	71	2027-06-04	Alexandria Cannons	Bethesda Blaze
+574	71	2027-06-04	Silver Spring Ghosts	Anacostia Kings
+575	71	2027-06-04	Harlem Eagles	Bronx Wolves
+576	71	2027-06-04	Fairmount Rams	Manayunk Runners
+577	72	2027-06-05	South Philly Stallions	Germantown Colonials
+578	72	2027-06-05	Kensington Iron	Fishtown Ferals
+579	72	2027-06-05	Staten Island Foxes	Brooklyn Hammers
+580	72	2027-06-05	Capitol Hill Senators	Georgetown Ravens
+581	72	2027-06-05	Newark Knights	Queens Titans
+582	72	2027-06-05	Alexandria Cannons	Bethesda Blaze
+583	72	2027-06-05	Silver Spring Ghosts	Anacostia Kings
+584	72	2027-06-05	Harlem Eagles	Bronx Wolves
+585	72	2027-06-05	Fairmount Rams	Manayunk Runners
+586	73	2027-06-06	South Philly Stallions	Germantown Colonials
+587	73	2027-06-06	Kensington Iron	Fishtown Ferals
+588	73	2027-06-06	Staten Island Foxes	Brooklyn Hammers
+589	73	2027-06-06	Capitol Hill Senators	Georgetown Ravens
+590	73	2027-06-06	Newark Knights	Queens Titans
+591	73	2027-06-06	Alexandria Cannons	Bethesda Blaze
+592	73	2027-06-06	Silver Spring Ghosts	Anacostia Kings
+593	73	2027-06-06	Harlem Eagles	Bronx Wolves
+594	73	2027-06-06	Fairmount Rams	Manayunk Runners
+595	75	2027-06-08	Anacostia Kings	Alexandria Cannons
+596	75	2027-06-08	Bronx Wolves	Brooklyn Hammers
+597	75	2027-06-08	Manayunk Runners	Germantown Colonials
+598	75	2027-06-08	Kensington Iron	Fairmount Rams
+599	75	2027-06-08	Queens Titans	Harlem Eagles
+600	75	2027-06-08	Staten Island Foxes	Newark Knights
+601	75	2027-06-08	Georgetown Ravens	Silver Spring Ghosts
+602	75	2027-06-08	Bethesda Blaze	Capitol Hill Senators
+603	75	2027-06-08	Fishtown Ferals	South Philly Stallions
+604	76	2027-06-09	Anacostia Kings	Alexandria Cannons
+605	76	2027-06-09	Bronx Wolves	Brooklyn Hammers
+606	76	2027-06-09	Manayunk Runners	Germantown Colonials
+607	76	2027-06-09	Kensington Iron	Fairmount Rams
+608	76	2027-06-09	Queens Titans	Harlem Eagles
+609	76	2027-06-09	Staten Island Foxes	Newark Knights
+610	76	2027-06-09	Georgetown Ravens	Silver Spring Ghosts
+611	76	2027-06-09	Bethesda Blaze	Capitol Hill Senators
+612	76	2027-06-09	Fishtown Ferals	South Philly Stallions
+613	77	2027-06-10	Anacostia Kings	Alexandria Cannons
+614	77	2027-06-10	Bronx Wolves	Brooklyn Hammers
+615	77	2027-06-10	Manayunk Runners	Germantown Colonials
+616	77	2027-06-10	Kensington Iron	Fairmount Rams
+617	77	2027-06-10	Queens Titans	Harlem Eagles
+618	77	2027-06-10	Staten Island Foxes	Newark Knights
+619	77	2027-06-10	Georgetown Ravens	Silver Spring Ghosts
+620	77	2027-06-10	Bethesda Blaze	Capitol Hill Senators
+621	77	2027-06-10	Fishtown Ferals	South Philly Stallions
+622	78	2027-06-11	Fishtown Ferals	Kensington Iron
+623	78	2027-06-11	Fairmount Rams	Manayunk Runners
+624	78	2027-06-11	Brooklyn Hammers	Staten Island Foxes
+625	78	2027-06-11	Alexandria Cannons	Bethesda Blaze
+626	78	2027-06-11	Germantown Colonials	South Philly Stallions
+627	78	2027-06-11	Newark Knights	Queens Titans
+628	78	2027-06-11	Capitol Hill Senators	Georgetown Ravens
+629	78	2027-06-11	Harlem Eagles	Bronx Wolves
+630	78	2027-06-11	Silver Spring Ghosts	Anacostia Kings
+631	79	2027-06-12	Fishtown Ferals	Kensington Iron
+632	79	2027-06-12	Fairmount Rams	Manayunk Runners
+633	79	2027-06-12	Brooklyn Hammers	Staten Island Foxes
+634	79	2027-06-12	Alexandria Cannons	Bethesda Blaze
+635	79	2027-06-12	Germantown Colonials	South Philly Stallions
+636	79	2027-06-12	Newark Knights	Queens Titans
+637	79	2027-06-12	Capitol Hill Senators	Georgetown Ravens
+638	79	2027-06-12	Harlem Eagles	Bronx Wolves
+639	79	2027-06-12	Silver Spring Ghosts	Anacostia Kings
+640	80	2027-06-13	Fishtown Ferals	Kensington Iron
+641	80	2027-06-13	Fairmount Rams	Manayunk Runners
+642	80	2027-06-13	Brooklyn Hammers	Staten Island Foxes
+643	80	2027-06-13	Alexandria Cannons	Bethesda Blaze
+644	80	2027-06-13	Germantown Colonials	South Philly Stallions
+645	80	2027-06-13	Newark Knights	Queens Titans
+646	80	2027-06-13	Capitol Hill Senators	Georgetown Ravens
+647	80	2027-06-13	Harlem Eagles	Bronx Wolves
+648	80	2027-06-13	Silver Spring Ghosts	Anacostia Kings
+649	82	2027-06-15	Newark Knights	Brooklyn Hammers
+650	82	2027-06-15	Kensington Iron	Manayunk Runners
+651	82	2027-06-15	Queens Titans	Bronx Wolves
+652	82	2027-06-15	South Philly Stallions	Fairmount Rams
+653	82	2027-06-15	Bethesda Blaze	Silver Spring Ghosts
+654	82	2027-06-15	Capitol Hill Senators	Alexandria Cannons
+655	82	2027-06-15	Georgetown Ravens	Anacostia Kings
+656	82	2027-06-15	Staten Island Foxes	Harlem Eagles
+657	82	2027-06-15	Germantown Colonials	Fishtown Ferals
+658	83	2027-06-16	Newark Knights	Brooklyn Hammers
+659	83	2027-06-16	Kensington Iron	Manayunk Runners
+660	83	2027-06-16	Queens Titans	Bronx Wolves
+661	83	2027-06-16	South Philly Stallions	Fairmount Rams
+662	83	2027-06-16	Bethesda Blaze	Silver Spring Ghosts
+663	83	2027-06-16	Capitol Hill Senators	Alexandria Cannons
+664	83	2027-06-16	Georgetown Ravens	Anacostia Kings
+665	83	2027-06-16	Staten Island Foxes	Harlem Eagles
+666	83	2027-06-16	Germantown Colonials	Fishtown Ferals
+667	84	2027-06-17	Newark Knights	Brooklyn Hammers
+668	84	2027-06-17	Kensington Iron	Manayunk Runners
+669	84	2027-06-17	Queens Titans	Bronx Wolves
+670	84	2027-06-17	South Philly Stallions	Fairmount Rams
+671	84	2027-06-17	Bethesda Blaze	Silver Spring Ghosts
+672	84	2027-06-17	Capitol Hill Senators	Alexandria Cannons
+673	84	2027-06-17	Georgetown Ravens	Anacostia Kings
+674	84	2027-06-17	Staten Island Foxes	Harlem Eagles
+675	84	2027-06-17	Germantown Colonials	Fishtown Ferals
+676	85	2027-06-18	Queens Titans	Staten Island Foxes
+677	85	2027-06-18	Anacostia Kings	Bethesda Blaze
+678	85	2027-06-18	Harlem Eagles	Brooklyn Hammers
+679	85	2027-06-18	Fairmount Rams	Germantown Colonials
+680	85	2027-06-18	Kensington Iron	South Philly Stallions
+681	85	2027-06-18	Manayunk Runners	Fishtown Ferals
+682	85	2027-06-18	Alexandria Cannons	Georgetown Ravens
+683	85	2027-06-18	Bronx Wolves	Newark Knights
+684	85	2027-06-18	Silver Spring Ghosts	Capitol Hill Senators
+685	86	2027-06-19	Queens Titans	Staten Island Foxes
+686	86	2027-06-19	Anacostia Kings	Bethesda Blaze
+687	86	2027-06-19	Harlem Eagles	Brooklyn Hammers
+688	86	2027-06-19	Fairmount Rams	Germantown Colonials
+689	86	2027-06-19	Kensington Iron	South Philly Stallions
+690	86	2027-06-19	Manayunk Runners	Fishtown Ferals
+691	86	2027-06-19	Alexandria Cannons	Georgetown Ravens
+692	86	2027-06-19	Bronx Wolves	Newark Knights
+693	86	2027-06-19	Silver Spring Ghosts	Capitol Hill Senators
+694	87	2027-06-20	Queens Titans	Staten Island Foxes
+695	87	2027-06-20	Anacostia Kings	Bethesda Blaze
+696	87	2027-06-20	Harlem Eagles	Brooklyn Hammers
+697	87	2027-06-20	Fairmount Rams	Germantown Colonials
+698	87	2027-06-20	Kensington Iron	South Philly Stallions
+699	87	2027-06-20	Manayunk Runners	Fishtown Ferals
+700	87	2027-06-20	Alexandria Cannons	Georgetown Ravens
+701	87	2027-06-20	Bronx Wolves	Newark Knights
+702	87	2027-06-20	Silver Spring Ghosts	Capitol Hill Senators
+703	88	2027-06-21	Newark Knights	Harlem Eagles
+704	88	2027-06-21	Brooklyn Hammers	Queens Titans
+705	88	2027-06-21	South Philly Stallions	Manayunk Runners
+706	88	2027-06-21	Capitol Hill Senators	Anacostia Kings
+707	88	2027-06-21	Alexandria Cannons	Silver Spring Ghosts
+708	88	2027-06-21	Staten Island Foxes	Bronx Wolves
+709	88	2027-06-21	Germantown Colonials	Kensington Iron
+710	88	2027-06-21	Bethesda Blaze	Georgetown Ravens
+711	88	2027-06-21	Fishtown Ferals	Fairmount Rams
+712	89	2027-06-22	Newark Knights	Harlem Eagles
+713	89	2027-06-22	Brooklyn Hammers	Queens Titans
+714	89	2027-06-22	South Philly Stallions	Manayunk Runners
+715	89	2027-06-22	Capitol Hill Senators	Anacostia Kings
+716	89	2027-06-22	Alexandria Cannons	Silver Spring Ghosts
+717	89	2027-06-22	Staten Island Foxes	Bronx Wolves
+718	89	2027-06-22	Germantown Colonials	Kensington Iron
+719	89	2027-06-22	Bethesda Blaze	Georgetown Ravens
+720	89	2027-06-22	Fishtown Ferals	Fairmount Rams
+721	90	2027-06-23	Newark Knights	Harlem Eagles
+722	90	2027-06-23	Brooklyn Hammers	Queens Titans
+723	90	2027-06-23	South Philly Stallions	Manayunk Runners
+724	90	2027-06-23	Capitol Hill Senators	Anacostia Kings
+725	90	2027-06-23	Alexandria Cannons	Silver Spring Ghosts
+726	90	2027-06-23	Staten Island Foxes	Bronx Wolves
+727	90	2027-06-23	Germantown Colonials	Kensington Iron
+728	90	2027-06-23	Bethesda Blaze	Georgetown Ravens
+729	90	2027-06-23	Fishtown Ferals	Fairmount Rams
+730	92	2027-06-25	Bethesda Blaze	Queens Titans
+731	92	2027-06-25	Anacostia Kings	Bronx Wolves
+732	92	2027-06-25	South Philly Stallions	Fishtown Ferals
+733	92	2027-06-25	Georgetown Ravens	Staten Island Foxes
+734	92	2027-06-25	Alexandria Cannons	Brooklyn Hammers
+735	92	2027-06-25	Silver Spring Ghosts	Newark Knights
+736	92	2027-06-25	Manayunk Runners	Germantown Colonials
+737	92	2027-06-25	Harlem Eagles	Capitol Hill Senators
+738	92	2027-06-25	Kensington Iron	Fairmount Rams
+739	93	2027-06-26	Bethesda Blaze	Queens Titans
+740	93	2027-06-26	Anacostia Kings	Bronx Wolves
+741	93	2027-06-26	South Philly Stallions	Fishtown Ferals
+742	93	2027-06-26	Georgetown Ravens	Staten Island Foxes
+743	93	2027-06-26	Alexandria Cannons	Brooklyn Hammers
+744	93	2027-06-26	Silver Spring Ghosts	Newark Knights
+745	93	2027-06-26	Manayunk Runners	Germantown Colonials
+746	93	2027-06-26	Harlem Eagles	Capitol Hill Senators
+747	93	2027-06-26	Kensington Iron	Fairmount Rams
+748	94	2027-06-27	Bethesda Blaze	Queens Titans
+749	94	2027-06-27	Anacostia Kings	Bronx Wolves
+750	94	2027-06-27	South Philly Stallions	Fishtown Ferals
+751	94	2027-06-27	Georgetown Ravens	Staten Island Foxes
+752	94	2027-06-27	Alexandria Cannons	Brooklyn Hammers
+753	94	2027-06-27	Silver Spring Ghosts	Newark Knights
+754	94	2027-06-27	Manayunk Runners	Germantown Colonials
+755	94	2027-06-27	Harlem Eagles	Capitol Hill Senators
+756	94	2027-06-27	Kensington Iron	Fairmount Rams
+757	95	2027-06-28	Fishtown Ferals	Kensington Iron
+758	95	2027-06-28	Brooklyn Hammers	South Philly Stallions
+759	95	2027-06-28	Queens Titans	Georgetown Ravens
+760	95	2027-06-28	Germantown Colonials	Staten Island Foxes
+761	95	2027-06-28	Capitol Hill Senators	Silver Spring Ghosts
+762	95	2027-06-28	Anacostia Kings	Bethesda Blaze
+763	95	2027-06-28	Newark Knights	Alexandria Cannons
+764	95	2027-06-28	Manayunk Runners	Harlem Eagles
+765	95	2027-06-28	Bronx Wolves	Fairmount Rams
+766	96	2027-06-29	Fishtown Ferals	Kensington Iron
+767	96	2027-06-29	Brooklyn Hammers	South Philly Stallions
+768	96	2027-06-29	Queens Titans	Georgetown Ravens
+769	96	2027-06-29	Germantown Colonials	Staten Island Foxes
+770	96	2027-06-29	Capitol Hill Senators	Silver Spring Ghosts
+771	96	2027-06-29	Anacostia Kings	Bethesda Blaze
+772	96	2027-06-29	Newark Knights	Alexandria Cannons
+773	96	2027-06-29	Manayunk Runners	Harlem Eagles
+774	96	2027-06-29	Bronx Wolves	Fairmount Rams
+775	97	2027-06-30	Fishtown Ferals	Kensington Iron
+776	97	2027-06-30	Brooklyn Hammers	South Philly Stallions
+777	97	2027-06-30	Queens Titans	Georgetown Ravens
+778	97	2027-06-30	Germantown Colonials	Staten Island Foxes
+779	97	2027-06-30	Capitol Hill Senators	Silver Spring Ghosts
+780	97	2027-06-30	Anacostia Kings	Bethesda Blaze
+781	97	2027-06-30	Newark Knights	Alexandria Cannons
+782	97	2027-06-30	Manayunk Runners	Harlem Eagles
+783	97	2027-06-30	Bronx Wolves	Fairmount Rams
+784	99	2027-07-02	Brooklyn Hammers	Bronx Wolves
+785	99	2027-07-02	Bethesda Blaze	Fishtown Ferals
+786	99	2027-07-02	Silver Spring Ghosts	Staten Island Foxes
+787	99	2027-07-02	Manayunk Runners	Capitol Hill Senators
+788	99	2027-07-02	Anacostia Kings	Germantown Colonials
+789	99	2027-07-02	Kensington Iron	Alexandria Cannons
+790	99	2027-07-02	South Philly Stallions	Newark Knights
+791	99	2027-07-02	Georgetown Ravens	Fairmount Rams
+792	99	2027-07-02	Harlem Eagles	Queens Titans
+793	100	2027-07-03	Brooklyn Hammers	Bronx Wolves
+794	100	2027-07-03	Bethesda Blaze	Fishtown Ferals
+795	100	2027-07-03	Silver Spring Ghosts	Staten Island Foxes
+796	100	2027-07-03	Manayunk Runners	Capitol Hill Senators
+797	100	2027-07-03	Anacostia Kings	Germantown Colonials
+798	100	2027-07-03	Kensington Iron	Alexandria Cannons
+799	100	2027-07-03	South Philly Stallions	Newark Knights
+800	100	2027-07-03	Georgetown Ravens	Fairmount Rams
+801	100	2027-07-03	Harlem Eagles	Queens Titans
+802	101	2027-07-04	Brooklyn Hammers	Bronx Wolves
+803	101	2027-07-04	Bethesda Blaze	Fishtown Ferals
+804	101	2027-07-04	Silver Spring Ghosts	Staten Island Foxes
+805	101	2027-07-04	Manayunk Runners	Capitol Hill Senators
+806	101	2027-07-04	Anacostia Kings	Germantown Colonials
+807	101	2027-07-04	Kensington Iron	Alexandria Cannons
+808	101	2027-07-04	South Philly Stallions	Newark Knights
+809	101	2027-07-04	Georgetown Ravens	Fairmount Rams
+810	101	2027-07-04	Harlem Eagles	Queens Titans
+811	102	2027-07-05	South Philly Stallions	Bethesda Blaze
+812	102	2027-07-05	Brooklyn Hammers	Germantown Colonials
+813	102	2027-07-05	Fishtown Ferals	Harlem Eagles
+814	102	2027-07-05	Queens Titans	Manayunk Runners
+815	102	2027-07-05	Capitol Hill Senators	Anacostia Kings
+816	102	2027-07-05	Bronx Wolves	Kensington Iron
+817	102	2027-07-05	Staten Island Foxes	Newark Knights
+818	102	2027-07-05	Fairmount Rams	Silver Spring Ghosts
+819	102	2027-07-05	Alexandria Cannons	Georgetown Ravens
+820	103	2027-07-06	South Philly Stallions	Bethesda Blaze
+821	103	2027-07-06	Brooklyn Hammers	Germantown Colonials
+822	103	2027-07-06	Fishtown Ferals	Harlem Eagles
+823	103	2027-07-06	Queens Titans	Manayunk Runners
+824	103	2027-07-06	Capitol Hill Senators	Anacostia Kings
+825	103	2027-07-06	Bronx Wolves	Kensington Iron
+826	103	2027-07-06	Staten Island Foxes	Newark Knights
+827	103	2027-07-06	Fairmount Rams	Silver Spring Ghosts
+828	103	2027-07-06	Alexandria Cannons	Georgetown Ravens
+829	104	2027-07-07	South Philly Stallions	Bethesda Blaze
+830	104	2027-07-07	Brooklyn Hammers	Germantown Colonials
+831	104	2027-07-07	Fishtown Ferals	Harlem Eagles
+832	104	2027-07-07	Queens Titans	Manayunk Runners
+833	104	2027-07-07	Capitol Hill Senators	Anacostia Kings
+834	104	2027-07-07	Bronx Wolves	Kensington Iron
+835	104	2027-07-07	Staten Island Foxes	Newark Knights
+836	104	2027-07-07	Fairmount Rams	Silver Spring Ghosts
+837	104	2027-07-07	Alexandria Cannons	Georgetown Ravens
+838	106	2027-07-09	Staten Island Foxes	Manayunk Runners
+839	106	2027-07-09	Anacostia Kings	Silver Spring Ghosts
+840	106	2027-07-09	Bronx Wolves	South Philly Stallions
+841	106	2027-07-09	Germantown Colonials	Fishtown Ferals
+842	106	2027-07-09	Kensington Iron	Newark Knights
+843	106	2027-07-09	Georgetown Ravens	Brooklyn Hammers
+844	106	2027-07-09	Capitol Hill Senators	Queens Titans
+845	106	2027-07-09	Harlem Eagles	Fairmount Rams
+846	106	2027-07-09	Bethesda Blaze	Alexandria Cannons
+847	107	2027-07-10	Staten Island Foxes	Manayunk Runners
+848	107	2027-07-10	Anacostia Kings	Silver Spring Ghosts
+849	107	2027-07-10	Bronx Wolves	South Philly Stallions
+850	107	2027-07-10	Germantown Colonials	Fishtown Ferals
+851	107	2027-07-10	Kensington Iron	Newark Knights
+852	107	2027-07-10	Georgetown Ravens	Brooklyn Hammers
+853	107	2027-07-10	Capitol Hill Senators	Queens Titans
+854	107	2027-07-10	Harlem Eagles	Fairmount Rams
+855	107	2027-07-10	Bethesda Blaze	Alexandria Cannons
+856	108	2027-07-11	Staten Island Foxes	Manayunk Runners
+857	108	2027-07-11	Anacostia Kings	Silver Spring Ghosts
+858	108	2027-07-11	Bronx Wolves	South Philly Stallions
+859	108	2027-07-11	Germantown Colonials	Fishtown Ferals
+860	108	2027-07-11	Kensington Iron	Newark Knights
+861	108	2027-07-11	Georgetown Ravens	Brooklyn Hammers
+862	108	2027-07-11	Capitol Hill Senators	Queens Titans
+863	108	2027-07-11	Harlem Eagles	Fairmount Rams
+864	108	2027-07-11	Bethesda Blaze	Alexandria Cannons
+865	109	2027-07-15	Fishtown Ferals	Capitol Hill Senators
+866	109	2027-07-15	Newark Knights	Queens Titans
+867	109	2027-07-15	Manayunk Runners	Fairmount Rams
+868	109	2027-07-15	South Philly Stallions	Germantown Colonials
+869	109	2027-07-15	Alexandria Cannons	Harlem Eagles
+870	109	2027-07-15	Bethesda Blaze	Bronx Wolves
+871	109	2027-07-15	Georgetown Ravens	Kensington Iron
+872	109	2027-07-15	Silver Spring Ghosts	Brooklyn Hammers
+873	109	2027-07-15	Staten Island Foxes	Anacostia Kings
+874	110	2027-07-16	Fishtown Ferals	Capitol Hill Senators
+875	110	2027-07-16	Newark Knights	Queens Titans
+876	110	2027-07-16	Manayunk Runners	Fairmount Rams
+877	110	2027-07-16	South Philly Stallions	Germantown Colonials
+878	110	2027-07-16	Alexandria Cannons	Harlem Eagles
+879	110	2027-07-16	Bethesda Blaze	Bronx Wolves
+880	110	2027-07-16	Georgetown Ravens	Kensington Iron
+881	110	2027-07-16	Silver Spring Ghosts	Brooklyn Hammers
+882	110	2027-07-16	Staten Island Foxes	Anacostia Kings
+883	111	2027-07-17	Fishtown Ferals	Capitol Hill Senators
+884	111	2027-07-17	Newark Knights	Queens Titans
+885	111	2027-07-17	Manayunk Runners	Fairmount Rams
+886	111	2027-07-17	South Philly Stallions	Germantown Colonials
+887	111	2027-07-17	Alexandria Cannons	Harlem Eagles
+888	111	2027-07-17	Bethesda Blaze	Bronx Wolves
+889	111	2027-07-17	Georgetown Ravens	Kensington Iron
+890	111	2027-07-17	Silver Spring Ghosts	Brooklyn Hammers
+891	111	2027-07-17	Staten Island Foxes	Anacostia Kings
+892	112	2027-07-18	Anacostia Kings	Brooklyn Hammers
+893	112	2027-07-18	South Philly Stallions	Staten Island Foxes
+894	112	2027-07-18	Bronx Wolves	Capitol Hill Senators
+895	112	2027-07-18	Silver Spring Ghosts	Bethesda Blaze
+896	112	2027-07-18	Fairmount Rams	Fishtown Ferals
+897	112	2027-07-18	Harlem Eagles	Georgetown Ravens
+898	112	2027-07-18	Alexandria Cannons	Queens Titans
+899	112	2027-07-18	Germantown Colonials	Newark Knights
+900	112	2027-07-18	Kensington Iron	Manayunk Runners
+901	113	2027-07-19	Anacostia Kings	Brooklyn Hammers
+902	113	2027-07-19	South Philly Stallions	Staten Island Foxes
+903	113	2027-07-19	Bronx Wolves	Capitol Hill Senators
+904	113	2027-07-19	Silver Spring Ghosts	Bethesda Blaze
+905	113	2027-07-19	Fairmount Rams	Fishtown Ferals
+906	113	2027-07-19	Harlem Eagles	Georgetown Ravens
+907	113	2027-07-19	Alexandria Cannons	Queens Titans
+908	113	2027-07-19	Germantown Colonials	Newark Knights
+909	113	2027-07-19	Kensington Iron	Manayunk Runners
+910	114	2027-07-20	Anacostia Kings	Brooklyn Hammers
+911	114	2027-07-20	South Philly Stallions	Staten Island Foxes
+912	114	2027-07-20	Bronx Wolves	Capitol Hill Senators
+913	114	2027-07-20	Silver Spring Ghosts	Bethesda Blaze
+914	114	2027-07-20	Fairmount Rams	Fishtown Ferals
+915	114	2027-07-20	Harlem Eagles	Georgetown Ravens
+916	114	2027-07-20	Alexandria Cannons	Queens Titans
+917	114	2027-07-20	Germantown Colonials	Newark Knights
+918	114	2027-07-20	Kensington Iron	Manayunk Runners
+919	115	2027-07-21	Kensington Iron	Capitol Hill Senators
+920	115	2027-07-21	Silver Spring Ghosts	Bronx Wolves
+921	115	2027-07-21	Georgetown Ravens	Germantown Colonials
+922	115	2027-07-21	Newark Knights	Fairmount Rams
+923	115	2027-07-21	Bethesda Blaze	Harlem Eagles
+924	115	2027-07-21	Manayunk Runners	South Philly Stallions
+925	115	2027-07-21	Fishtown Ferals	Anacostia Kings
+926	115	2027-07-21	Queens Titans	Brooklyn Hammers
+927	115	2027-07-21	Alexandria Cannons	Staten Island Foxes
+928	116	2027-07-22	Kensington Iron	Capitol Hill Senators
+929	116	2027-07-22	Silver Spring Ghosts	Bronx Wolves
+930	116	2027-07-22	Georgetown Ravens	Germantown Colonials
+931	116	2027-07-22	Newark Knights	Fairmount Rams
+932	116	2027-07-22	Bethesda Blaze	Harlem Eagles
+933	116	2027-07-22	Manayunk Runners	South Philly Stallions
+934	116	2027-07-22	Fishtown Ferals	Anacostia Kings
+935	116	2027-07-22	Queens Titans	Brooklyn Hammers
+936	116	2027-07-22	Alexandria Cannons	Staten Island Foxes
+937	117	2027-07-23	Kensington Iron	Capitol Hill Senators
+938	117	2027-07-23	Silver Spring Ghosts	Bronx Wolves
+939	117	2027-07-23	Georgetown Ravens	Germantown Colonials
+940	117	2027-07-23	Newark Knights	Fairmount Rams
+941	117	2027-07-23	Bethesda Blaze	Harlem Eagles
+942	117	2027-07-23	Manayunk Runners	South Philly Stallions
+943	117	2027-07-23	Fishtown Ferals	Anacostia Kings
+944	117	2027-07-23	Queens Titans	Brooklyn Hammers
+945	117	2027-07-23	Alexandria Cannons	Staten Island Foxes
+946	119	2027-07-25	Anacostia Kings	South Philly Stallions
+947	119	2027-07-25	Staten Island Foxes	Bronx Wolves
+948	119	2027-07-25	Germantown Colonials	Silver Spring Ghosts
+949	119	2027-07-25	Capitol Hill Senators	Georgetown Ravens
+950	119	2027-07-25	Queens Titans	Kensington Iron
+951	119	2027-07-25	Fairmount Rams	Alexandria Cannons
+952	119	2027-07-25	Manayunk Runners	Bethesda Blaze
+953	119	2027-07-25	Harlem Eagles	Newark Knights
+954	119	2027-07-25	Brooklyn Hammers	Fishtown Ferals
+955	120	2027-07-26	Anacostia Kings	South Philly Stallions
+956	120	2027-07-26	Staten Island Foxes	Bronx Wolves
+957	120	2027-07-26	Germantown Colonials	Silver Spring Ghosts
+958	120	2027-07-26	Capitol Hill Senators	Georgetown Ravens
+959	120	2027-07-26	Queens Titans	Kensington Iron
+960	120	2027-07-26	Fairmount Rams	Alexandria Cannons
+961	120	2027-07-26	Manayunk Runners	Bethesda Blaze
+962	120	2027-07-26	Harlem Eagles	Newark Knights
+963	120	2027-07-26	Brooklyn Hammers	Fishtown Ferals
+964	121	2027-07-27	Anacostia Kings	South Philly Stallions
+965	121	2027-07-27	Staten Island Foxes	Bronx Wolves
+966	121	2027-07-27	Germantown Colonials	Silver Spring Ghosts
+967	121	2027-07-27	Capitol Hill Senators	Georgetown Ravens
+968	121	2027-07-27	Queens Titans	Kensington Iron
+969	121	2027-07-27	Fairmount Rams	Alexandria Cannons
+970	121	2027-07-27	Manayunk Runners	Bethesda Blaze
+971	121	2027-07-27	Harlem Eagles	Newark Knights
+972	121	2027-07-27	Brooklyn Hammers	Fishtown Ferals
+973	122	2027-07-28	Fairmount Rams	Brooklyn Hammers
+974	122	2027-07-28	Fishtown Ferals	Newark Knights
+975	122	2027-07-28	Silver Spring Ghosts	Georgetown Ravens
+976	122	2027-07-28	Bethesda Blaze	Capitol Hill Senators
+977	122	2027-07-28	Harlem Eagles	Germantown Colonials
+978	122	2027-07-28	Staten Island Foxes	Kensington Iron
+979	122	2027-07-28	Alexandria Cannons	Anacostia Kings
+980	122	2027-07-28	South Philly Stallions	Queens Titans
+981	122	2027-07-28	Bronx Wolves	Manayunk Runners
+982	123	2027-07-29	Fairmount Rams	Brooklyn Hammers
+983	123	2027-07-29	Fishtown Ferals	Newark Knights
+984	123	2027-07-29	Silver Spring Ghosts	Georgetown Ravens
+985	123	2027-07-29	Bethesda Blaze	Capitol Hill Senators
+986	123	2027-07-29	Harlem Eagles	Germantown Colonials
+987	123	2027-07-29	Staten Island Foxes	Kensington Iron
+988	123	2027-07-29	Alexandria Cannons	Anacostia Kings
+989	123	2027-07-29	South Philly Stallions	Queens Titans
+990	123	2027-07-29	Bronx Wolves	Manayunk Runners
+991	124	2027-07-30	Fairmount Rams	Brooklyn Hammers
+992	124	2027-07-30	Fishtown Ferals	Newark Knights
+993	124	2027-07-30	Silver Spring Ghosts	Georgetown Ravens
+994	124	2027-07-30	Bethesda Blaze	Capitol Hill Senators
+995	124	2027-07-30	Harlem Eagles	Germantown Colonials
+996	124	2027-07-30	Staten Island Foxes	Kensington Iron
+997	124	2027-07-30	Alexandria Cannons	Anacostia Kings
+998	124	2027-07-30	South Philly Stallions	Queens Titans
+999	124	2027-07-30	Bronx Wolves	Manayunk Runners
+1000	125	2027-07-31	Newark Knights	Anacostia Kings
+1001	125	2027-07-31	Georgetown Ravens	Bethesda Blaze
+1002	125	2027-07-31	Harlem Eagles	Kensington Iron
+1003	125	2027-07-31	Fishtown Ferals	Staten Island Foxes
+1004	125	2027-07-31	South Philly Stallions	Silver Spring Ghosts
+1005	125	2027-07-31	Capitol Hill Senators	Alexandria Cannons
+1006	125	2027-07-31	Manayunk Runners	Brooklyn Hammers
+1007	125	2027-07-31	Germantown Colonials	Bronx Wolves
+1008	125	2027-07-31	Fairmount Rams	Queens Titans
+1009	126	2027-08-01	Newark Knights	Anacostia Kings
+1010	126	2027-08-01	Georgetown Ravens	Bethesda Blaze
+1011	126	2027-08-01	Harlem Eagles	Kensington Iron
+1012	126	2027-08-01	Fishtown Ferals	Staten Island Foxes
+1013	126	2027-08-01	South Philly Stallions	Silver Spring Ghosts
+1014	126	2027-08-01	Capitol Hill Senators	Alexandria Cannons
+1015	126	2027-08-01	Manayunk Runners	Brooklyn Hammers
+1016	126	2027-08-01	Germantown Colonials	Bronx Wolves
+1017	126	2027-08-01	Fairmount Rams	Queens Titans
+1018	127	2027-08-02	Newark Knights	Anacostia Kings
+1019	127	2027-08-02	Georgetown Ravens	Bethesda Blaze
+1020	127	2027-08-02	Harlem Eagles	Kensington Iron
+1021	127	2027-08-02	Fishtown Ferals	Staten Island Foxes
+1022	127	2027-08-02	South Philly Stallions	Silver Spring Ghosts
+1023	127	2027-08-02	Capitol Hill Senators	Alexandria Cannons
+1024	127	2027-08-02	Manayunk Runners	Brooklyn Hammers
+1025	127	2027-08-02	Germantown Colonials	Bronx Wolves
+1026	127	2027-08-02	Fairmount Rams	Queens Titans
+1027	129	2027-08-04	Manayunk Runners	Anacostia Kings
+1028	129	2027-08-04	Staten Island Foxes	Queens Titans
+1029	129	2027-08-04	Silver Spring Ghosts	Fishtown Ferals
+1030	129	2027-08-04	Newark Knights	Bronx Wolves
+1031	129	2027-08-04	Bethesda Blaze	Kensington Iron
+1032	129	2027-08-04	Brooklyn Hammers	Harlem Eagles
+1033	129	2027-08-04	Alexandria Cannons	Germantown Colonials
+1034	129	2027-08-04	Fairmount Rams	Capitol Hill Senators
+1035	129	2027-08-04	South Philly Stallions	Georgetown Ravens
+1036	130	2027-08-05	Manayunk Runners	Anacostia Kings
+1037	130	2027-08-05	Staten Island Foxes	Queens Titans
+1038	130	2027-08-05	Silver Spring Ghosts	Fishtown Ferals
+1039	130	2027-08-05	Newark Knights	Bronx Wolves
+1040	130	2027-08-05	Bethesda Blaze	Kensington Iron
+1041	130	2027-08-05	Brooklyn Hammers	Harlem Eagles
+1042	130	2027-08-05	Alexandria Cannons	Germantown Colonials
+1043	130	2027-08-05	Fairmount Rams	Capitol Hill Senators
+1044	130	2027-08-05	South Philly Stallions	Georgetown Ravens
+1045	131	2027-08-06	Manayunk Runners	Anacostia Kings
+1046	131	2027-08-06	Staten Island Foxes	Queens Titans
+1047	131	2027-08-06	Silver Spring Ghosts	Fishtown Ferals
+1048	131	2027-08-06	Newark Knights	Bronx Wolves
+1049	131	2027-08-06	Bethesda Blaze	Kensington Iron
+1050	131	2027-08-06	Brooklyn Hammers	Harlem Eagles
+1051	131	2027-08-06	Alexandria Cannons	Germantown Colonials
+1052	131	2027-08-06	Fairmount Rams	Capitol Hill Senators
+1053	131	2027-08-06	South Philly Stallions	Georgetown Ravens
+1054	132	2027-08-07	Georgetown Ravens	Fishtown Ferals
+1055	132	2027-08-07	Queens Titans	Silver Spring Ghosts
+1056	132	2027-08-07	Brooklyn Hammers	Bethesda Blaze
+1057	132	2027-08-07	Bronx Wolves	Alexandria Cannons
+1058	132	2027-08-07	Kensington Iron	South Philly Stallions
+1059	132	2027-08-07	Anacostia Kings	Harlem Eagles
+1060	132	2027-08-07	Capitol Hill Senators	Staten Island Foxes
+1061	132	2027-08-07	Germantown Colonials	Fairmount Rams
+1062	132	2027-08-07	Manayunk Runners	Newark Knights
+1063	133	2027-08-08	Georgetown Ravens	Fishtown Ferals
+1064	133	2027-08-08	Queens Titans	Silver Spring Ghosts
+1065	133	2027-08-08	Brooklyn Hammers	Bethesda Blaze
+1066	133	2027-08-08	Bronx Wolves	Alexandria Cannons
+1067	133	2027-08-08	Kensington Iron	South Philly Stallions
+1068	133	2027-08-08	Anacostia Kings	Harlem Eagles
+1069	133	2027-08-08	Capitol Hill Senators	Staten Island Foxes
+1070	133	2027-08-08	Germantown Colonials	Fairmount Rams
+1071	133	2027-08-08	Manayunk Runners	Newark Knights
+1072	134	2027-08-09	Georgetown Ravens	Fishtown Ferals
+1073	134	2027-08-09	Queens Titans	Silver Spring Ghosts
+1074	134	2027-08-09	Brooklyn Hammers	Bethesda Blaze
+1075	134	2027-08-09	Bronx Wolves	Alexandria Cannons
+1076	134	2027-08-09	Kensington Iron	South Philly Stallions
+1077	134	2027-08-09	Anacostia Kings	Harlem Eagles
+1078	134	2027-08-09	Capitol Hill Senators	Staten Island Foxes
+1079	134	2027-08-09	Germantown Colonials	Fairmount Rams
+1080	134	2027-08-09	Manayunk Runners	Newark Knights
+1081	136	2027-08-11	Alexandria Cannons	Fishtown Ferals
+1082	136	2027-08-11	Staten Island Foxes	Bethesda Blaze
+1083	136	2027-08-11	Fairmount Rams	South Philly Stallions
+1084	136	2027-08-11	Newark Knights	Brooklyn Hammers
+1085	136	2027-08-11	Georgetown Ravens	Manayunk Runners
+1086	136	2027-08-11	Kensington Iron	Anacostia Kings
+1087	136	2027-08-11	Germantown Colonials	Capitol Hill Senators
+1088	136	2027-08-11	Harlem Eagles	Silver Spring Ghosts
+1089	136	2027-08-11	Queens Titans	Bronx Wolves
+1090	137	2027-08-12	Alexandria Cannons	Fishtown Ferals
+1091	137	2027-08-12	Staten Island Foxes	Bethesda Blaze
+1092	137	2027-08-12	Fairmount Rams	South Philly Stallions
+1093	137	2027-08-12	Newark Knights	Brooklyn Hammers
+1094	137	2027-08-12	Georgetown Ravens	Manayunk Runners
+1095	137	2027-08-12	Kensington Iron	Anacostia Kings
+1096	137	2027-08-12	Germantown Colonials	Capitol Hill Senators
+1097	137	2027-08-12	Harlem Eagles	Silver Spring Ghosts
+1098	137	2027-08-12	Queens Titans	Bronx Wolves
+1099	138	2027-08-13	Alexandria Cannons	Fishtown Ferals
+1100	138	2027-08-13	Staten Island Foxes	Bethesda Blaze
+1101	138	2027-08-13	Fairmount Rams	South Philly Stallions
+1102	138	2027-08-13	Newark Knights	Brooklyn Hammers
+1103	138	2027-08-13	Georgetown Ravens	Manayunk Runners
+1104	138	2027-08-13	Kensington Iron	Anacostia Kings
+1105	138	2027-08-13	Germantown Colonials	Capitol Hill Senators
+1106	138	2027-08-13	Harlem Eagles	Silver Spring Ghosts
+1107	138	2027-08-13	Queens Titans	Bronx Wolves
+1108	139	2027-08-14	Silver Spring Ghosts	Alexandria Cannons
+1109	139	2027-08-14	Bethesda Blaze	Newark Knights
+1110	139	2027-08-14	Kensington Iron	Germantown Colonials
+1111	139	2027-08-14	Fishtown Ferals	Manayunk Runners
+1112	139	2027-08-14	Bronx Wolves	Georgetown Ravens
+1113	139	2027-08-14	Anacostia Kings	Queens Titans
+1114	139	2027-08-14	Fairmount Rams	Staten Island Foxes
+1115	139	2027-08-14	Harlem Eagles	South Philly Stallions
+1116	139	2027-08-14	Capitol Hill Senators	Brooklyn Hammers
+1117	140	2027-08-15	Silver Spring Ghosts	Alexandria Cannons
+1118	140	2027-08-15	Bethesda Blaze	Newark Knights
+1119	140	2027-08-15	Kensington Iron	Germantown Colonials
+1120	140	2027-08-15	Fishtown Ferals	Manayunk Runners
+1121	140	2027-08-15	Bronx Wolves	Georgetown Ravens
+1122	140	2027-08-15	Anacostia Kings	Queens Titans
+1123	140	2027-08-15	Fairmount Rams	Staten Island Foxes
+1124	140	2027-08-15	Harlem Eagles	South Philly Stallions
+1125	140	2027-08-15	Capitol Hill Senators	Brooklyn Hammers
+1126	141	2027-08-16	Silver Spring Ghosts	Alexandria Cannons
+1127	141	2027-08-16	Bethesda Blaze	Newark Knights
+1128	141	2027-08-16	Kensington Iron	Germantown Colonials
+1129	141	2027-08-16	Fishtown Ferals	Manayunk Runners
+1130	141	2027-08-16	Bronx Wolves	Georgetown Ravens
+1131	141	2027-08-16	Anacostia Kings	Queens Titans
+1132	141	2027-08-16	Fairmount Rams	Staten Island Foxes
+1133	141	2027-08-16	Harlem Eagles	South Philly Stallions
+1134	141	2027-08-16	Capitol Hill Senators	Brooklyn Hammers
+1135	142	2027-08-17	Capitol Hill Senators	South Philly Stallions
+1136	142	2027-08-17	Newark Knights	Georgetown Ravens
+1137	142	2027-08-17	Germantown Colonials	Bethesda Blaze
+1138	142	2027-08-17	Brooklyn Hammers	Staten Island Foxes
+1139	142	2027-08-17	Manayunk Runners	Alexandria Cannons
+1140	142	2027-08-17	Anacostia Kings	Fairmount Rams
+1141	142	2027-08-17	Kensington Iron	Silver Spring Ghosts
+1142	142	2027-08-17	Bronx Wolves	Harlem Eagles
+1143	142	2027-08-17	Queens Titans	Fishtown Ferals
+1144	143	2027-08-18	Capitol Hill Senators	South Philly Stallions
+1145	143	2027-08-18	Newark Knights	Georgetown Ravens
+1146	143	2027-08-18	Germantown Colonials	Bethesda Blaze
+1147	143	2027-08-18	Brooklyn Hammers	Staten Island Foxes
+1148	143	2027-08-18	Manayunk Runners	Alexandria Cannons
+1149	143	2027-08-18	Anacostia Kings	Fairmount Rams
+1150	143	2027-08-18	Kensington Iron	Silver Spring Ghosts
+1151	143	2027-08-18	Bronx Wolves	Harlem Eagles
+1152	143	2027-08-18	Queens Titans	Fishtown Ferals
+1153	144	2027-08-19	Capitol Hill Senators	South Philly Stallions
+1154	144	2027-08-19	Newark Knights	Georgetown Ravens
+1155	144	2027-08-19	Germantown Colonials	Bethesda Blaze
+1156	144	2027-08-19	Brooklyn Hammers	Staten Island Foxes
+1157	144	2027-08-19	Manayunk Runners	Alexandria Cannons
+1158	144	2027-08-19	Anacostia Kings	Fairmount Rams
+1159	144	2027-08-19	Kensington Iron	Silver Spring Ghosts
+1160	144	2027-08-19	Bronx Wolves	Harlem Eagles
+1161	144	2027-08-19	Queens Titans	Fishtown Ferals
+1162	146	2027-08-21	Queens Titans	Germantown Colonials
+1163	146	2027-08-21	Bethesda Blaze	Fairmount Rams
+1164	146	2027-08-21	Newark Knights	Capitol Hill Senators
+1165	146	2027-08-21	Fishtown Ferals	Bronx Wolves
+1166	146	2027-08-21	Brooklyn Hammers	Kensington Iron
+1167	146	2027-08-21	Silver Spring Ghosts	Manayunk Runners
+1168	146	2027-08-21	South Philly Stallions	Alexandria Cannons
+1169	146	2027-08-21	Staten Island Foxes	Harlem Eagles
+1170	146	2027-08-21	Georgetown Ravens	Anacostia Kings
+1171	147	2027-08-22	Queens Titans	Germantown Colonials
+1172	147	2027-08-22	Bethesda Blaze	Fairmount Rams
+1173	147	2027-08-22	Newark Knights	Capitol Hill Senators
+1174	147	2027-08-22	Fishtown Ferals	Bronx Wolves
+1175	147	2027-08-22	Brooklyn Hammers	Kensington Iron
+1176	147	2027-08-22	Silver Spring Ghosts	Manayunk Runners
+1177	147	2027-08-22	South Philly Stallions	Alexandria Cannons
+1178	147	2027-08-22	Staten Island Foxes	Harlem Eagles
+1179	147	2027-08-22	Georgetown Ravens	Anacostia Kings
+1180	148	2027-08-23	Queens Titans	Germantown Colonials
+1181	148	2027-08-23	Bethesda Blaze	Fairmount Rams
+1182	148	2027-08-23	Newark Knights	Capitol Hill Senators
+1183	148	2027-08-23	Fishtown Ferals	Bronx Wolves
+1184	148	2027-08-23	Brooklyn Hammers	Kensington Iron
+1185	148	2027-08-23	Silver Spring Ghosts	Manayunk Runners
+1186	148	2027-08-23	South Philly Stallions	Alexandria Cannons
+1187	148	2027-08-23	Staten Island Foxes	Harlem Eagles
+1188	148	2027-08-23	Georgetown Ravens	Anacostia Kings
+1189	149	2027-08-24	South Philly Stallions	Manayunk Runners
+1190	149	2027-08-24	Fairmount Rams	Fishtown Ferals
+1191	149	2027-08-24	Newark Knights	Harlem Eagles
+1192	149	2027-08-24	Germantown Colonials	Kensington Iron
+1193	149	2027-08-24	Queens Titans	Brooklyn Hammers
+1194	149	2027-08-24	Bronx Wolves	Staten Island Foxes
+1195	149	2027-08-24	Capitol Hill Senators	Anacostia Kings
+1196	149	2027-08-24	Alexandria Cannons	Silver Spring Ghosts
+1197	149	2027-08-24	Georgetown Ravens	Bethesda Blaze
+1198	150	2027-08-25	South Philly Stallions	Manayunk Runners
+1199	150	2027-08-25	Fairmount Rams	Fishtown Ferals
+1200	150	2027-08-25	Newark Knights	Harlem Eagles
+1201	150	2027-08-25	Germantown Colonials	Kensington Iron
+1202	150	2027-08-25	Queens Titans	Brooklyn Hammers
+1203	150	2027-08-25	Bronx Wolves	Staten Island Foxes
+1204	150	2027-08-25	Capitol Hill Senators	Anacostia Kings
+1205	150	2027-08-25	Alexandria Cannons	Silver Spring Ghosts
+1206	150	2027-08-25	Georgetown Ravens	Bethesda Blaze
+1207	151	2027-08-26	South Philly Stallions	Manayunk Runners
+1208	151	2027-08-26	Fairmount Rams	Fishtown Ferals
+1209	151	2027-08-26	Newark Knights	Harlem Eagles
+1210	151	2027-08-26	Germantown Colonials	Kensington Iron
+1211	151	2027-08-26	Queens Titans	Brooklyn Hammers
+1212	151	2027-08-26	Bronx Wolves	Staten Island Foxes
+1213	151	2027-08-26	Capitol Hill Senators	Anacostia Kings
+1214	151	2027-08-26	Alexandria Cannons	Silver Spring Ghosts
+1215	151	2027-08-26	Georgetown Ravens	Bethesda Blaze
+1216	152	2027-08-27	Fairmount Rams	Germantown Colonials
+1217	152	2027-08-27	Staten Island Foxes	Queens Titans
+1218	152	2027-08-27	Silver Spring Ghosts	Capitol Hill Senators
+1219	152	2027-08-27	Newark Knights	Bronx Wolves
+1220	152	2027-08-27	Georgetown Ravens	Alexandria Cannons
+1221	152	2027-08-27	Manayunk Runners	Fishtown Ferals
+1222	152	2027-08-27	Bethesda Blaze	Anacostia Kings
+1223	152	2027-08-27	Kensington Iron	South Philly Stallions
+1224	152	2027-08-27	Harlem Eagles	Brooklyn Hammers
+1225	153	2027-08-28	Fairmount Rams	Germantown Colonials
+1226	153	2027-08-28	Staten Island Foxes	Queens Titans
+1227	153	2027-08-28	Silver Spring Ghosts	Capitol Hill Senators
+1228	153	2027-08-28	Newark Knights	Bronx Wolves
+1229	153	2027-08-28	Georgetown Ravens	Alexandria Cannons
+1230	153	2027-08-28	Manayunk Runners	Fishtown Ferals
+1231	153	2027-08-28	Bethesda Blaze	Anacostia Kings
+1232	153	2027-08-28	Kensington Iron	South Philly Stallions
+1233	153	2027-08-28	Harlem Eagles	Brooklyn Hammers
+1234	154	2027-08-29	Fairmount Rams	Germantown Colonials
+1235	154	2027-08-29	Staten Island Foxes	Queens Titans
+1236	154	2027-08-29	Silver Spring Ghosts	Capitol Hill Senators
+1237	154	2027-08-29	Newark Knights	Bronx Wolves
+1238	154	2027-08-29	Georgetown Ravens	Alexandria Cannons
+1239	154	2027-08-29	Manayunk Runners	Fishtown Ferals
+1240	154	2027-08-29	Bethesda Blaze	Anacostia Kings
+1241	154	2027-08-29	Kensington Iron	South Philly Stallions
+1242	154	2027-08-29	Harlem Eagles	Brooklyn Hammers
+1243	156	2027-08-31	Queens Titans	Newark Knights
+1244	156	2027-08-31	Brooklyn Hammers	Staten Island Foxes
+1245	156	2027-08-31	Alexandria Cannons	Bethesda Blaze
+1246	156	2027-08-31	Fishtown Ferals	Kensington Iron
+1247	156	2027-08-31	South Philly Stallions	Germantown Colonials
+1248	156	2027-08-31	Bronx Wolves	Harlem Eagles
+1249	156	2027-08-31	Georgetown Ravens	Capitol Hill Senators
+1250	156	2027-08-31	Anacostia Kings	Silver Spring Ghosts
+1251	156	2027-08-31	Manayunk Runners	Fairmount Rams
+1252	157	2027-09-01	Queens Titans	Newark Knights
+1253	157	2027-09-01	Brooklyn Hammers	Staten Island Foxes
+1254	157	2027-09-01	Alexandria Cannons	Bethesda Blaze
+1255	157	2027-09-01	Fishtown Ferals	Kensington Iron
+1256	157	2027-09-01	South Philly Stallions	Germantown Colonials
+1257	157	2027-09-01	Bronx Wolves	Harlem Eagles
+1258	157	2027-09-01	Georgetown Ravens	Capitol Hill Senators
+1259	157	2027-09-01	Anacostia Kings	Silver Spring Ghosts
+1260	157	2027-09-01	Manayunk Runners	Fairmount Rams
+1261	158	2027-09-02	Queens Titans	Newark Knights
+1262	158	2027-09-02	Brooklyn Hammers	Staten Island Foxes
+1263	158	2027-09-02	Alexandria Cannons	Bethesda Blaze
+1264	158	2027-09-02	Fishtown Ferals	Kensington Iron
+1265	158	2027-09-02	South Philly Stallions	Germantown Colonials
+1266	158	2027-09-02	Bronx Wolves	Harlem Eagles
+1267	158	2027-09-02	Georgetown Ravens	Capitol Hill Senators
+1268	158	2027-09-02	Anacostia Kings	Silver Spring Ghosts
+1269	158	2027-09-02	Manayunk Runners	Fairmount Rams
+1270	159	2027-09-03	Fairmount Rams	Kensington Iron
+1271	159	2027-09-03	Alexandria Cannons	Anacostia Kings
+1272	159	2027-09-03	Silver Spring Ghosts	Georgetown Ravens
+1273	159	2027-09-03	Capitol Hill Senators	Bethesda Blaze
+1274	159	2027-09-03	Harlem Eagles	Queens Titans
+1275	159	2027-09-03	South Philly Stallions	Fishtown Ferals
+1276	159	2027-09-03	Brooklyn Hammers	Bronx Wolves
+1277	159	2027-09-03	Newark Knights	Staten Island Foxes
+1278	159	2027-09-03	Germantown Colonials	Manayunk Runners
+1279	160	2027-09-04	Fairmount Rams	Kensington Iron
+1280	160	2027-09-04	Alexandria Cannons	Anacostia Kings
+1281	160	2027-09-04	Silver Spring Ghosts	Georgetown Ravens
+1282	160	2027-09-04	Capitol Hill Senators	Bethesda Blaze
+1283	160	2027-09-04	Harlem Eagles	Queens Titans
+1284	160	2027-09-04	South Philly Stallions	Fishtown Ferals
+1285	160	2027-09-04	Brooklyn Hammers	Bronx Wolves
+1286	160	2027-09-04	Newark Knights	Staten Island Foxes
+1287	160	2027-09-04	Germantown Colonials	Manayunk Runners
+1288	161	2027-09-05	Fairmount Rams	Kensington Iron
+1289	161	2027-09-05	Alexandria Cannons	Anacostia Kings
+1290	161	2027-09-05	Silver Spring Ghosts	Georgetown Ravens
+1291	161	2027-09-05	Capitol Hill Senators	Bethesda Blaze
+1292	161	2027-09-05	Harlem Eagles	Queens Titans
+1293	161	2027-09-05	South Philly Stallions	Fishtown Ferals
+1294	161	2027-09-05	Brooklyn Hammers	Bronx Wolves
+1295	161	2027-09-05	Newark Knights	Staten Island Foxes
+1296	161	2027-09-05	Germantown Colonials	Manayunk Runners
+1297	163	2027-09-07	Kensington Iron	Manayunk Runners
+1298	163	2027-09-07	Fairmount Rams	South Philly Stallions
+1299	163	2027-09-07	Alexandria Cannons	Capitol Hill Senators
+1300	163	2027-09-07	Silver Spring Ghosts	Bethesda Blaze
+1301	163	2027-09-07	Newark Knights	Brooklyn Hammers
+1302	163	2027-09-07	Anacostia Kings	Georgetown Ravens
+1303	163	2027-09-07	Harlem Eagles	Staten Island Foxes
+1304	163	2027-09-07	Fishtown Ferals	Germantown Colonials
+1305	163	2027-09-07	Bronx Wolves	Queens Titans
+1306	164	2027-09-08	Kensington Iron	Manayunk Runners
+1307	164	2027-09-08	Fairmount Rams	South Philly Stallions
+1308	164	2027-09-08	Alexandria Cannons	Capitol Hill Senators
+1309	164	2027-09-08	Silver Spring Ghosts	Bethesda Blaze
+1310	164	2027-09-08	Newark Knights	Brooklyn Hammers
+1311	164	2027-09-08	Anacostia Kings	Georgetown Ravens
+1312	164	2027-09-08	Harlem Eagles	Staten Island Foxes
+1313	164	2027-09-08	Fishtown Ferals	Germantown Colonials
+1314	164	2027-09-08	Bronx Wolves	Queens Titans
+1315	165	2027-09-09	Kensington Iron	Manayunk Runners
+1316	165	2027-09-09	Fairmount Rams	South Philly Stallions
+1317	165	2027-09-09	Alexandria Cannons	Capitol Hill Senators
+1318	165	2027-09-09	Silver Spring Ghosts	Bethesda Blaze
+1319	165	2027-09-09	Newark Knights	Brooklyn Hammers
+1320	165	2027-09-09	Anacostia Kings	Georgetown Ravens
+1321	165	2027-09-09	Harlem Eagles	Staten Island Foxes
+1322	165	2027-09-09	Fishtown Ferals	Germantown Colonials
+1323	165	2027-09-09	Bronx Wolves	Queens Titans
+1324	166	2027-09-10	Brooklyn Hammers	Queens Titans
+1325	166	2027-09-10	Newark Knights	Harlem Eagles
+1326	166	2027-09-10	Anacostia Kings	Capitol Hill Senators
+1327	166	2027-09-10	Fairmount Rams	Fishtown Ferals
+1328	166	2027-09-10	South Philly Stallions	Manayunk Runners
+1329	166	2027-09-10	Bronx Wolves	Staten Island Foxes
+1330	166	2027-09-10	Silver Spring Ghosts	Alexandria Cannons
+1331	166	2027-09-10	Bethesda Blaze	Georgetown Ravens
+1332	166	2027-09-10	Germantown Colonials	Kensington Iron
+1333	167	2027-09-11	Brooklyn Hammers	Queens Titans
+1334	167	2027-09-11	Newark Knights	Harlem Eagles
+1335	167	2027-09-11	Anacostia Kings	Capitol Hill Senators
+1336	167	2027-09-11	Fairmount Rams	Fishtown Ferals
+1337	167	2027-09-11	South Philly Stallions	Manayunk Runners
+1338	167	2027-09-11	Bronx Wolves	Staten Island Foxes
+1339	167	2027-09-11	Silver Spring Ghosts	Alexandria Cannons
+1340	167	2027-09-11	Bethesda Blaze	Georgetown Ravens
+1341	167	2027-09-11	Germantown Colonials	Kensington Iron
+1342	168	2027-09-12	Brooklyn Hammers	Queens Titans
+1343	168	2027-09-12	Newark Knights	Harlem Eagles
+1344	168	2027-09-12	Anacostia Kings	Capitol Hill Senators
+1345	168	2027-09-12	Fairmount Rams	Fishtown Ferals
+1346	168	2027-09-12	South Philly Stallions	Manayunk Runners
+1347	168	2027-09-12	Bronx Wolves	Staten Island Foxes
+1348	168	2027-09-12	Silver Spring Ghosts	Alexandria Cannons
+1349	168	2027-09-12	Bethesda Blaze	Georgetown Ravens
+1350	168	2027-09-12	Germantown Colonials	Kensington Iron
+1351	169	2027-09-13	Fishtown Ferals	South Philly Stallions
+1352	169	2027-09-13	Brooklyn Hammers	Bronx Wolves
+1353	169	2027-09-13	Staten Island Foxes	Newark Knights
+1354	169	2027-09-13	Kensington Iron	Fairmount Rams
+1355	169	2027-09-13	Queens Titans	Harlem Eagles
+1356	169	2027-09-13	Georgetown Ravens	Silver Spring Ghosts
+1357	169	2027-09-13	Manayunk Runners	Germantown Colonials
+1358	169	2027-09-13	Alexandria Cannons	Anacostia Kings
+1359	169	2027-09-13	Bethesda Blaze	Capitol Hill Senators
+1360	170	2027-09-14	Fishtown Ferals	South Philly Stallions
+1361	170	2027-09-14	Brooklyn Hammers	Bronx Wolves
+1362	170	2027-09-14	Staten Island Foxes	Newark Knights
+1363	170	2027-09-14	Kensington Iron	Fairmount Rams
+1364	170	2027-09-14	Queens Titans	Harlem Eagles
+1365	170	2027-09-14	Georgetown Ravens	Silver Spring Ghosts
+1366	170	2027-09-14	Manayunk Runners	Germantown Colonials
+1367	170	2027-09-14	Alexandria Cannons	Anacostia Kings
+1368	170	2027-09-14	Bethesda Blaze	Capitol Hill Senators
+1369	171	2027-09-15	Fishtown Ferals	South Philly Stallions
+1370	171	2027-09-15	Brooklyn Hammers	Bronx Wolves
+1371	171	2027-09-15	Staten Island Foxes	Newark Knights
+1372	171	2027-09-15	Kensington Iron	Fairmount Rams
+1373	171	2027-09-15	Queens Titans	Harlem Eagles
+1374	171	2027-09-15	Georgetown Ravens	Silver Spring Ghosts
+1375	171	2027-09-15	Manayunk Runners	Germantown Colonials
+1376	171	2027-09-15	Alexandria Cannons	Anacostia Kings
+1377	171	2027-09-15	Bethesda Blaze	Capitol Hill Senators
+1378	173	2027-09-17	Capitol Hill Senators	Silver Spring Ghosts
+1379	173	2027-09-17	Bethesda Blaze	Anacostia Kings
+1380	173	2027-09-17	Newark Knights	Bronx Wolves
+1381	173	2027-09-17	Harlem Eagles	Brooklyn Hammers
+1382	173	2027-09-17	Georgetown Ravens	Alexandria Cannons
+1383	173	2027-09-17	South Philly Stallions	Kensington Iron
+1384	173	2027-09-17	Manayunk Runners	Fishtown Ferals
+1385	173	2027-09-17	Staten Island Foxes	Queens Titans
+1386	173	2027-09-17	Germantown Colonials	Fairmount Rams
+1387	174	2027-09-18	Capitol Hill Senators	Silver Spring Ghosts
+1388	174	2027-09-18	Bethesda Blaze	Anacostia Kings
+1389	174	2027-09-18	Newark Knights	Bronx Wolves
+1390	174	2027-09-18	Harlem Eagles	Brooklyn Hammers
+1391	174	2027-09-18	Georgetown Ravens	Alexandria Cannons
+1392	174	2027-09-18	South Philly Stallions	Kensington Iron
+1393	174	2027-09-18	Manayunk Runners	Fishtown Ferals
+1394	174	2027-09-18	Staten Island Foxes	Queens Titans
+1395	174	2027-09-18	Germantown Colonials	Fairmount Rams
+1396	175	2027-09-19	Capitol Hill Senators	Silver Spring Ghosts
+1397	175	2027-09-19	Bethesda Blaze	Anacostia Kings
+1398	175	2027-09-19	Newark Knights	Bronx Wolves
+1399	175	2027-09-19	Harlem Eagles	Brooklyn Hammers
+1400	175	2027-09-19	Georgetown Ravens	Alexandria Cannons
+1401	175	2027-09-19	South Philly Stallions	Kensington Iron
+1402	175	2027-09-19	Manayunk Runners	Fishtown Ferals
+1403	175	2027-09-19	Staten Island Foxes	Queens Titans
+1404	175	2027-09-19	Germantown Colonials	Fairmount Rams
+1405	176	2027-09-20	Brooklyn Hammers	Newark Knights
+1406	176	2027-09-20	Alexandria Cannons	Capitol Hill Senators
+1407	176	2027-09-20	Germantown Colonials	Fishtown Ferals
+1408	176	2027-09-20	Fairmount Rams	South Philly Stallions
+1409	176	2027-09-20	Silver Spring Ghosts	Bethesda Blaze
+1410	176	2027-09-20	Anacostia Kings	Georgetown Ravens
+1411	176	2027-09-20	Manayunk Runners	Kensington Iron
+1412	176	2027-09-20	Bronx Wolves	Queens Titans
+1413	176	2027-09-20	Harlem Eagles	Staten Island Foxes
+1414	177	2027-09-21	Brooklyn Hammers	Newark Knights
+1415	177	2027-09-21	Alexandria Cannons	Capitol Hill Senators
+1416	177	2027-09-21	Germantown Colonials	Fishtown Ferals
+1417	177	2027-09-21	Fairmount Rams	South Philly Stallions
+1418	177	2027-09-21	Silver Spring Ghosts	Bethesda Blaze
+1419	177	2027-09-21	Anacostia Kings	Georgetown Ravens
+1420	177	2027-09-21	Manayunk Runners	Kensington Iron
+1421	177	2027-09-21	Bronx Wolves	Queens Titans
+1422	177	2027-09-21	Harlem Eagles	Staten Island Foxes
+1423	178	2027-09-22	Brooklyn Hammers	Newark Knights
+1424	178	2027-09-22	Alexandria Cannons	Capitol Hill Senators
+1425	178	2027-09-22	Germantown Colonials	Fishtown Ferals
+1426	178	2027-09-22	Fairmount Rams	South Philly Stallions
+1427	178	2027-09-22	Silver Spring Ghosts	Bethesda Blaze
+1428	178	2027-09-22	Anacostia Kings	Georgetown Ravens
+1429	178	2027-09-22	Manayunk Runners	Kensington Iron
+1430	178	2027-09-22	Bronx Wolves	Queens Titans
+1431	178	2027-09-22	Harlem Eagles	Staten Island Foxes
+1432	180	2027-09-24	Queens Titans	Newark Knights
+1433	180	2027-09-24	Bethesda Blaze	Alexandria Cannons
+1434	180	2027-09-24	Staten Island Foxes	Brooklyn Hammers
+1435	180	2027-09-24	Germantown Colonials	South Philly Stallions
+1436	180	2027-09-24	Fairmount Rams	Manayunk Runners
+1437	180	2027-09-24	Anacostia Kings	Silver Spring Ghosts
+1438	180	2027-09-24	Kensington Iron	Fishtown Ferals
+1439	180	2027-09-24	Georgetown Ravens	Capitol Hill Senators
+1440	180	2027-09-24	Harlem Eagles	Bronx Wolves
+1441	181	2027-09-25	Queens Titans	Newark Knights
+1442	181	2027-09-25	Bethesda Blaze	Alexandria Cannons
+1443	181	2027-09-25	Staten Island Foxes	Brooklyn Hammers
+1444	181	2027-09-25	Germantown Colonials	South Philly Stallions
+1445	181	2027-09-25	Fairmount Rams	Manayunk Runners
+1446	181	2027-09-25	Anacostia Kings	Silver Spring Ghosts
+1447	181	2027-09-25	Kensington Iron	Fishtown Ferals
+1448	181	2027-09-25	Georgetown Ravens	Capitol Hill Senators
+1449	181	2027-09-25	Harlem Eagles	Bronx Wolves
+1450	182	2027-09-26	Queens Titans	Newark Knights
+1451	182	2027-09-26	Bethesda Blaze	Alexandria Cannons
+1452	182	2027-09-26	Staten Island Foxes	Brooklyn Hammers
+1453	182	2027-09-26	Germantown Colonials	South Philly Stallions
+1454	182	2027-09-26	Fairmount Rams	Manayunk Runners
+1455	182	2027-09-26	Anacostia Kings	Silver Spring Ghosts
+1456	182	2027-09-26	Kensington Iron	Fishtown Ferals
+1457	182	2027-09-26	Georgetown Ravens	Capitol Hill Senators
+1458	182	2027-09-26	Harlem Eagles	Bronx Wolves
