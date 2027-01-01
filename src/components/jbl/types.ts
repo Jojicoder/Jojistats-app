@@ -125,6 +125,7 @@ export type PlayEvent = {
   hit?: { ev: number; la: number; sa: number; traj: BallTraj }
   runnerAdvances: RunnerAdvance[]
   throwTo?: BaseName
+  throwError?: { by: string; to: "third" | "home"; extraBase: boolean }
 }
 export type StolenBaseEvent = {
   type: "stolen_base"

@@ -66,6 +66,8 @@ export type JblPlayEvent = {
   fielder?: string
   fieldersInvolved?: string[]
   throwTo?: JblBase | "pitcher" | "catcher"
+  // A scored wild throw (games exported from 2027)
+  throwError?: { by: string; to: "third" | "home"; extraBase: boolean }
   outRunners?: string[]
   runnerAdvances: JblRunnerAdvance[]
   hit?: {

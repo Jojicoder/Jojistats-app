@@ -22,7 +22,8 @@ for (const file of globSync(process.argv[3] ?? `public/jbl/seasons/${year}/**/ga
     const { traj, la, ev: velo } = ev.hit
     const park = parkFor(game.venue, game.fence)
     assert(park, game.venue)
-    const plan = fieldTimeline(traj.map(([x,y,z]) => ({x,y,z})), ev.result, la, velo, ev.runnerAdvances ?? [], code, game.venue, game.fence)
+    const plan = fieldTimeline(traj.map(([x,y,z]) => ({x,y,z})), ev.result, la, velo, ev.runnerAdvances ?? [], code, game.venue, game.fence,
+      ev.throwError && { to: ev.throwError.to, by: ev.throwError.by === ev.fielder ? code : Object.keys(defense).find(k => defense[k] === ev.throwError.by), extraBase: ev.throwError.extraBase })
     const beyond = p => Math.hypot(p.x, p.y) - fenceDistance(Math.atan2(p.x, p.y), park)
     assert(plan.homer ? beyond(plan.plan.land) > 0 : beyond(plan.plan.land) <= 0, id)
     if (plan.plan.pickup) assert(beyond(plan.plan.pickup) <= 0, id)

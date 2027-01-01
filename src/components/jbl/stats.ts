@@ -105,6 +105,7 @@ export function normalizeGame(game: JblGameJson): GameData {
             result: advance.result,
           })),
           throwTo: event.throwTo === "pitcher" || event.throwTo === "catcher" ? undefined : event.throwTo,
+          throwError: event.throwError,
         }
       }
       if (event.type === "wild_pitch" || event.type === "passed_ball" || event.type === "balk") {

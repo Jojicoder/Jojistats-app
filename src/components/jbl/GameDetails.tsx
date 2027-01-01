@@ -195,7 +195,8 @@ function playAnimationDelay(ev: PlayEvent, game?: GameData): number {
   const defenders = game ? defenseNames(game, ev) : {}
   const code = Object.keys(defenders).find(key => defenders[key] === ev.fielder)
   return fieldTimeline(ev.hit.traj.map(([x, y, z]) => ({ x, y, z })),
-    ev.result, ev.hit.la, ev.hit.ev, ev.runnerAdvances, code, game?.venue, game?.fence).totalAnimMs
+    ev.result, ev.hit.la, ev.hit.ev, ev.runnerAdvances, code, game?.venue, game?.fence,
+    ev.throwError && { to: ev.throwError.to, by: Object.keys(defenders).find(key => defenders[key] === ev.throwError!.by), extraBase: ev.throwError.extraBase }).totalAnimMs
 }
 
 function chanceLabel(bases: PitchEvent["bases"]) {
@@ -1311,6 +1312,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                 swing={swing}
                 defenders={defenders}
                 fielderCode={Object.keys(defenders).find((code) => defenders[code] === (currentEvent?.type === "play" ? currentEvent.fielder : undefined))}
+                throwError={currentEvent?.type === "play" ? currentEvent.throwError : undefined}
                 bases={previousEvent?.type === "pitch" ? previousEvent.bases : undefined}
                 runnerAdvances={currentEvent?.type === "play" ? currentEvent.runnerAdvances : undefined}
                 fielderColor={defenseColors.primary}

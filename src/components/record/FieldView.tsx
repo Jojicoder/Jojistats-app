@@ -31,6 +31,8 @@ type Props = {
   defenders?: Partial<Record<string, string>>
   /** Position of the fielder the record says handled the ball. */
   fielderCode?: string
+  // A scored wild throw on the play
+  throwError?: { by: string; to: "third" | "home"; extraBase: boolean }
   /** Who hit it, for his figure on the way to first. */
   batterName?: string
   bases?: { first: string | null; second: string | null; third: string | null }
@@ -162,6 +164,7 @@ export default function FieldView({
   swing,
   defenders = {},
   fielderCode,
+  throwError,
   batterName,
   bases,
   runnerAdvances = [],
@@ -184,8 +187,10 @@ export default function FieldView({
     const raw: Point[] = traj.map(([x, y, z]) => ({ x, y, z }))
     if (raw.length < 2) return
 
+    const wildThrow = throwError && { to: throwError.to, extraBase: throwError.extraBase,
+      by: Object.keys(defenders ?? {}).find(code => defenders![code] === throwError.by) }
     const { plan, airMs, rollMs, flightMs, touchMs, grounder, caught, homer, fielders, primary,
-      throwSegments, runners, totalAnimMs } = fieldTimeline(raw, result ?? "", launchAngle, exitVelo, runnerAdvances, fielderCode, venue, fence)
+      throwSegments, runners, totalAnimMs } = fieldTimeline(raw, result ?? "", launchAngle, exitVelo, runnerAdvances, fielderCode, venue, fence, wildThrow)
     // Wait for the final putout, including the relay on a double play.
     const finalOut = Math.max(flightMs, ...throwSegments.filter(seg => seg.out).map(seg => seg.callAt),
       ...runners.filter(r => r.advance.result === "out").map(r => r.callAt))
@@ -210,7 +215,11 @@ export default function FieldView({
     if (strike != null) at(airMs, () => sfx("wall"))
     const error = plan.error
     if (error) at(touchMs, () => sfx("glove", 58))
-    for (const { receiver } of throwSegments) at(receiver.catchAt!, () => sfx("glove", 92))
+    const wildLeg = throwSegments.find(seg => seg.wild)
+    for (const { receiver, wild } of throwSegments) {
+      if (wild) at(wild.gatherAt, () => sfx("glove", 58))
+      else at(receiver.catchAt!, () => sfx("glove", 92))
+    }
     const banner = resultLabel(result ?? "", runnerAdvances.filter(a => a.result === "out").length)?.main.text
     if (banner && banner in CALLS) at(350, () => sfx("call", undefined, CALLS[banner as keyof typeof CALLS]))
     if (homer) at(airMs * 0.55, () => sfx("cheer", 1))
@@ -357,6 +366,15 @@ export default function FieldView({
         : f.catchAt == null ? activeFielderT * 0.68 : easeInOutCubic(elapsed / (f.catchAt - 150))
       const fielderNow = new Map<string, Point>()
       for (const f of fielders) {
+        if (f === wildLeg?.wild?.backup) {
+          // He comes part of the way over to back up, then goes after it once it is by
+          const stage = pointLerp(f.start, f.target, 0.4)
+          const passAt = wildLeg.receiver.catchAt!
+          fielderNow.set(f.code, elapsed < passAt
+            ? pointLerp(f.start, stage, easeInOutCubic(Math.max(0, elapsed) / passAt))
+            : pointLerp(stage, f.target, easeInOutCubic(Math.min(1, (elapsed - passAt) / (wildLeg.wild.gatherAt - passAt - 60)))))
+          continue
+        }
         fielderNow.set(f.code, error && f === primary
           ? fumbled ? pointLerp(error.at, f.target, recovery) : pointLerp(f.start, error.at, activeFielderT)
           : pointLerp(f.start, f.target, progressOf(f)))
@@ -395,7 +413,10 @@ export default function FieldView({
           ? Math.sin(distance(missed.at, f.target) * recovery * 0.44) * Math.sin(recovery * Math.PI)
           : Math.sin(distance(f.start, f.target) * t * 0.44) * Math.sin(moving * Math.PI)
         // He makes a play on it at the first touch, then again when he finally picks it up
-        const sinceCatch = missed && elapsed < touchMs + STUMBLE_MS ? elapsed - touchMs : elapsed - (f.catchAt ?? Infinity)
+        // The man a wild throw gets by stays reaching for it
+        const sinceCatch = missed && elapsed < touchMs + STUMBLE_MS ? elapsed - touchMs
+          : f === wildLeg?.receiver ? Math.min(-60, elapsed - f.catchAt!)
+          : elapsed - (f.catchAt ?? Infinity)
         joints.set(f, drawFielder(ctx, p.x, p.y, sizeOf(f), facing(f), stride,
           sinceCatch, elapsed - (f.throwAt ?? Infinity),
           f === primary ? (caught || error?.kind === "drop" ? "fly" : "ground") : "throw",
@@ -488,12 +509,14 @@ export default function FieldView({
         ctx.fillText(label, labelX, labelY + 0.5, labelW - 6)
       }
 
-      // The scorer's E over the man who misplayed it
-      if (error && fumbled && elapsed < touchMs + 1900) {
-        const p = onField(fielderNow.get(primary.code) ?? primary.start)
-        const pop = Math.min(1, (elapsed - touchMs) / 140)
+      // The scorer's E over the man who misplayed it, or threw it away
+      const culprit = error ? primary : wildLeg?.thrower
+      const errorAt = error ? touchMs : wildLeg ? wildLeg.receiver.catchAt! : Infinity
+      if (culprit && elapsed >= errorAt && elapsed < errorAt + 1900) {
+        const p = onField(fielderNow.get(culprit.code) ?? culprit.start, culprit)
+        const pop = Math.min(1, (elapsed - errorAt) / 140)
         const r = Math.max(9, 13 * scale) * pop
-        const y = p.y - 44 * sizeOf(primary) - r - 8
+        const y = p.y - 44 * sizeOf(culprit) - r - 8
         ctx.beginPath()
         ctx.arc(p.x, y, r, 0, Math.PI * 2)
         ctx.fillStyle = "#dc2626"
@@ -584,14 +607,30 @@ export default function FieldView({
           release.y -= 29 * sizeOf(seg.thrower)
           glove.x += 9 * (Math.sign(seg.thrower.target.x - seg.receiver.target.x) || 1) * sizeOf(seg.receiver)
           glove.y -= 13 * sizeOf(seg.receiver)
+          // A wild one sails by, over and to the side of the glove
+          const loose = seg.wild ? project(seg.wild.to) : undefined
+          if (loose) {
+            glove.x += (Math.sign(loose.x - glove.x) || 1) * 15 * sizeOf(seg.receiver)
+            glove.y -= 14 * sizeOf(seg.receiver)
+          }
           ctx.beginPath()
           ctx.moveTo(release.x, release.y)
           ctx.lineTo(glove.x, glove.y)
           ctx.strokeStyle = t > 0 && t < 1 ? "rgba(255,255,255,0.8)" : "rgba(254,240,138,0.45)"
           ctx.lineWidth = t > 0 && t < 1 ? 2.5 : 2
           ctx.stroke()
-          if (t >= 1) continue
-          const throwScreen = pointLerp(release, joints.get(seg.receiver)!.glove, t)
+          let throwScreen = pointLerp(release, loose ? glove : joints.get(seg.receiver)!.glove, t)
+          if (seg.wild && loose && t >= 1) {
+            const away = Math.min(1, (playElapsed - seg.startMs - seg.durMs) / 420)
+            const rest = pointLerp(glove, loose, easeOutQuad(away))
+            ctx.beginPath()
+            ctx.moveTo(glove.x, glove.y)
+            ctx.lineTo(rest.x, rest.y)
+            ctx.stroke()
+            if (elapsed >= seg.wild.gatherAt) continue
+            const hop = 14 * scale * Math.abs(Math.sin(away * Math.PI * 2)) * (1 - away)
+            throwScreen = { x: rest.x, y: rest.y - hop }
+          } else if (t >= 1) continue
           ctx.beginPath()
           ctx.arc(throwScreen.x, throwScreen.y - Math.sin(t * Math.PI) * 16 * scale, 4.5 * scale, 0, Math.PI * 2)
           ctx.fillStyle = "#fef08a"
@@ -679,7 +718,7 @@ export default function FieldView({
       cancelAnimationFrame(animIdRef.current)
       resizeObserver?.disconnect()
     }
-  }, [reaction, speed, venue, fence, wallColor, bases, defenders, exitVelo, fielderCode, launchAngle, result, traj, runnerAdvances, fielderColor, fielderSecondaryColor, fielderAccentColor, runnerColor, runnerAccentColor, runnerSecondaryColor, skinOf, batterName])
+  }, [reaction, speed, venue, fence, wallColor, bases, defenders, exitVelo, fielderCode, throwError, launchAngle, result, traj, runnerAdvances, fielderColor, fielderSecondaryColor, fielderAccentColor, runnerColor, runnerAccentColor, runnerSecondaryColor, skinOf, batterName])
 
   const outsOnPlay = runnerAdvances.filter((a) => a.result === "out").length
   const rl = result ? resultLabel(result, outsOnPlay) : null

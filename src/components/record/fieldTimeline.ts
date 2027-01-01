@@ -54,12 +54,18 @@ function route(from: BaseName, to: BaseName) {
 type Throw = {
   thrower: Fielder; receiver: Fielder; startMs: number; durMs: number
   base: BaseName; endsLeg: boolean; out: boolean; callAt: number
+  // The throw gets by the man at the bag: where it ends up, and who runs it down
+  wild?: { to: Point; backup: Fielder; gatherAt: number }
 }
+
+// `by` is the position that made it; anyone but the man who fielded the ball relayed it
+export type WildThrow = { to: BaseName; by?: string; extraBase: boolean }
+const WILD_GATHER_MS = 900
 
 // One clock in normal-speed milliseconds. Throw offsets are relative to possession.
 // Arrival order comes from the scorebook, including an out stretching a hit.
 export function fieldTimeline(raw: Point[], result: string, launchAngle: number, exitVelo: number,
-  advances: RunnerAdvance[], fielderCode?: string, venue?: string, fence?: FencePost[]) {
+  advances: RunnerAdvance[], fielderCode?: string, venue?: string, fence?: FencePost[], wild?: WildThrow) {
   const plan = planPlay(raw, result, fielderCode, venue, fence)
   const caught = plan.kind === "caught"
   const homer = plan.kind === "homer"
@@ -89,6 +95,13 @@ export function fieldTimeline(raw: Point[], result: string, launchAngle: number,
       .sort((a, b) => order.indexOf(b.from) - order.indexOf(a.from))[0]
     if (tagUp) targets.push(tagUp)
   }
+  // A wild throw is drawn even though nobody was put out on it
+  if (wild && !targets.some(a => a.to === wild.to)) {
+    const end = (base: BaseName) => base === "home" ? 4 : order.indexOf(base)
+    const chased = runs.filter(a => a.from !== "home" && end(a.to) >= end(wild.to))
+      .sort((a, b) => order.indexOf(a.from) - order.indexOf(b.from))[0]
+    if (chased) targets.splice(0, targets.length, { ...chased, to: wild.to, result: "safe" })
+  }
   // On a hit to the outfield the ball comes back through a relay man, even when there is no
   // play to make on anyone.
   const relay = plan.kind === "hit" && !targets.length && /single|double|triple/i.test(result)
@@ -108,11 +121,15 @@ export function fieldTimeline(raw: Point[], result: string, launchAngle: number,
     const tag = base === "home" || (base === "third" && advance.from !== "second") || caught
     // The middle infielder on the ball's side goes out to meet the throw.
     const cutoff = relay ? (thrower.target.x < 0 ? "SS" : "2B") : ""
-    const hops = relay ? [along(bag, thrower.target, 0.45), bag]
+    // Who made the wild throw decides whether it came straight from the fielder
+    const past = wild?.to === base
+    const relayer = past && wild.by !== primary.code ? wild.by : undefined
+    const hops = relay || relayer ? [along(bag, thrower.target, 0.45), bag]
+      : past ? [bag]
       : gap(thrower.target, bag) > 180 ? [along(thrower.target, bag, 0.6), bag] : [bag]
     for (const to of hops) {
       const endsLeg = to === bag
-      const role = endsLeg ? { first: "1B", second: thrower.code === "SS" ? "2B" : "SS", third: "3B", home: "C" }[base] : cutoff
+      const role = endsLeg ? { first: "1B", second: thrower.code === "SS" ? "2B" : "SS", third: "3B", home: "C" }[base] : relayer ?? cutoff
       const available = fielders.filter(f => f.catchAt == null)
       const receiver = available.find(f => f.code === role)
         ?? available.reduce((a, b) => gap(a.start, to) < gap(b.start, to) ? a : b)
@@ -124,6 +141,26 @@ export function fieldTimeline(raw: Point[], result: string, launchAngle: number,
       thrower.throwAt = flightMs + cursor
       const durMs = Math.max(270, gap(thrower.target, receiver.target) / 0.15)
       receiver.catchAt = thrower.throwAt + durMs
+      if (endsLeg && past) {
+        // On past the bag, wide of it, with the pitcher or whoever is nearest backing up
+        const length = gap(thrower.target, bag) || 1
+        const u = { x: (bag.x - thrower.target.x) / length, y: (bag.y - thrower.target.y) / length }
+        // At the plate it skips to the third-base side, away from the umpire
+        const side = base === "home" ? -1 : 1
+        // Not far behind the plate, where the scoreboard strip would hide it
+        const far = base === "home" ? 6 : 20
+        const loose = { x: bag.x + u.x * far - u.y * 30 * side, y: bag.y + u.y * far + u.x * 30 * side }
+        const free = available.filter(f => f !== receiver && f !== thrower && f !== primary)
+        const backup = free.find(f => f.code === "P")
+          ?? free.reduce((a, b) => gap(a.start, loose) < gap(b.start, loose) ? a : b)
+        const gatherAt = receiver.catchAt + WILD_GATHER_MS
+        backup.target = loose
+        backup.catchAt = gatherAt
+        backup.face = Math.sign(loose.x - backup.start.x) || 1
+        throwSegments.push({ thrower, receiver, startMs: cursor, durMs, base, endsLeg, out: false,
+          callAt: receiver.catchAt + 260, wild: { to: loose, backup, gatherAt } })
+        break
+      }
       if (endsLeg && tag) receiver.tagAt = receiver.catchAt + 145
       const callAt = (receiver.tagAt ?? receiver.catchAt) + 90
       throwSegments.push({ thrower, receiver, startMs: cursor, durMs, base, endsLeg, out, callAt })
@@ -143,7 +180,10 @@ export function fieldTimeline(raw: Point[], result: string, launchAngle: number,
     const perBase = homer ? 2140 : path.steps > 1 ? 2370 : batter ? 3100 : 2790
     const natural = startAtMs + Math.max(260, path.steps * perBase)
     // With no play on him, the runner is never slowed to meet a late relay.
-    const finishAtMs = contest == null ? natural : relay ? Math.min(natural, contest - 105)
+    // Going on past the wild throw: he gets there only after it is past the man
+    const moved = wild?.extraBase && !leg && !batter ? throwSegments.find(s => s.wild) : undefined
+    const finishAtMs = moved ? Math.max(natural, moved.callAt + 1500)
+      : contest == null ? natural : relay ? Math.min(natural, contest - 105)
       : contest + (out ? 135 : -105)
     const slide = !homer && advance.to !== "first" && path.steps > 0 &&
       (!!leg || (batter && advance.to !== "home") || (advance.to !== "home" && path.steps > 1))
@@ -151,6 +191,7 @@ export function fieldTimeline(raw: Point[], result: string, launchAngle: number,
       callAt: leg?.callAt ?? finishAtMs, through: batter && advance.to === "first" }
   })
   const totalAnimMs = Math.max(flightMs + 850, ...throwSegments.map(s => s.callAt + 1050),
+    ...throwSegments.map(s => s.wild ? s.wild.gatherAt + 900 : 0),
     ...runners.map(r => r.finishAtMs + (r.through ? 1900 : r.slide ? 840 : 740)))
   return { plan, touchMs, flightMs, airMs, rollMs, grounder, caught, homer, primary, fielders, throwSegments, runners, totalAnimMs }
 }
