@@ -272,7 +272,7 @@ export default function StrikeZoneView({
   /** Replay speed; the delivery and the flight shorten with it. */
   speed?: number
   /** A player's skin colour by name, and who is in each defensive position. */
-  skinOf?: (name: string | null | undefined) => string | undefined
+  skinOf?: (name: string | null | undefined, batting?: boolean) => string | undefined
   defense?: Partial<Record<string, string>>
   secondSkin?: string
   /** Which side of the screen the batting team's bench is on: -1 third base, 1 first base. */
@@ -402,7 +402,7 @@ export default function StrikeZoneView({
             // A steal is thrown by the catcher, a pickoff by the pitcher.
             thrower: skinOf?.(defense?.["success" in basePlay.event ? "C" : "P"]),
             receiver: skinOf?.(defense?.[{ first: "1B", second: "2B", third: "3B", home: "C" }[basePlay.event.base]]),
-            runner: skinOf?.(basePlay.event.runner),
+            runner: skinOf?.(basePlay.event.runner, true),
           })
         drawRunnerCameras(ctx, cameraSlot, runnerOnFirst, runnerOnThird, uniforms,
           { lead: 1, after: 0, play: basePlay.event, time: t })
@@ -640,14 +640,15 @@ export default function StrikeZoneView({
           batting,
           batterStyle,
           batterSecondaryColor,
-          skinOf?.(batterName),
+          skinOf?.(batterName, true),
           leaving && anim.gestures
             ? walkOff(sinceHit, batHand === "L" ? -dugout : dugout, anim.gestures.departure, anim.gestures.walkingSpeed)
             : undefined,
         )
       }
+      // Drawn before the catcher, also on the walk back: the batter passes behind, never over him.
+      if (!hideBatter && (!leaving || sinceHit < EXIT_AT)) paintBatter()
       if (!hideBatter && !leaving) {
-        paintBatter()
         drawBatterName(ctx, batterX, batterFeet + 11 * nameScale, batterDisplayName(batterName, batHand), nameScale, batterColor)
       }
 
@@ -737,8 +738,6 @@ export default function StrikeZoneView({
         const umpX = flip ? plateX + frameW * 0.4 : plateX - frameW * 0.54
         drawUmpire(ctx, umpX, h + 6 * boxScale, batterScale * 0.95 * 0.55, callKind, (now - callStart) * pace)
       }
-      // On the camera's side of the catcher and umpire, so drawn over them.
-      if (!hideBatter && leaving && sinceHit < EXIT_AT) paintBatter()
       drawRunnerCameras(ctx, cameraSlot, runnerOnFirst, runnerOnThird, uniforms, {
         lead: anim.target ? clamp01(elapsed / anim.windup) : 0,
         after: clamp01(sinceArrival * pace / 360),

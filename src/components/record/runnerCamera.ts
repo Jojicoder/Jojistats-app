@@ -4,7 +4,7 @@ import { drawRunner, runProgress } from "./runnerSprite"
 
 type Frame = { x: number; y: number; width: number; height: number }
 type Uniforms = { offense: string; accent: string; defense: string; cap: string; trim: string; runnerCap?: string
-  skinOf?: (name: string | null | undefined) => string | undefined; positions?: Partial<Record<string, string>> }
+  skinOf?: (name: string | null | undefined, batting?: boolean) => string | undefined; positions?: Partial<Record<string, string>> }
 type Action = {
   lead: number
   after: number
@@ -106,7 +106,7 @@ export function drawRunnerCameras(ctx: CanvasRenderingContext2D, slot: Frame, fi
       progress * (steal ? 84 : 36) + distance * 9 + (steal ? 0 : burst * 16),
       slide ? (steal ? "slide" : "dive") : running ? "run" : "stand", colors.offense, colors.accent,
       active && timing && time >= timing.call ? (timing.out ? "#ff856c" : "#66ffa1") : undefined,
-      timing ? time - timing.arrival : 0, { ready: !running, jog: !burst && !progress, slideT: slide, cap: colors.runnerCap, skin: colors.skinOf?.(name) })
+      timing ? time - timing.arrival : 0, { ready: !running, jog: !burst && !progress, slideT: slide, cap: colors.runnerCap, skin: colors.skinOf?.(name, true) })
 
     ctx.fillStyle = "#111820"
     ctx.fillRect(0, 0, w, bar)

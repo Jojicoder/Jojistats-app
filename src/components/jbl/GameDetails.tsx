@@ -727,14 +727,14 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
     const event = events.slice(0, idx).findLast(thisHalf) ?? events.slice(idx).find(thisHalf)
     return { batter: event?.batter, defense: defenseNames({ ...game, awayLineup: lineups.away, homeLineup: lineups.home }, event ?? null) }
   }, [events, idx, currentTop, game, lineups])
-  const skinOf = useCallback((name: string | null | undefined) => {
+  // Two players on opposite teams can share a name, so the caller says which side this one is on.
+  const skinOf = useCallback((name: string | null | undefined, batting = false) => {
     if (!name) return undefined
     const season = Number(game.date.slice(0, 4))
     const [offense, defense] = currentTop ? [game.away, game.home] : [game.home, game.away]
-    const onDefense = Object.values(onField.defense).includes(name)
-    const player = findPlayerId(onDefense ? defense : offense, name, season) ?? findPlayerId(onDefense ? offense : defense, name, season)
-    return player?.skin
-  }, [game, currentTop, onField])
+    const [own, other] = batting ? [offense, defense] : [defense, offense]
+    return (findPlayerId(own, name, season) ?? findPlayerId(other, name, season))?.skin
+  }, [game, currentTop])
   const dueUp = useMemo(
     () => currentEvent?.type === "half_inning" && idx > 1
       ? { event: currentEvent, batters: dueUpBatters(game, events, idx, currentEvent.isTop) }
@@ -754,11 +754,11 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
       const e = events[i]
       if (e.type === "play") {
         const p = e as PlayEvent
-        if (batter && p.batter === batter) batterResults.push(p.result)
+        if (batter && p.batter === batter && p.isTop === currentTop) batterResults.push(p.result)
       }
     }
     return batterResults
-  }, [events, idx, batter])
+  }, [events, idx, batter, currentTop])
   const pitchMix = useMemo(() => {
     const pitches = events
       .slice(0, idx)
@@ -1290,6 +1290,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
             {fieldHit ? (
               <FieldView
                 key={`field-${idx}`}
+                batterName={batter}
                 speed={speed}
                 reaction={reaction}
                 traj={fieldHit.traj}
@@ -1343,7 +1344,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                 speed={speed}
                 skinOf={skinOf}
                 defense={onField.defense}
-                secondSkin={skinOf(currentBases.second)}
+                secondSkin={skinOf(currentBases.second, true)}
                 // The visitors' bench is on the third-base side, the home team's on the first-base side.
                 dugout={currentTop ? -1 : 1}
                 hideBatter={!!dueUp}

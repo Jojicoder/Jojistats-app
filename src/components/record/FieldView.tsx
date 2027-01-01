@@ -14,7 +14,7 @@ export type BallTraj = [number, number, number][]  // [x, y, z] engine feet
 
 type Props = {
   /** A player's skin colour by name. */
-  skinOf?: (name: string | null | undefined) => string | undefined
+  skinOf?: (name: string | null | undefined, batting?: boolean) => string | undefined
   reaction?: PitcherReaction
   speed?: number
   traj: BallTraj
@@ -26,6 +26,8 @@ type Props = {
   defenders?: Partial<Record<string, string>>
   /** Position of the fielder the record says handled the ball. */
   fielderCode?: string
+  /** Who hit it, for his figure on the way to first. */
+  batterName?: string
   bases?: { first: string | null; second: string | null; third: string | null }
   runnerAdvances?: RunnerAdvance[]
   fielderColor?: string
@@ -152,6 +154,7 @@ export default function FieldView({
   swing,
   defenders = {},
   fielderCode,
+  batterName,
   bases,
   runnerAdvances = [],
   fielderColor = "#1d4ed8",
@@ -373,7 +376,19 @@ export default function FieldView({
       for (const base of ["first", "second", "third"] as const) {
         if (!bases?.[base] || runners.some(r => r.advance.from === base)) continue
         const p = project(bags[base])
-        drawRunner(ctx, p.x, p.y, 1.18 * scale, { x: 1, y: 0 }, 0, "stand", runnerColor, runnerAccentColor, undefined, 0, { cap: runnerSecondaryColor, skin: skinOf?.(bases[base]) })
+        drawRunner(ctx, p.x, p.y, 1.18 * scale, { x: 1, y: 0 }, 0, "stand", runnerColor, runnerAccentColor, undefined, 0, { cap: runnerSecondaryColor, skin: skinOf?.(bases[base], true) })
+      }
+      // On a ball caught in the air the batter still runs it out, and pulls up when it is caught.
+      // He is not part of the advances: nobody throws to first and no umpire calls him.
+      if (caught && !runners.some(r => r.advance.from === "home") && elapsed >= 90) {
+        const q = runProgress((Math.min(elapsed, flightMs + 220) - 90) / 3100)
+        const p = project({ x: bags.first.x * q, y: bags.first.y * q })
+        ctx.save()
+        ctx.globalAlpha = 1 - easeInOutCubic((elapsed - flightMs - 750) / 450)
+        drawRunner(ctx, p.x, p.y, 1.18 * scale, { x: 1, y: -1 }, Math.hypot(bags.first.x, bags.first.y) * q,
+          q > 0 && elapsed < flightMs + 220 ? "run" : "stand", runnerColor, runnerAccentColor, undefined, 0,
+          { cap: runnerSecondaryColor, skin: skinOf?.(batterName, true) })
+        ctx.restore()
       }
       for (const r of runners) {
         const { advance, totalDist, slide } = r
@@ -401,7 +416,7 @@ export default function FieldView({
         drawRunner(ctx, p.x, p.y, 1.18 * scale, returning ? { x: -heading.x, y: -heading.y } : heading, totalDist * progress + over * Math.SQRT2,
           slide && remaining < 17 ? "slide" : moving ? "run" : "stand",
           runnerColor, runnerAccentColor, called ? (out ? OUT_COLOR : SAFE_COLOR) : undefined, after,
-          { jog: homer, ready: caught && t < 0, slideT: 1 - remaining / 17, cap: runnerSecondaryColor, skin: skinOf?.(advance.runner),
+          { jog: homer, ready: caught && t < 0, slideT: 1 - remaining / 17, cap: runnerSecondaryColor, skin: skinOf?.(advance.runner, true),
             cheer: homer && advance.from === "home" ? { kind: cheerKind(advance.runner, exitVelo), amount: cheerAmount(t), phase: elapsed * 0.01 } : undefined })
         ctx.restore()
       }
@@ -582,7 +597,7 @@ export default function FieldView({
       cancelAnimationFrame(animIdRef.current)
       resizeObserver?.disconnect()
     }
-  }, [reaction, speed, bases, defenders, exitVelo, fielderCode, launchAngle, result, traj, runnerAdvances, fielderColor, fielderSecondaryColor, fielderAccentColor, runnerColor, runnerAccentColor, runnerSecondaryColor, skinOf])
+  }, [reaction, speed, bases, defenders, exitVelo, fielderCode, launchAngle, result, traj, runnerAdvances, fielderColor, fielderSecondaryColor, fielderAccentColor, runnerColor, runnerAccentColor, runnerSecondaryColor, skinOf, batterName])
 
   const outsOnPlay = runnerAdvances.filter((a) => a.result === "out").length
   const rl = result ? resultLabel(result, outsOnPlay) : null
