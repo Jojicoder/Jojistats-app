@@ -3,6 +3,7 @@
 // generated in one batch), so this is a single assumed nightly window
 // rather than per-game scheduling.
 const REVEAL_HOUR_NY = 21
+const PREGAME_HOUR_NY = 18
 
 function nowInNYParts() {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -16,6 +17,14 @@ function nowInNYParts() {
   }).formatToParts(new Date())
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "00"
   return { date: `${get("year")}-${get("month")}-${get("day")}`, time: `${get("hour")}:${get("minute")}` }
+}
+
+// Probable starters and odds are announced an hour before the assumed 7pm
+// first pitch, and stay up afterwards to set against the result.
+export function isPregameOpen(gameDate: string): boolean {
+  const now = nowInNYParts()
+  if (gameDate !== now.date) return gameDate < now.date
+  return now.time >= `${PREGAME_HOUR_NY}:00`
 }
 
 // True once the assumed 9pm-NY reveal window has passed for that date —

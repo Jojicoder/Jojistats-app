@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { getJblPreviews, getJblRecentForm, getJblScheduleForDate, getJblSeasonOverview, JBL_SEASONS, jblTeamSlug, type JblPreviewGame, type JblRecentForm, type JblScheduleGame } from "../../api/jbl"
 import { teamBadge, teamColors } from "./teamTheme"
-import { gameStorageKey, isGameRevealed } from "./gameReveal"
+import { gameStorageKey, isGameRevealed, isPregameOpen } from "./gameReveal"
 import { useKeepJblSeason } from "../../hooks/useKeepJblSeason"
 import { useResetOnChange } from "../../hooks/useResetOnChange"
 
@@ -280,7 +280,7 @@ export default function TodayGamesTab({
             const homeWon = Boolean(isFinal && game.finalScore && game.finalScore.home > game.finalScore.away)
             const statusLabel = isFinal ? "Final" : isActuallyFinal ? "Live" : "Scheduled"
             const winnerColor = awayWon ? awayColor : homeWon ? homeColor : "#14532d"
-            const preview = previews.get(game.gameId)
+            const preview = isPregameOpen(game.date) ? previews.get(game.gameId) : undefined
             // Set the pregame odds against the result once it may be shown.
             const favorite = preview ? (preview.winProbability.away >= 0.5 ? "away" : "home") : null
             const upset = Boolean(preview && isFinal && favorite && (favorite === "away" ? homeWon : awayWon))
