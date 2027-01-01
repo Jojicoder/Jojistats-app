@@ -85,13 +85,14 @@ export function fieldTimeline(raw: Point[], result: string, launchAngle: number,
       .sort((a, b) => order.indexOf(b.from) - order.indexOf(a.from))[0]
     if (tagUp) targets.push(tagUp)
   }
-  // On a double or triple to the outfield the ball comes back through a relay man, even when
-  // there is no play to make on anyone.
-  const relay = plan.kind === "hit" && !targets.length && /double|triple/i.test(result)
+  // On a hit to the outfield the ball comes back through a relay man, even when there is no
+  // play to make on anyone.
+  const relay = plan.kind === "hit" && !targets.length && /single|double|triple/i.test(result)
     && ["LF", "CF", "RF"].includes(primary.code)
   if (relay) {
     const batter = runs.find(a => a.from === "home")
-    if (batter) targets.push(batter)
+    // After a single the throw goes to second, ahead of the man who stopped at first.
+    if (batter) targets.push(batter.to === "first" ? { ...batter, to: "second" } : batter)
   }
   const throwSegments: Throw[] = []
   let cursor = plan.kind === "hit" ? 480 : caught ? 350 : 190
