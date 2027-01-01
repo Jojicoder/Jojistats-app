@@ -314,14 +314,16 @@ function withMotion(pose: Pose, motion: MotionQuirk, u: number, q?: number) {
       for (const joint of [pose.neck, pose.head]) joint[0] -= 5 * held
       break
     }
-    case "crouch": { // sits down into the back leg, and drives out low
-      const sit = window4(u, 0.08, 0.26, 0.38, 0.5), low = window4(u, 0.4, 0.56, 0.86, 1)
-      const drop = 8 * sit + 11 * low
-      for (const joint of upper) joint[1] += drop
-      // Knees give way outward; the feet stay where they are, and a knee never reaches the ground.
-      pose.kneeT[0] += 11 * Math.max(sit, low); pose.kneeT[1] += 5 * Math.max(sit, low)
-      pose.kneeG[0] -= 7 * low; pose.kneeG[1] += 4 * sit + 2 * low
-      pose.footG[1] += 7 * sit
+    case "crouch": { // a long, low stride: the hips sink while both legs reach out wide
+      const sit = window4(u, 0.08, 0.26, 0.38, 0.5), low = window4(u, 0.42, 0.6, 0.86, 1)
+      for (const joint of upper) joint[1] += 5 * sit + 9 * low
+      pose.footG[0] -= 11 * low
+      pose.footT[0] += 11 * low
+      // Each knee sits between hip and foot, only a little outward, so the legs never fold flat.
+      const bend = (knee: Joint, foot: Joint, out: number, amount: number): Joint =>
+        mixJoint(knee, [(pose.hip[0] + foot[0]) / 2 + out, (pose.hip[1] + foot[1]) / 2, (pose.hip[2] + foot[2]) / 2], amount)
+      pose.kneeT = bend(pose.kneeT, pose.footT, 7, Math.max(sit, low))
+      pose.kneeG = bend(pose.kneeG, pose.footG, -6, low)
       break
     }
     case "hop": { // hands high at the top, then a skip off the mound with the back leg flying
