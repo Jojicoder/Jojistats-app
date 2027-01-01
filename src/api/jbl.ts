@@ -266,7 +266,7 @@ async function homeVenues(): Promise<Map<string, string>> {
  * Every regular-season game of a season. season.json only lists the games already played
  * (and doesn't exist before Opening Day); the rest come from schedule.tsv.
  */
-async function getJblSchedule(season: number): Promise<JblScheduleGame[]> {
+export async function getJblSchedule(season: number): Promise<JblScheduleGame[]> {
   const root = seasonRootOf(season)
   const [data, planned] = await Promise.all([
     fetchJsonOrNull(`${root}/season.json`) as Promise<JblSeasonJson | null>,

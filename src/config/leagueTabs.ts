@@ -23,6 +23,7 @@ export const JBL_TABS = [
   { label: "Leaders", view: "leaders" },
   { label: "Playoffs", view: "playoffs" },
   { label: "Draft", view: "draft" },
+  { label: "Business", view: "business" },
   { label: "Archive", view: "archive" },
   { label: "Team Identity", view: "identity" },
   { label: "YouTube", view: "youtube" },

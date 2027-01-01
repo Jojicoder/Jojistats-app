@@ -1,0 +1,243 @@
+// The business side of the league: crowds, ticket prices, sponsor contracts and club money.
+// Everything here is worked out from the schedule and results, so it never changes a game
+// and every visitor sees the same figures.
+import { brands, placements } from "../record/sponsorBoards"
+import { sponsorProfiles } from "../record/sponsorProfiles"
+
+export type BusinessGame = {
+  gameId: string
+  date: string
+  away: string
+  home: string
+  venue: string
+  /** Only games whose result may be shown carry a score. */
+  finalScore?: { away: number; home: number } | null
+}
+
+type Market = { capacity: number; draw: number; ticket: number; payroll: number }
+
+const m = (capacity: number, draw: number, ticket: number, payrollM: number): Market =>
+  ({ capacity, draw, ticket, payroll: payrollM * 1e6 })
+
+// `draw` is the share of seats a .500 club fills on an ordinary night.
+const MARKETS: Record<string, Market> = {
+  "Knights Field": m(32000, 0.56, 24, 38),
+  "Queens Coliseum": m(42000, 0.58, 31, 56),
+  "Iron Yard": m(36000, 0.64, 32, 54),
+  "Wolf Den": m(44000, 0.62, 34, 62),
+  "Eagle Park": m(28000, 0.66, 28, 42),
+  "Fox Field": m(22000, 0.58, 21, 30),
+  "Ferals Field": m(26000, 0.66, 26, 40),
+  "Iron Works": m(30000, 0.6, 22, 36),
+  "Colonial Field": m(24000, 0.58, 22, 32),
+  "Canal Park": m(23000, 0.64, 25, 34),
+  "Fairmount Field": m(34000, 0.54, 26, 44),
+  "Stallions Field": m(40000, 0.6, 28, 52),
+  "Ravens Nest": m(27000, 0.6, 33, 46),
+  "Capitol Park": m(41000, 0.55, 30, 55),
+  "Kings Yard": m(25000, 0.56, 21, 30),
+  "Cannon Field": m(31000, 0.58, 27, 40),
+  "Blaze Arena": m(29000, 0.6, 32, 48),
+  "Silver Spring Stadium": m(33000, 0.55, 25, 41),
+}
+
+const HOME_GAMES = 81
+const LEAGUE_SHARE = 24e6
+const SPEND_PER_FAN = 12
+const COST_PER_HOME_GAME = 250e3
+const FRONT_OFFICE = 14e6
+
+/** A stable number from 0 to 1 for a key. */
+function chance(key: string) {
+  let hash = 2166136261
+  for (let i = 0; i < key.length; i++) hash = Math.imul(hash ^ key.charCodeAt(i), 16777619)
+  hash ^= hash >>> 13
+  hash = Math.imul(hash, 0x5bd1e995)
+  return ((hash ^ (hash >>> 15)) >>> 0) / 4294967296
+}
+
+export type Contract = {
+  id: string
+  name: string
+  headquarters: string
+  annualUsd: number
+  from: number
+  through: number
+  /** Decided once the last season of the deal has been played. */
+  outcome?: { kind: "raise" | "renew" | "end"; annualUsd: number }
+}
+
+function contractsFor(venue: string, season: number): Contract[] {
+  return (placements[venue] ?? []).map(([id]) => {
+    const profile = sponsorProfiles[id]
+    // Deals run one to five seasons, one after another since 2026 or a little before
+    const term = 1 + Math.floor(chance(`${id}|term`) * 5)
+    let from = 2026 - Math.floor(chance(`${id}|since`) * term)
+    while (from + term - 1 < season) from += term
+    const share = 0.25 + chance(`${id}|${from}|share`) * 0.35
+    return {
+      id, name: brands[id].name, headquarters: profile.headquarters,
+      annualUsd: Math.round(profile.annualSponsorshipBudgetUsd * share / 1000) * 1000,
+      from, through: from + term - 1,
+    }
+  })
+}
+
+export type HomeGame = {
+  gameId: string
+  date: string
+  away: string
+  attendance: number
+  ticketUsd: number
+  soldOut: boolean
+  /** A sponsor's promotion that night. */
+  event?: string
+}
+
+const PROMOTIONS = ["Bobblehead Night", "Fireworks Night", "Kids Day", "Cap Giveaway", "Family Night", "Anniversary Night"]
+
+/** Each sponsor puts on five nights a season at its club's park. */
+function promotions(homeGames: BusinessGame[], venue: string, season: number) {
+  const events = new Map<string, string>()
+  for (const [id] of placements[venue] ?? []) {
+    const name = brands[id].name
+    homeGames.filter((g) => !events.has(g.gameId))
+      .sort((a, b) => chance(`${id}|${a.gameId}`) - chance(`${id}|${b.gameId}`))
+      .slice(0, 5)
+      .forEach((g, i) => events.set(g.gameId,
+        `${name} ${PROMOTIONS[Math.floor(chance(`${id}|${season}|${i}|promo`) * PROMOTIONS.length)]}`))
+  }
+  return events
+}
+
+export type ClubBusiness = {
+  team: string
+  venue: string
+  capacity: number
+  wins: number
+  losses: number
+  homeGames: HomeGame[]
+  attendance: number
+  average: number
+  /** Average share of seats filled. */
+  fill: number
+  sellouts: number
+  averageTicket: number
+  contracts: Contract[]
+  income: { tickets: number; concessions: number; sponsors: number; league: number }
+  costs: { payroll: number; gamedays: number; frontOffice: number }
+  revenue: number
+  expenses: number
+  profit: number
+}
+
+const MONTH_PULL: Record<number, number> = { 3: -0.04, 4: -0.05, 5: -0.02, 6: 0.02, 7: 0.07, 8: 0.04, 9: -0.01 }
+
+/**
+ * `games` is the whole schedule of one season; those without a score are still to come.
+ * `lastPct` is each club's record the season before, which moves ticket prices.
+ */
+export function leagueBusiness(season: number, games: BusinessGame[],
+  divisionOf: (team: string) => string, lastPct?: Map<string, number>): ClubBusiness[] {
+  const ordered = [...games].sort((a, b) => a.date.localeCompare(b.date) || a.gameId.localeCompare(b.gameId))
+  const venues = new Map(ordered.map((g) => [g.home, g.venue]))
+  const events = new Map<string, string>()
+  for (const [team, venue] of venues) {
+    for (const [id, name] of promotions(ordered.filter((g) => g.home === team), venue, season)) events.set(id, name)
+  }
+
+  const record = new Map<string, { w: number; l: number; last: number[] }>()
+  const of = (team: string) => {
+    let r = record.get(team)
+    if (!r) record.set(team, r = { w: 0, l: 0, last: [] })
+    return r
+  }
+  // Early records are pulled toward .500, so April crowds don't swing on a handful of games
+  const pct = (team: string) => (of(team).w + 10) / (of(team).w + of(team).l + 20)
+  const homeGames = new Map<string, HomeGame[]>()
+
+  for (let i = 0; i < ordered.length;) {
+    let end = i
+    while (end < ordered.length && ordered[end].date === ordered[i].date) end++
+    const day = ordered.slice(i, end).filter((g) => g.finalScore)
+    // The gate is counted on the records going into the day
+    for (const g of day) {
+      const market = MARKETS[g.venue]
+      if (!market) continue
+      const list = homeGames.get(g.home) ?? []
+      homeGames.set(g.home, list)
+      const when = new Date(`${g.date}T12:00:00Z`)
+      const weekday = when.getUTCDay()
+      const weekend = weekday === 5 || weekday === 6 || weekday === 0
+      const recent = of(g.home).last
+      const ticket = Math.round(market.ticket * (1 + ((lastPct?.get(g.home) ?? 0.5) - 0.5) * 0.5) + (weekend ? 3 : 0))
+      const event = events.get(g.gameId)
+      const fill = market.draw
+        + (pct(g.home) - 0.5) * 1.3
+        + (recent.length ? recent.reduce((a, b) => a + b, 0) / recent.length - 0.5 : 0) * 0.08
+        + (pct(g.away) - 0.5) * 0.25
+        + (weekday === 5 || weekday === 6 ? 0.11 : weekday === 0 ? 0.05 : -0.04)
+        + (MONTH_PULL[when.getUTCMonth() + 1] ?? 0)
+        + (divisionOf(g.home) === divisionOf(g.away) ? 0.03 : 0)
+        + (list.length === 0 ? 0.45 : 0)
+        + (event ? 0.12 : 0)
+        // Dearer seats than usual keep a few people at home
+        - (ticket / market.ticket - 1) * 0.35
+        + (chance(`${g.gameId}|crowd`) - 0.5) * 0.14
+      const attendance = Math.round(market.capacity * Math.min(1, Math.max(0.18, fill)))
+      list.push({ gameId: g.gameId, date: g.date, away: g.away, attendance, ticketUsd: ticket,
+        soldOut: attendance === market.capacity, event })
+    }
+    for (const g of day) {
+      const { away, home } = g.finalScore!
+      if (away === home) continue
+      for (const [team, won] of [[g.home, home > away], [g.away, away > home]] as const) {
+        const r = of(team)
+        if (won) r.w++
+        else r.l++
+        r.last = [...r.last.slice(-9), won ? 1 : 0]
+      }
+    }
+    i = end
+  }
+
+  return [...venues].flatMap(([team, venue]) => {
+    const market = MARKETS[venue]
+    if (!market) return []
+    const list = homeGames.get(team) ?? []
+    const { w, l } = of(team)
+    const played = list.length / HOME_GAMES
+    const attendance = list.reduce((sum, g) => sum + g.attendance, 0)
+    const fill = list.length ? attendance / list.length / market.capacity : 0
+    const finished = list.length > 0 && ordered.every((g) => (g.home !== team && g.away !== team) || g.finalScore)
+    const contracts = contractsFor(venue, season).map((c): Contract => {
+      if (!finished || c.through !== season) return c
+      // A sponsor stays for a winner or a full house, and walks from neither
+      const winning = w / Math.max(1, w + l)
+      const kind = winning >= 0.54 || fill >= 0.72 ? "raise" : winning < 0.43 && fill < 0.52 ? "end" : "renew"
+      const change = kind === "raise" ? 1.08 + chance(`${c.id}|${season}|raise`) * 0.17 : kind === "end" ? 0 : 1
+      return { ...c, outcome: { kind, annualUsd: Math.round(c.annualUsd * change / 1000) * 1000 } }
+    })
+    const income = {
+      tickets: list.reduce((sum, g) => sum + g.attendance * g.ticketUsd, 0),
+      concessions: attendance * SPEND_PER_FAN,
+      sponsors: contracts.reduce((sum, c) => sum + c.annualUsd, 0) * played,
+      league: LEAGUE_SHARE * played,
+    }
+    const costs = {
+      payroll: market.payroll * played,
+      gamedays: COST_PER_HOME_GAME * list.length,
+      frontOffice: FRONT_OFFICE * played,
+    }
+    const revenue = income.tickets + income.concessions + income.sponsors + income.league
+    const expenses = costs.payroll + costs.gamedays + costs.frontOffice
+    return [{
+      team, venue, capacity: market.capacity, wins: w, losses: l, homeGames: list, attendance,
+      average: list.length ? Math.round(attendance / list.length) : 0,
+      fill,
+      sellouts: list.filter((g) => g.soldOut).length,
+      averageTicket: attendance ? income.tickets / attendance : 0,
+      contracts, income, costs, revenue, expenses, profit: revenue - expenses,
+    }]
+  })
+}
