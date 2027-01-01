@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
-import { getJblPreviews, getJblRecentForm, getJblScheduleForDate, JBL_SEASONS, jblTeamSlug, type JblPreviewGame, type JblRecentForm, type JblScheduleGame } from "../../api/jbl"
+import { getJblPreviews, getJblRecentForm, getJblScheduleForDate, getJblSeasonOverview, JBL_SEASONS, jblTeamSlug, type JblPreviewGame, type JblRecentForm, type JblScheduleGame } from "../../api/jbl"
 import { teamBadge, teamColors } from "./teamTheme"
 import { gameStorageKey, isGameRevealed } from "./gameReveal"
 import { useKeepJblSeason } from "../../hooks/useKeepJblSeason"
@@ -70,6 +70,13 @@ export default function TodayGamesTab({
   const [previews, setPreviews] = useState<Map<string, JblPreviewGame>>(new Map())
   const [recentForm, setRecentForm] = useState<Map<string, JblRecentForm>>(new Map())
   const [error, setError] = useState("")
+  const [nextOpening, setNextOpening] = useState<string | null>(null)
+
+  // Between seasons the current one is over, so point at the next published schedule
+  useEffect(() => {
+    if (season !== current || !JBL_SEASONS.includes(current + 1)) return
+    getJblSeasonOverview(current + 1).then((next) => setNextOpening(next.openingDay)).catch(() => {})
+  }, [season, current])
 
   /** Picking a day in another JBL season also moves the header to it. */
   const setSelectedDate = (date: string) =>
@@ -219,6 +226,15 @@ export default function TodayGamesTab({
             <p className="mt-1 text-sm text-gray-500">
               Choose another date on the calendar to see the day’s matchups.
             </p>
+          )}
+          {season === current && nextOpening && selectedDate < nextOpening && (
+            <button
+              type="button"
+              onClick={() => setSelectedDate(nextOpening)}
+              className="mt-4 rounded-xl bg-green-900 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800"
+            >
+              See the {current + 1} schedule
+            </button>
           )}
           <div className="mt-4 flex justify-center gap-2">
             <button
@@ -384,13 +400,16 @@ export default function TodayGamesTab({
                     </div>
                   </div>
                 )}
-                <div className="mt-4 space-y-1 border-t border-gray-100 pt-3 text-xs text-gray-600">
-                  <p>
-                    <span className="font-bold text-gray-700">Venue:</span>{" "}
-                    {game.venue}
-                  </p>
-                </div>
-                <Link
+                {game.venue && (
+                  <div className="mt-4 space-y-1 border-t border-gray-100 pt-3 text-xs text-gray-600">
+                    <p>
+                      <span className="font-bold text-gray-700">Venue:</span>{" "}
+                      {game.venue}
+                    </p>
+                  </div>
+                )}
+                {/* A game that hasn't been played has no details to open yet */}
+                {game.gameFile && <Link
                   to={keepSeason(`/jbl/games/${game.gameId}?team=${
                     encodeURIComponent(selectedTeamName ?? game.away)
                   }&date=${selectedDate}`)}
@@ -398,7 +417,7 @@ export default function TodayGamesTab({
                 >
                   <PlayIcon />
                   View game details
-                </Link>
+                </Link>}
               </div>
             )
           })}
