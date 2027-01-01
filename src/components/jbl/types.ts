@@ -93,13 +93,14 @@ export type PitchEvent = {
   velo?: number
   px?: number
   pz?: number
+  flight?: import("../../sim/pitchFlight").PitchFlight
   mx?: number
   mz?: number
   batHand?: "L" | "R"
   pitchHand?: "L" | "R"
   challenge?: { by: "batter" | "pitcher" | "catcher"; call: "ball" | "strike"; overturned: boolean; left: number }
   /** Whether the batter swung (absent in older exports). */
-  swing?: { offered: boolean }
+  swing?: { offered: boolean; timingError?: number }
 }
 export type BaseName = "home" | "first" | "second" | "third"
 export type RunnerAdvance = {
@@ -186,6 +187,7 @@ export type GameData = {
   homeDefense?: Record<string, string>
   form?: JblGameJson["form"]
   styles?: JblGameJson["styles"]
+  managers?: JblGameJson["managers"]
   events: GameEvent[]
   winPitcher?: string | null
   lossPitcher?: string | null

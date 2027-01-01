@@ -1,3 +1,4 @@
+import { flightSample } from "../../sim/pitchFlight.ts"
 import { RETURN_RELEASE, TRANSFER } from "./catcherSprite.ts"
 import type { PitchDot, SwingInfo } from "./StrikeZoneView"
 
@@ -22,7 +23,7 @@ export function flightMs(velo = 90, pitchType = "") {
 }
 
 // Axis tilt, gyro component and apparent turns/sec. Slow the visible seams
-// down for 30 fps highlights; exported pitches have no measured spin axis.
+// down for 30 fps highlights. This table only applies to older exports.
 const spin: Record<string, [number, number, number]> = {
   fastball: [0.15, 0.08, -5.7], cutter: [-0.42, 0.4, -5.2],
   slider: [-0.7, 0.92, 4.6], curveball: [-0.27, 0.1, 5.8],
@@ -47,10 +48,15 @@ function paint(ctx: CanvasRenderingContext2D, ball: Ball, dot: PitchDot, hand: n
   ctx.lineWidth = Math.max(0.7, r * 0.09)
   ctx.stroke()
   if (r >= 2.4) {
-    const [tilt, gyro, rate] = spin[dot.pitchType.toLowerCase()] ?? spin.fastball
-    const phase = ms * 0.002 * Math.PI * rate * ((dot.velo || 90) / 90)
+    const f = dot.flight
+    const legacy = spin[dot.pitchType.toLowerCase()] ?? spin.fastball
+    const tilt = f ? Math.atan2(-f.axis[2], f.axis[0]) : legacy[0]
+    const gyro = f ? Math.abs(f.axis[1]) : legacy[1]
+    // Slow seam rotation for readability at broadcast frame rates.
+    const turns = f ? f.rpm / 60 / 7 : legacy[2] * ((dot.velo || 90) / 90)
+    const phase = ms * 0.002 * Math.PI * turns
     ctx.clip()
-    ctx.scale(hand, 1)
+    ctx.scale(f ? 1 : hand, 1)
     ctx.rotate(tilt + phase * gyro)
     // Project a curved seam on the front hemisphere. The far side is hidden.
     ctx.globalAlpha *= clamp((r - 2.4) / 3) * (dot.pitchType === "fastball" ? 0.58 : 0.85)
@@ -98,7 +104,11 @@ export function pitchPosition(dot: PitchDot, from: Point, plate: Point, zone: {w
   scale: number, t: number): Ball {
   // Constant deceleration in world space, then one perspective projection
   // for both the path and the diameter. The hand radius is 4.5 sprite units.
-  const s = t + 0.05 * t * (1 - t)
+  // With an engine trajectory, depth and break come from its samples; the enlargement and the
+  // time on screen are still ours, because the real differences are too small to see.
+  const a = dot.flight?.xyz
+  const point = dot.flight && flightSample(dot.flight, t)
+  const s = a && point ? 1 - point.dist / (a[1] / 1000) : t + 0.05 * t * (1 - t)
   const kind = dot.pitchType.toLowerCase()
   const curve = kind === "curveball" || kind === "knuckle curve"
   const perspective = 1 / (4 - 3 * s)
@@ -122,8 +132,18 @@ export function pitchPosition(dot: PitchDot, from: Point, plate: Point, zone: {w
   // picks where in the flutter each pitch starts, and it still ends on its recorded spot.
   const flutter = kind === "knuckleball" ? Math.sin(Math.PI * s) : 0
   const wobble = (turns: number, seed: number) => flutter * Math.sin(2 * Math.PI * turns * (shape?.flutter ?? 1) * s + seed)
-  const dx = -(dot.mx ?? 0) / 12 * bend * look.side * (shape?.side ?? 1) + 0.4 * wobble(2.2, dot.mz ?? 0)
-  const dz = gravity - (dot.mz ?? 0) / 12 * bend * (shape?.vertical ?? 1) + sink + 0.25 * wobble(1.7, dot.mx ?? 0)
+  // Break away from the straight release-to-plate line, in feet. The engine's height includes
+  // the fall over its real flight time, which is taken out so that only the spin's share is left.
+  let breakX = -(dot.mx ?? 0) / 12 * bend
+  let breakZ = -(dot.mz ?? 0) / 12 * bend
+  if (dot.flight && a && point) {
+    // The engine breaks evenly all the way; gather the sideways share toward the batter.
+    const gather = s < 1 ? (1 - s ** (look.late * (shape?.late ?? 1))) / (1 - s) : 0
+    breakX = (point.x - mix(a[0], a[a.length - 3], s) / 1000) * gather
+    breakZ = point.z - mix(a[2], a[a.length - 1], s) / 1000 - 16.087 * (dot.flight.ms / 1000) ** 2 * t * (1 - t)
+  }
+  const dx = breakX * look.side * (shape?.side ?? 1) + 0.4 * wobble(2.2, dot.mz ?? 0)
+  const dz = gravity + breakZ * (shape?.vertical ?? 1) + sink + 0.25 * wobble(1.7, dot.mx ?? 0)
   return {
     x: mix(from.x, plate.x, across) + dx * zone.w / 1.66 * near,
     y: mix(from.y, plate.y, across) - dz * zone.h / 2 * near - arch * zone.h,

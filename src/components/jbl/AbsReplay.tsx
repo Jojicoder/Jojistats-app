@@ -1,3 +1,4 @@
+import { flightSample, type PitchFlight } from "../../sim/pitchFlight"
 import { useEffect, useRef, useState } from "react"
 
 // "Replay" of a challenged pitch from other cameras, like the ABS review graphic on a broadcast:
@@ -15,6 +16,7 @@ const RELEASE_DISTANCE_FT = 54.5
 export type AbsReplayPitch = {
   px: number
   pz: number
+  flight?: PitchFlight
   mx?: number
   mz?: number
   velo?: number
@@ -46,6 +48,7 @@ function flightSeconds(velo = 90) {
 
 // Height and distance from the plate of the ball at fraction t of its flight, in feet.
 function path(pitch: AbsReplayPitch, t: number) {
+  if (pitch.flight) return flightSample(pitch.flight, t)
   const s = t + 0.05 * t * (1 - t)
   const kind = pitch.pitchType.toLowerCase()
   const late = kind === "forkball" ? 2.5 : kind === "splitter" ? 2 : kind === "slider" || kind === "cutter" ? 1.5 : 1
@@ -70,7 +73,7 @@ export default function AbsReplay({ pitch, call, overturned, by, left, durationM
   })
   // The caller builds `pitch` anew on every render; restarting the replay for each of those
   // would never let it begin, so the animation depends on the values, not the object.
-  const { px, pz, mx, mz, velo, pitchType } = pitch
+  const { px, pz, mx, mz, velo, pitchType, flight: trajectory } = pitch
   // The decision after the challenge: the call stands unless it was overturned.
   const finalStrike = (call === "strike") !== overturned
 
@@ -83,7 +86,7 @@ export default function AbsReplay({ pitch, call, overturned, by, left, durationM
     const H = 360
     el.width = W * dpr
     el.height = H * dpr
-    const shot: AbsReplayPitch = { px, pz, mx, mz, velo, pitchType }
+    const shot: AbsReplayPitch = { px, pz, mx, mz, velo, pitchType, flight: trajectory }
     const mounted = performance.now()
     let frame = 0
     let running = false
@@ -193,9 +196,11 @@ export default function AbsReplay({ pitch, call, overturned, by, left, durationM
 
       // The ball nearing the plate, then where it crossed, at its real size.
       const nearT = flight
-      const bx = cx(shot.px)
-      const bz = cz(shot.pz)
-      const growth = mix(0.35, 1, smooth(nearT))
+      const depth = trajectory ? 1 / (1 + 3 * head.dist / (trajectory.xyz[1] / 1000)) : 1
+      const travelling = trajectory && nearT < 1
+      const bx = cx(travelling ? head.x * depth : shot.px)
+      const bz = cz(travelling ? mix(2.5, head.z, depth) : shot.pz)
+      const growth = trajectory ? depth : mix(0.35, 1, smooth(nearT))
       ctx.globalAlpha = 0.35 + 0.65 * smooth(nearT * 1.5)
       ctx.beginPath()
       ctx.arc(bx, bz, BALL_RADIUS_FT * 80 * growth * (1 + 0.5 * (1 - reveal)), 0, Math.PI * 2)
@@ -229,7 +234,7 @@ export default function AbsReplay({ pitch, call, overturned, by, left, durationM
       cancelAnimationFrame(frame)
       if (running) phase.current?.(false)
     }
-  }, [px, pz, mx, mz, velo, pitchType, finalStrike, durationMs, startDelayMs])
+  }, [px, pz, mx, mz, velo, pitchType, trajectory, finalStrike, durationMs, startDelayMs])
 
   const who = { batter: "Batter", pitcher: "Pitcher", catcher: "Catcher" }[by]
   const verdictText = finalStrike ? "STRIKE" : "BALL"

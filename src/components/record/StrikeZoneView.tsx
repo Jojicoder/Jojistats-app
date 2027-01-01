@@ -30,6 +30,8 @@ const PITCH_COLOR: Record<string, string> = {
 function pitchColor(t: string): string { return PITCH_COLOR[t.toLowerCase()] ?? "#aaaaaa" }
 
 export type PitchDot = {
+  flight?: import("../../sim/pitchFlight").PitchFlight
+  timingError?: number
   shape?: PitchShape
   px: number; pz: number
   pitchType: string; outcome: string

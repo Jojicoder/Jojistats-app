@@ -30,6 +30,8 @@ export type JblPitchEvent = {
   velo?: number
   px?: number
   pz?: number
+  flight?: import("./pitchFlight").PitchFlight
+  swing?: { offered: boolean; timingError?: number }
   mx?: number
   mz?: number
   batHand?: "L" | "R"
@@ -176,6 +178,8 @@ export type JblTeamForm = {
 // bat: [stance, crouch, hands, kick, swing, height, bulk]. See PlayerStyle.h in the engine.
 export type JblStyles = Record<string, { pitch?: number[]; bat?: number[] }>
 
+export type JblManager = { name: string; style: string; note: string }
+
 export type JblGameJson = {
   rainShortened?: boolean
   /** Players on the injured list that day, both teams. */
@@ -195,6 +199,7 @@ export type JblGameJson = {
   homeDefense?: Record<string, string>
   form?: { away: JblTeamForm; home: JblTeamForm } // 2027+
   styles?: JblStyles // 2027+
+  managers?: { away: JblManager; home: JblManager } // 2027+
   winPitcher?: string | null
   lossPitcher?: string | null
   savePitcher?: string | null

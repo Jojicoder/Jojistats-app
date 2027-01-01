@@ -1,3 +1,4 @@
+import { validFlight } from "../../sim/pitchFlight.ts"
 import { toOuts } from "./innings.ts"
 import { extraBaseHits } from "./analysis.ts"
 import type { JblGameJson } from "../../sim/jblJsonTypes"
@@ -26,6 +27,7 @@ export function normalizeGame(game: JblGameJson): GameData {
     homeDefense: game.homeDefense,
     form: game.form,
     styles: game.styles,
+    managers: game.managers,
     winPitcher: game.winPitcher,
     lossPitcher: game.lossPitcher,
     savePitcher: game.savePitcher,
@@ -60,6 +62,8 @@ export function normalizeGame(game: JblGameJson): GameData {
           velo: event.velo,
           px: event.px,
           pz: event.pz,
+          flight: validFlight(event.flight) ? event.flight : undefined,
+          swing: event.swing,
           mx: event.mx,
           mz: event.mz,
           batHand: event.batHand,

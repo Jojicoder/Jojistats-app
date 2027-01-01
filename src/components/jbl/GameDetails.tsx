@@ -209,6 +209,9 @@ function chanceLabel(bases: PitchEvent["bases"]) {
   return "Bases Empty"
 }
 
+// How much longer the last play stays up before the result replaces the field.
+const FINAL_HOLD_MS = 1500
+
 function eventDelay(ev: GameEvent, speed: number, game?: GameData): number {
   const base =
     ev.type === "half_inning"  ? 700 :
@@ -536,7 +539,10 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
     return { lastPitch, lastPlay, lastHalf, halfIsMostRecent: mostRecentType === "half_inning" }
   }, [events, idx])
 
-  const isDone        = idx >= events.length
+  // The replay reaching the last event is not yet the end on screen: the deciding play is still
+  // being animated, so the game is called final only once it has had its time.
+  const [finishing, setFinishing] = useState(false)
+  const isDone        = idx >= events.length && !finishing
 
   // Someone actually watched this specific game through to the end — lets
   // the schedule list reveal its score early instead of waiting for the
@@ -632,7 +638,8 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
       (e): e is PitchEvent => e.type === "pitch" && (e as PitchEvent).px !== undefined
     )
     const pitchHistory: PitchDot[] = atBatPitches.slice(0, -1).map(p => ({
-      px: p.px!, pz: p.pz!, pitchType: p.pitchType, outcome: p.outcome, mx: p.mx, mz: p.mz,
+      px: p.flight && p.batHand !== "L" ? -p.px! : p.px!, pz: p.pz!,
+      pitchType: p.pitchType, outcome: p.outcome, mx: p.mx, mz: p.mz,
     }))
     return { pitchHistory, lastP: atBatPitches.at(-1) }
   }, [events, idx, currentEvent])
@@ -651,7 +658,15 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
     // to its pitch, retaining the same object through all subsequent advances.
     const next = events[events.indexOf(lastP) + 1]
     const escape = next?.type === "advance" && next.reason !== "balk" ? next.reason : undefined
-    return { shape: profile.shapeFor(lastP.pitchType), escape, px: lastP.px!, pz: lastP.pz!, pitchType: lastP.pitchType, outcome: lastP.outcome, mx: lastP.mx, mz: lastP.mz, velo: lastP.velo }
+    // StrikeZoneView uses batter-relative x for dodges and mirrors it back
+    // for the camera. The engine already supplies catcher coordinates.
+    return {
+      flight: lastP.flight, shape: profile.shapeFor(lastP.pitchType),
+      timingError: lastP.flight ? lastP.swing?.timingError : undefined,
+      px: lastP.flight && lastP.batHand !== "L" ? -lastP.px! : lastP.px!, pz: lastP.pz!,
+      pitchType: lastP.pitchType, outcome: lastP.outcome, escape,
+      mx: lastP.mx, mz: lastP.mz, velo: lastP.velo,
+    }
   }, [lastP, events, profile])
   const batHand: "L" | "R" = lastP?.batHand ?? "R"
   const pitchHand: "L" | "R" = lastP?.pitchHand ?? "R"
@@ -863,7 +878,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
 
   // auto-advance — paused when game tab is not visible
   useEffect(() => {
-    if (isDone || !isVisible || paused) return
+    if (idx >= events.length || !isVisible || paused) return
     const ev = events[idx]
     // A play's own delay is how long its animation needs on screen, so it
     // belongs after the play is shown. Before a hit appears, wait only for the
@@ -923,10 +938,17 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
         if (ev.subType === "pitching") sfx("call", undefined, CALLS["PITCHING CHANGE"])
         setLog(l => [...l, announceLogEntry(ev)])
       }
+      if (idx + 1 >= events.length) setFinishing(true)
       setIdx(i => i + 1)
     }, delay)
     return () => clearTimeout(timer)
-  }, [idx, events, game, isDone, speed, currentEvent, isVisible, paused, broadcast])
+  }, [idx, events, game, speed, currentEvent, isVisible, paused, broadcast])
+
+  useEffect(() => {
+    if (!finishing || idx < events.length) return
+    const timer = setTimeout(() => setFinishing(false), eventDelay(events[events.length - 1], speed, game) + FINAL_HOLD_MS / speed)
+    return () => clearTimeout(timer)
+  }, [finishing, idx, events, game, speed])
 
   useEffect(() => {
     if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight
@@ -1370,7 +1392,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                 >
                   <AbsReplay
                     key={idx}
-                    pitch={{ px: currentEvent.px, pz: currentEvent.pz, mx: currentEvent.mx, mz: currentEvent.mz, velo: currentEvent.velo, pitchType: currentEvent.pitchType }}
+                    pitch={{ flight: currentEvent.flight, px: currentEvent.px, pz: currentEvent.pz, mx: currentEvent.mx, mz: currentEvent.mz, velo: currentEvent.velo, pitchType: currentEvent.pitchType }}
                     call={currentEvent.challenge.call}
                     overturned={currentEvent.challenge.overturned}
                     by={currentEvent.challenge.by}
@@ -1692,6 +1714,25 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
             </div>
           </div>
 
+        </div>
+      )}
+
+      {game.managers && (
+        <div className="overflow-hidden rounded-2xl bg-white shadow-sm">
+          <div className="scoreboard score-band border-b-[3px] border-[#ce392d] px-4 py-2">
+            <span className="display-type text-lg uppercase tracking-wide text-[#fff4db]">Managers</span>
+          </div>
+          <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
+            {([[game.away, awayColor, game.managers.away], [game.home, homeColor, game.managers.home]] as const).map(([team, color, manager]) => (
+              <div key={team} className="min-w-0">
+                <p className="display-type truncate text-lg tracking-wide" style={{ color }}>{team}</p>
+                <p className="font-bold text-gray-900">{manager.name}
+                  <span className="ml-2 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-bold text-gray-600">{manager.style}</span>
+                </p>
+                <p className="mt-1 text-sm text-gray-500">{manager.note}</p>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 

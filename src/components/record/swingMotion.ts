@@ -11,7 +11,7 @@ export function pullsFoul(px: number, pz: number) {
   return (Math.round(Math.abs(px) * 100) + Math.round(Math.abs(pz) * 100)) % 2 === 0
 }
 
-type Target = { px: number; pz: number; outcome: string; velo?: number }
+type Target = { timingError?: number; px: number; pz: number; outcome: string; velo?: number }
 type Swing = { detail: string; ev?: number; la?: number; sa?: number }
 
 /** The same number for the same text on every machine: used to give each player his own habits. */
@@ -116,10 +116,12 @@ export function swingMotion(dot: Target | null, swing: Swing | null, load: numbe
   const finish = miss ? 1 : foul ? 0.72 : 0.62 + power * 0.38
   // Ease away from impact so the first 30 fps frame after arrival still
   // shows the barrel at the ball, even between virtual clock ticks.
-  const elapsed = clamp(ms / (135 + finish * 50))
+  // Only misses may cross the plate early or late. Contact stays on the ball.
+  const swingMs = ms - (miss ? Math.max(-45, Math.min(45, (dot?.timingError ?? 0) * 240)) : 0)
+  const elapsed = clamp(swingMs / (135 + finish * 50))
   const follow = swing ? elapsed * elapsed * (2 - elapsed) : 0
   const t = swing
-    ? ms < 0 ? load + (CONTACT_AT - load) * clamp(1 + ms / before)
+    ? swingMs < 0 ? load + (CONTACT_AT - load) * clamp(1 + swingMs / before)
       : CONTACT_AT + (1 - CONTACT_AT) * follow
     : load
   // Keep the eyes at contact briefly. A driven fly earns a longer look,
