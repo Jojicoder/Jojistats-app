@@ -1,10 +1,12 @@
+import type { FencePost } from "./ballparks.ts"
 import PlayResult from "./PlayResult"
 import { drawFielder } from "./fielderSprite"
 import { useEffect, useRef } from "react"
 import type { PitcherReaction } from "./swingMotion"
 import type { SwingInfo } from "./StrikeZoneView"
 import { drawUmpire } from "./umpireSprite"
-import { fenceDistance, type Point } from "./fieldPlay"
+import type { Point } from "./fieldPlay"
+import { drawOutfield } from "./drawOutfield"
 import { bags, fieldTimeline, type BaseName, type RunnerAdvance, type Fielder } from "./fieldTimeline"
 export type { BaseName, RunnerAdvance } from "./fieldTimeline"
 import { drawRunner, runProgress } from "./runnerSprite"
@@ -13,6 +15,9 @@ import { CALLS, sfx } from "./ballSound"
 export type BallTraj = [number, number, number][]  // [x, y, z] engine feet
 
 type Props = {
+  venue?: string
+  fence?: FencePost[]
+  wallColor?: string
   /** A player's skin colour by name. */
   skinOf?: (name: string | null | undefined, batting?: boolean) => string | undefined
   reaction?: PitcherReaction
@@ -146,6 +151,9 @@ function cheerAmount(t: number) {
 export default function FieldView({
   reaction,
   speed = 1,
+  venue,
+  fence,
+  wallColor,
   traj,
   exitVelo,
   launchAngle,
@@ -177,7 +185,7 @@ export default function FieldView({
     if (raw.length < 2) return
 
     const { plan, airMs, rollMs, flightMs, grounder, caught, homer, fielders, primary,
-      throwSegments, runners, totalAnimMs } = fieldTimeline(raw, result ?? "", launchAngle, exitVelo, runnerAdvances, fielderCode)
+      throwSegments, runners, totalAnimMs } = fieldTimeline(raw, result ?? "", launchAngle, exitVelo, runnerAdvances, fielderCode, venue, fence)
     // Wait for the final putout, including the relay on a double play.
     const finalOut = Math.max(flightMs, ...throwSegments.filter(seg => seg.out).map(seg => seg.callAt),
       ...runners.filter(r => r.advance.result === "out").map(r => r.callAt))
@@ -230,7 +238,7 @@ export default function FieldView({
 
       const w = canvas.clientWidth || 854
       const h = canvas.clientHeight || 480
-      const scale = Math.min(w / 600, (h - 60) / 440)
+      const scale = Math.max(0.01, Math.min(w / (w >= 720 ? 935 : 600), (h - 60) / (fence ? 460 : 440)))
       const cx = w / 2
       const homeY = h - 54
       const project = (p: Point) => ({ x: cx + p.x * scale, y: homeY - p.y * scale })
@@ -243,34 +251,7 @@ export default function FieldView({
       ctx.fillStyle = bg
       ctx.fillRect(0, 0, w, h)
 
-      // Outfield grass and wall, 330 ft down the lines and 400 ft to center
-      const wall = Array.from({ length: 25 }, (_, i) => {
-        const angle = (i / 24 - 0.5) * (Math.PI / 2)
-        const feet = fenceDistance(angle)
-        return project({ x: Math.sin(angle) * feet, y: Math.cos(angle) * feet })
-      })
-      ctx.beginPath()
-      ctx.moveTo(cx, homeY)
-      for (const p of wall) ctx.lineTo(p.x, p.y)
-      ctx.closePath()
-      ctx.fillStyle = "#166534"
-      ctx.fill()
-
-      ctx.save()
-      ctx.strokeStyle = "rgba(255,255,255,0.34)"
-      ctx.lineWidth = 2
-      ctx.beginPath()
-      ctx.moveTo(wall[0].x, wall[0].y)
-      ctx.lineTo(cx, homeY)
-      ctx.lineTo(wall[wall.length - 1].x, wall[wall.length - 1].y)
-      ctx.stroke()
-      ctx.restore()
-
-      ctx.beginPath()
-      wall.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)))
-      ctx.strokeStyle = "rgba(96,165,250,0.8)"
-      ctx.lineWidth = 4
-      ctx.stroke()
+      drawOutfield(ctx, cx, homeY, scale, venue, wallColor, fence)
 
       const mound = project({ x: 0, y: 60.5 })
       const base1 = project(firstBase)
@@ -597,7 +578,7 @@ export default function FieldView({
       cancelAnimationFrame(animIdRef.current)
       resizeObserver?.disconnect()
     }
-  }, [reaction, speed, bases, defenders, exitVelo, fielderCode, launchAngle, result, traj, runnerAdvances, fielderColor, fielderSecondaryColor, fielderAccentColor, runnerColor, runnerAccentColor, runnerSecondaryColor, skinOf, batterName])
+  }, [reaction, speed, venue, fence, wallColor, bases, defenders, exitVelo, fielderCode, launchAngle, result, traj, runnerAdvances, fielderColor, fielderSecondaryColor, fielderAccentColor, runnerColor, runnerAccentColor, runnerSecondaryColor, skinOf, batterName])
 
   const outsOnPlay = runnerAdvances.filter((a) => a.result === "out").length
   const rl = result ? resultLabel(result, outsOnPlay) : null

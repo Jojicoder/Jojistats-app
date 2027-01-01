@@ -1,3 +1,4 @@
+import type { FencePost } from "../components/record/ballparks.ts"
 export type JblBase = "home" | "first" | "second" | "third"
 export type JblRunnerResult = "safe" | "out" | "scored" | "held"
 export type JblHalf = "top" | "bottom"
@@ -192,6 +193,7 @@ export type JblGameJson = {
   season: number
   date: string
   venue: string
+  fence?: FencePost[]
   away: string
   home: string
   finalScore: { away: number; home: number }

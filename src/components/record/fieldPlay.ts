@@ -1,3 +1,6 @@
+import { parkFor, type FencePost, fenceDistance, type Ballpark } from "./ballparks.ts"
+export { fenceDistance } from "./ballparks.ts"
+
 // Where the ball and the fielder go on a ball in play. Kept free of drawing code
 // so it can be checked against every recorded play.
 
@@ -13,11 +16,6 @@ export const FIELDER_SPOTS: Record<string, Point> = {
   LF: { x: -150, y: 255 },
   CF: { x: 0, y: 315 },
   RF: { x: 150, y: 255 },
-}
-
-/** Fence distance from home at an angle from center field: 400 ft, 330 down the lines. */
-export function fenceDistance(angle: number) {
-  return 400 - 70 * Math.min(1, Math.abs(angle) / (Math.PI / 4)) ** 2
 }
 
 const radius = (p: Point) => Math.hypot(p.x, p.y)
@@ -94,8 +92,8 @@ export type FieldPlan = {
   rollFt: number
 }
 
-export function planPlay(traj: Point[], result: string, fielderCode?: string): FieldPlan {
-  const plan = planShape(traj, result, fielderCode)
+export function planPlay(traj: Point[], result: string, fielderCode?: string, venue?: string, fence?: FencePost[]): FieldPlan {
+  const plan = planShape(traj, result, fielderCode, parkFor(venue, fence))
   return {
     ...plan,
     catchRunFt: plan.kind === "caught" ? gap(FIELDER_SPOTS[plan.fielder], plan.land) : 0,
@@ -105,12 +103,12 @@ export function planPlay(traj: Point[], result: string, fielderCode?: string): F
 
 type Shape = Omit<FieldPlan, "catchRunFt" | "rollFt">
 
-function planShape(traj: Point[], result: string, fielderCode?: string): Shape {
+function planShape(traj: Point[], result: string, fielderCode?: string, park?: Ballpark): Shape {
   const kind = playKind(result)
   const end = traj[traj.length - 1]
 
   // Fit the path to the drawn park: homers clear the fence, everything else stays inside
-  const limit = fenceDistance(angleOf(end))
+  const limit = fenceDistance(angleOf(end), park)
   const distance = Math.max(1, radius(end))
   const fit = kind === "homer" ? Math.max(1, (limit + 30) / distance) : Math.min(1, (limit - 6) / distance)
   let air: Point[] = traj.map((p) => ({ x: p.x * fit, y: p.y * fit, z: p.z }))

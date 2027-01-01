@@ -4,11 +4,13 @@ import { globSync, readFileSync } from "node:fs"
 import { gunzipSync } from "node:zlib"
 import { fieldTimeline, bags } from "../src/components/record/fieldTimeline.ts"
 
+import { parkFor, fenceDistance } from "../src/components/record/ballparks.ts"
+
 const year = process.argv[2] ?? "2026"
 const positions = ["CF", "LF", "1B", "RF", "3B", "SS", "2B", "C"]
 let plays = 0, games = 0, longest = 0
-for (const file of globSync(`public/jbl/seasons/${year}/**/games/*.json.gz`)) {
-  const game = JSON.parse(gunzipSync(readFileSync(file)))
+for (const file of globSync(process.argv[3] ?? `public/jbl/seasons/${year}/**/games/*.json.gz`)) {
+  const game = JSON.parse(file.endsWith(".gz") ? gunzipSync(readFileSync(file)) : readFileSync(file))
   games++
   for (const [i, ev] of game.events.entries()) {
     if (!ev.hit || game.events[i - 1]?.outcome !== "in play") continue
@@ -18,7 +20,13 @@ for (const file of globSync(`public/jbl/seasons/${year}/**/games/*.json.gz`)) {
       ?? Object.fromEntries(positions.map((code, index) => [code, lineup[index]]))
     const code = ev.pitcher === ev.fielder ? "P" : Object.keys(defense).find(k => defense[k] === ev.fielder)
     const { traj, la, ev: velo } = ev.hit
-    const plan = fieldTimeline(traj.map(([x,y,z]) => ({x,y,z})), ev.result, la, velo, ev.runnerAdvances ?? [], code)
+    const park = parkFor(game.venue, game.fence)
+    assert(park, game.venue)
+    const plan = fieldTimeline(traj.map(([x,y,z]) => ({x,y,z})), ev.result, la, velo, ev.runnerAdvances ?? [], code, game.venue, game.fence)
+    const beyond = p => Math.hypot(p.x, p.y) - fenceDistance(Math.atan2(p.x, p.y), park)
+    assert(plan.homer ? beyond(plan.plan.land) > 0 : beyond(plan.plan.land) <= 0, id)
+    if (plan.plan.pickup) assert(beyond(plan.plan.pickup) <= 0, id)
+    for (const f of plan.fielders) assert(beyond(f.target) <= 0, id)
     plays++
     longest = Math.max(longest, plan.totalAnimMs)
     assert(Number.isFinite(plan.totalAnimMs) && plan.totalAnimMs > plan.flightMs, id)

@@ -1,3 +1,4 @@
+import type { FencePost } from "../record/ballparks.ts"
 import type { JblGameJson } from "../../sim/jblJsonTypes"
 import type { JblStandingLeague, JblTeam } from "../../api/jbl"
 import type { BallTraj } from "../record/FieldView"
@@ -173,6 +174,8 @@ export type GameEvent =
   | SubstitutionEvent
 
 export type GameData = {
+  venue?: string
+  fence?: FencePost[]
   rainShortened?: boolean
   injuredList?: string[]
   gameId?: string

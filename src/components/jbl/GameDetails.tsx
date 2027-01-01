@@ -195,7 +195,7 @@ function playAnimationDelay(ev: PlayEvent, game?: GameData): number {
   const defenders = game ? defenseNames(game, ev) : {}
   const code = Object.keys(defenders).find(key => defenders[key] === ev.fielder)
   return fieldTimeline(ev.hit.traj.map(([x, y, z]) => ({ x, y, z })),
-    ev.result, ev.hit.la, ev.hit.ev, ev.runnerAdvances, code).totalAnimMs
+    ev.result, ev.hit.la, ev.hit.ev, ev.runnerAdvances, code, game?.venue, game?.fence).totalAnimMs
 }
 
 function chanceLabel(bases: PitchEvent["bases"]) {
@@ -1074,9 +1074,9 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
   const awayColor = teamColors(game.away).primary
   const homeColor = teamColors(game.home).primary
   const scoreFlashColor = scoringSide === "away" ? awayColor : scoringSide === "home" ? homeColor : "transparent"
-  // The side panels stay full size in every view so the score never changes size between the pitch view and the field.
-  const leftPanelScale = ""
-  const rightPanelScale = ""
+  // Leave the foul poles and corner outfielders visible on narrower broadcasts.
+  const leftPanelScale = fieldHit ? "scale-[.58] @min-[880px]:scale-[.68] @min-[1050px]:scale-[.80] @min-[1240px]:scale-[.92] @min-[1450px]:scale-100" : ""
+  const rightPanelScale = fieldHit ? "scale-[.44] @min-[880px]:scale-[.50] @min-[1050px]:scale-[.60] @min-[1240px]:scale-[.68] @min-[1450px]:scale-[.76] @min-[1650px]:scale-[.86] @min-[1920px]:scale-100" : ""
   const scoreFlashStyle = {
     "--jbl-score-flash": `color-mix(in srgb, ${scoreFlashColor} 24%, transparent)`,
   } as CSSProperties & Record<"--jbl-score-flash", string>
@@ -1293,13 +1293,16 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
           </div>
 
           {/* 3D view — ページ端まで全幅 */}
-          <div className={`relative w-full ${isFullscreen ? "flex-1" : "aspect-video"}`}>
+          <div className={`@container relative w-full ${isFullscreen ? "flex-1" : "aspect-video"}`}>
             {fieldHit ? (
               <FieldView
                 key={`field-${idx}`}
                 batterName={batter}
                 speed={speed}
                 reaction={reaction}
+                venue={game.venue}
+                fence={game.fence}
+                wallColor={homeColor}
                 traj={fieldHit.traj}
                 exitVelo={fieldHit.ev}
                 launchAngle={fieldHit.la}

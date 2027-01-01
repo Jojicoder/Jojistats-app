@@ -1,3 +1,4 @@
+import type { FencePost } from "./ballparks.ts"
 import { FIELDER_SPOTS, airDuration, isGrounder, pathLengthFt, planPlay, rollDuration, type Point } from "./fieldPlay.ts"
 
 export type BaseName = "home" | "first" | "second" | "third"
@@ -58,8 +59,8 @@ type Throw = {
 // One clock in normal-speed milliseconds. Throw offsets are relative to possession.
 // Arrival order comes from the scorebook, including an out stretching a hit.
 export function fieldTimeline(raw: Point[], result: string, launchAngle: number, exitVelo: number,
-  advances: RunnerAdvance[], fielderCode?: string) {
-  const plan = planPlay(raw, result, fielderCode)
+  advances: RunnerAdvance[], fielderCode?: string, venue?: string, fence?: FencePost[]) {
+  const plan = planPlay(raw, result, fielderCode, venue, fence)
   const caught = plan.kind === "caught"
   const homer = plan.kind === "homer"
   const grounder = isGrounder(result, launchAngle)
