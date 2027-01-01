@@ -132,7 +132,7 @@ function padGame(site) {
 const work = fs.mkdtempSync(path.join(os.tmpdir(), "jbl-video-"))
 const profile = path.join(work, "chrome"), site = path.join(work, "site")
 const vite = path.join(root, "node_modules/.bin/vite")
-await new Promise((resolve, reject) => spawn(vite, ["build", "--outDir", site, "--logLevel", "error"], { cwd: root, stdio: "inherit" })
+await new Promise((resolve, reject) => spawn(vite, ["build", "--outDir", site, "--logLevel", "error", "--bypass-lock"], { cwd: root, stdio: "inherit" })
   .on("error", reject)
   .on("exit", (code) => (code ? reject(new Error("The build failed.")) : resolve())))
 padGame(site)
