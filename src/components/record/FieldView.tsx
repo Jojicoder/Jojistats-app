@@ -430,6 +430,8 @@ export default function FieldView({
                 * (homer ? 1 : 1 - dismayAmount((elapsed - reactAt - 560) / 320)),
             } : undefined,
             skin: skinOf?.(defenders[f.code]),
+            // Facing in toward the plate; his back shows while he goes out after one
+            depth: 0.6 - 1.2 * Math.min(1, Math.max(0, (f.target.y - f.start.y) / 40)) * Math.max(0, Math.sin(Math.min(1, moving) * Math.PI)),
             quick: !f.active || grounder, bare: f.active && grounder && exitVelo < 58,
             phase: distance(f.start, f.target) * t * 0.44, run: Math.sin(moving * Math.PI),
           }))

@@ -15,6 +15,8 @@ type FieldMotion = {
   /** Stride phase in radians while running; with `run` (0–1) it gives the legs the runners' gait */
   phase?: number
   run?: number
+  /** How far he is turned from side-on: toward the camera (up to 1) or away from it (down to -1) */
+  depth?: number
 }
 
 const mixV = (a: V, b: V, t: number): V => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
@@ -124,15 +126,20 @@ export function drawFielder(
     // The elbows hang below the line from shoulder to hand; arms stretch to where the play needs the hand
     elbow: [reachArm(shouldersAt[0], hands[0]), reachArm(shouldersAt[1], hands[1])],
   }
-  paintBody(ctx, body, 0, 1, 0, jersey, trim, { cap, pants: cap, mitt: 0, mittTilt: 1.3 * cross, skin: motion.skin })
+  // Turned three quarters like the pitcher, so the front of the uniform and the cap show
+  const uy = motion.depth ?? 0, ux = Math.sqrt(1 - uy * uy)
+  paintBody(ctx, body, 0, ux, uy, jersey, trim, { cap, pants: cap, mitt: 0, mittTilt: 1.3 * cross, skin: motion.skin,
+    detail: motion.depth !== undefined })
+  // Where the glove and throwing hand come out once turned
+  const gx = gloveX * ux + 1.2 * uy, hx = handX * ux - 1.2 * uy
   if (sinceCatch >= 0 && sinceThrow < 0) {
     const transfer = motion.bare && kind === "ground" ? 1 : ramp(1 + sinceThrow / set)
     ctx.beginPath()
-    ctx.arc(gloveX + (handX - gloveX) * transfer, gloveY + (handY - gloveY) * transfer, 2.6, 0, Math.PI * 2)
+    ctx.arc(gx + (hx - gx) * transfer, gloveY + (handY - gloveY) * transfer, 2.6, 0, Math.PI * 2)
     ctx.fillStyle = "#fff49d"
     ctx.fill()
   }
   ctx.restore()
   const joint = (dx: number, dy: number) => ({ x: x + face * size * dx, y: y + size * (dy - 7 * jump) })
-  return { glove: bare > 0.5 ? joint(handX, handY) : joint(gloveX, gloveY), hand: joint(handX, handY) }
+  return { glove: bare > 0.5 ? joint(hx, handY) : joint(gx, gloveY), hand: joint(hx, handY) }
 }

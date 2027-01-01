@@ -5,7 +5,10 @@ type Point = [number, number]
 export const SKIN = "#f5c5a3"
 const shade = "rgba(15,23,42,0.16)"
 
-export function spriteKit(ctx: CanvasRenderingContext2D, unit: number, jersey: string, trim: string, skin = SKIN) {
+export function spriteKit(ctx: CanvasRenderingContext2D, unit: number, jersey: string, trim: string, skin = SKIN,
+  /** Fielders are drawn like the pitcher and batter: sturdier, with the front and back of the uniform */
+  detail = false) {
+  const bulk = detail ? 1.14 : 1
   function local([x, y]: Point, angle = 0) {
     ctx.save()
     ctx.translate(x, y)
@@ -31,8 +34,8 @@ export function spriteKit(ctx: CanvasRenderingContext2D, unit: number, jersey: s
   }
   function leg(hip: Point, knee: Point, foot: Point, direction: number, pants: string, far: boolean) {
     const joints = [hip, knee, foot]
-    line(joints, pants, 3.45)
-    if (far) line(joints, shade, 3.45)
+    line(joints, pants, 3.45 * bulk)
+    if (far) line(joints, shade, 3.45 * bulk)
     local(foot)
     oval(0.62 * direction, 0.5, 2.16 + 0.58 * Math.abs(direction), 1.48, "#111827")
     ctx.restore()
@@ -45,15 +48,15 @@ export function spriteKit(ctx: CanvasRenderingContext2D, unit: number, jersey: s
   }
   function arm(shoulder: Point, elbow: Point, hand: Point, long = false) {
     // A soft overlap shadow separates sleeves from a jersey of the same colour.
-    line([shoulder, elbow], shade, 3.94)
-    line([shoulder, elbow], jersey, 3.45)
-    line([elbow, hand], long ? jersey : skin, long ? 3.05 : 2.45)
+    line([shoulder, elbow], shade, 3.94 * bulk)
+    line([shoulder, elbow], jersey, 3.45 * bulk)
+    line([elbow, hand], long ? jersey : skin, (long ? 3.05 : 2.45) * bulk)
   }
-  function torso(hip: Point, neck: Point, front: number, umpire = false) {
+  function torso(hip: Point, neck: Point, front: number, umpire = false, facing = 0) {
     const dx = neck[0] - hip[0], dy = neck[1] - hip[1]
     const h = Math.hypot(dx, dy) / unit
-    const chest = Math.hypot(3.12, 3.65 * front)
-    const waist = Math.hypot(2.6, 2.8 * front)
+    const chest = Math.hypot(3.12, 3.65 * front) * bulk
+    const waist = Math.hypot(2.6, 2.8 * front) * bulk
     local(hip, Math.atan2(dx, -dy))
     ctx.fillStyle = jersey
     ctx.beginPath()
@@ -65,12 +68,20 @@ export function spriteKit(ctx: CanvasRenderingContext2D, unit: number, jersey: s
     ctx.quadraticCurveTo(0, 2, -waist, 0)
     ctx.fill()
     ctx.fillStyle = trim
-    if (front > 0.55 && !umpire) ctx.fillRect(-0.36, -h, 0.72, h)
-    ctx.fillRect(-waist, -0.7, 2 * waist, 1.4)
+    if (detail) {
+      // The button line sits toward the side he is turned to; from behind it is his number
+      if (front > 0.2) ctx.fillRect(chest * 0.4 * facing - 0.45, -h - 1.2, 0.9, h + 1.2)
+      else if (front < -0.2) for (const dx of [-2, 0.5]) ctx.fillRect(dx, -h * 0.75, 1.5, 4.2)
+      ctx.fillRect(-waist, -1, 2 * waist, 1.8)
+    } else {
+      if (front > 0.55 && !umpire) ctx.fillRect(-0.36, -h, 0.72, h)
+      ctx.fillRect(-waist, -0.7, 2 * waist, 1.4)
+    }
     ctx.restore()
   }
   function head(at: Point, side: number, front: number, type: "helmet" | "cap" | "mask" | "umpire", cap: string) {
     local(at)
+    if (detail) ctx.scale(1.14, 1.14)
     if (side < 0) ctx.scale(-1, 1)
     const turn = Math.abs(side)
     const back = Math.max(0, -front)
@@ -85,6 +96,13 @@ export function spriteKit(ctx: CanvasRenderingContext2D, unit: number, jersey: s
       oval(-0.35 * turn, -1.28 + back * 0.66, 4.18, 3.34 + back * 0.95, cap)
       if (front > -0.5) oval(3.05 * turn, -0.68, 3.7 - 1.68 * turn, 0.85, cap)
       if (turn > 0.45) oval(-0.4 * turn, 0.35, 1.05, 1.32, cap)
+    } else if (detail && front < -0.2) {
+      // From behind: the crown of the cap over a head of hair
+      oval(0, 0.1, 3.68, 3.3, "#3b2414")
+      ctx.fillStyle = cap
+      ctx.beginPath()
+      ctx.roundRect(-4.05, -4.6, 8.1, 4.7, [4, 4, 1.2, 1.2])
+      ctx.fill()
     } else {
       if (turn > 0.5) {
         oval(-2.7, -0.55, 1.02, 2.45, "#3b2414")
@@ -99,7 +117,7 @@ export function spriteKit(ctx: CanvasRenderingContext2D, unit: number, jersey: s
         ctx.beginPath()
         ctx.roundRect(-3.5 + 4.5 * turn, -2, 7 - 2.3 * turn, 1.35, 0.65)
         ctx.fill()
-        if (front > 0.25) {
+        if (front > (detail ? 0 : 0.25)) {
           ctx.fillStyle = trim
           ctx.fillRect(-1.25 + turn * 2.8, -4.05, 2.5 - turn, 1.55)
         }
@@ -109,6 +127,7 @@ export function spriteKit(ctx: CanvasRenderingContext2D, unit: number, jersey: s
   }
   function mitt(at: Point, tilt: number, catcher = false, closed = false) {
     local(at, tilt)
+    if (detail) ctx.scale(1.12, 1.12)
     oval(0, 0, catcher ? 4.15 : 3.15, catcher ? 4.45 : 3.55, "#6b4226")
     oval(-0.28, 0.1, closed ? 1.45 : 2.08, 2.55, "#50301c")
     oval(2, 0.78, 1.3, 2.04, "#875332")

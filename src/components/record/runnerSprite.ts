@@ -142,9 +142,10 @@ export function paintBody(
     /** An umpire: trousers colour, sleeves to the wrist, fists, and no legs when only the top shows */
     pants?: string; sleeves?: boolean; fist?: number; upperOnly?: boolean
     skin?: string
+    detail?: boolean
   } = {},
 ) {
-  const kit = spriteKit(ctx, 1, color, accent, gear.skin)
+  const kit = spriteKit(ctx, 1, color, accent, gear.skin, gear.detail)
   const umpire = !!gear.sleeves
   // Project the body frame onto the screen along the heading (the ground is foreshortened)
   const at = (v: V): [number, number] => [
@@ -184,7 +185,7 @@ export function paintBody(
     depth: torsoDepth,
     draw: () => {
       kit.collar(at(body.neck), at(body.head))
-      kit.torso(at(body.hip), at(body.neck), uy * Math.cos(body.twist) - ux * Math.sin(body.twist), umpire)
+      kit.torso(at(body.hip), at(body.neck), uy * Math.cos(body.twist) - ux * Math.sin(body.twist), umpire, ux)
     },
   })
   parts.sort((p, q) => p.depth - q.depth).forEach(part => part.draw())
