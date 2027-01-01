@@ -79,6 +79,12 @@ export function rollDuration(rollFt: number, exitVeloMph: number) {
   return Math.min(ROLL_MAX_MS, Math.max(300, ((2 * rollFt) / startFtPerS) * 1000))
 }
 
+/** A fly ball off the glove, a grounder juggled, or one that gets by. */
+export type ErrorKind = "drop" | "bobble" | "through"
+
+/** How long after the first touch the ball is finally picked up. */
+export const ERROR_MS: Record<ErrorKind, number> = { drop: 1000, bobble: 850, through: 1500 }
+
 export type FieldPlan = {
   kind: PlayKind
   /** Path through the air (or first hop), ending where the ball comes down. */
@@ -89,6 +95,8 @@ export type FieldPlan = {
   fielder: string
   /** Height (ft) at which a hit struck the outfield fence; absent when it didn't. */
   wallHeightFt?: number
+  /** A misplay on a "reaches on error": the fielder gets to `at` but only holds the ball at `fielderTo`. */
+  error?: { kind: ErrorKind; at: Point }
   /** Where that fielder ends up. */
   fielderTo: Point
   /** How far a ball in the air takes the fielder from his position. */
@@ -151,6 +159,27 @@ function planShape(traj: Point[], result: string, fielderCode?: string, park?: B
       land = air[air.length - 1]
     }
     return { kind, air, land, pickup: null, fielder, fielderTo: land }
+  }
+
+  if (/error/i.test(result)) {
+    const seed = Math.abs(Math.round(end.x * 7 + end.y * 13))
+    const outfield = ["LF", "CF", "RF"].includes(fielder)
+    const within = (p: Point) => toward({ x: 0, y: 0 }, p, Math.min(1, (limit - 6) / Math.max(1, radius(p))))
+    const side = seed % 2 ? 1 : -1
+    if (traj.some((p) => (p.z ?? 0) > 25)) {
+      // He gets under it, and it pops out of the glove
+      const loose = within({ x: land.x + side * 13, y: land.y - 9 })
+      return { kind, air, land, pickup: null, fielder, fielderTo: loose, error: { kind: "drop", at: land } }
+    }
+    const reach = Math.max(1, radius(land))
+    const spot = toward({ x: 0, y: 0 }, land, Math.min(limit - 30, Math.max(reach, radius(start) * 0.94)) / reach)
+    const at = toward(spot, start, 0.25)
+    const miss = outfield || seed % 3 === 0 ? "through" : "bobble"
+    // Through him it carries on along its line; juggled, it drops just beside him
+    const loose = within(miss === "through"
+      ? toward({ x: 0, y: 0 }, at, 1 + (outfield ? 60 : 48) / Math.max(1, radius(at)))
+      : { x: at.x + side * 11, y: at.y - 7 })
+    return { kind, air, land, pickup: at, fielder, fielderTo: loose, error: { kind: miss, at } }
   }
 
   // A ball in the air that carries to the wall strikes it and comes back onto the field

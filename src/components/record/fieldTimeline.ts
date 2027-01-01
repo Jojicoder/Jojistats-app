@@ -1,5 +1,5 @@
 import type { FencePost } from "./ballparks.ts"
-import { FIELDER_SPOTS, airDuration, isGrounder, pathLengthFt, planPlay, rollDuration, type Point } from "./fieldPlay.ts"
+import { ERROR_MS, FIELDER_SPOTS, airDuration, isGrounder, pathLengthFt, planPlay, rollDuration, type Point } from "./fieldPlay.ts"
 
 export type BaseName = "home" | "first" | "second" | "third"
 export type RunnerAdvance = {
@@ -67,7 +67,9 @@ export function fieldTimeline(raw: Point[], result: string, launchAngle: number,
   const airMs = airDuration(grounder, pathLengthFt(plan.air), plan.catchRunFt)
   // A carom is slow enough to be seen coming off the wall
   const rollMs = Math.max(plan.wallHeightFt == null ? 0 : 800, rollDuration(plan.rollFt, exitVelo))
-  const flightMs = airMs + rollMs
+  // On an error the ball is first touched here, and held only some time later
+  const touchMs = airMs + rollMs
+  const flightMs = touchMs + (plan.error ? ERROR_MS[plan.error.kind] : 0)
   const fielders: Fielder[] = Object.entries(FIELDER_SPOTS).map(([code, start]) => {
     const active = code === plan.fielder
     const backup = code === "P" ? bags.first : code === "C" ? bags.home : plan.fielderTo
@@ -150,5 +152,5 @@ export function fieldTimeline(raw: Point[], result: string, launchAngle: number,
   })
   const totalAnimMs = Math.max(flightMs + 850, ...throwSegments.map(s => s.callAt + 1050),
     ...runners.map(r => r.finishAtMs + (r.through ? 1900 : r.slide ? 840 : 740)))
-  return { plan, flightMs, airMs, rollMs, grounder, caught, homer, primary, fielders, throwSegments, runners, totalAnimMs }
+  return { plan, touchMs, flightMs, airMs, rollMs, grounder, caught, homer, primary, fielders, throwSegments, runners, totalAnimMs }
 }

@@ -184,7 +184,7 @@ export default function FieldView({
     const raw: Point[] = traj.map(([x, y, z]) => ({ x, y, z }))
     if (raw.length < 2) return
 
-    const { plan, airMs, rollMs, flightMs, grounder, caught, homer, fielders, primary,
+    const { plan, airMs, rollMs, flightMs, touchMs, grounder, caught, homer, fielders, primary,
       throwSegments, runners, totalAnimMs } = fieldTimeline(raw, result ?? "", launchAngle, exitVelo, runnerAdvances, fielderCode, venue, fence)
     // Wait for the final putout, including the relay on a double play.
     const finalOut = Math.max(flightMs, ...throwSegments.filter(seg => seg.out).map(seg => seg.callAt),
@@ -208,6 +208,8 @@ export default function FieldView({
     const at = (ms: number, play: () => void) => sounds.push({ ms, play })
     if (!homer) at(flightMs, () => sfx("glove", grounder ? 76 : 80))
     if (strike != null) at(airMs, () => sfx("wall"))
+    const error = plan.error
+    if (error) at(touchMs, () => sfx("glove", 58))
     for (const { receiver } of throwSegments) at(receiver.catchAt!, () => sfx("glove", 92))
     const banner = resultLabel(result ?? "", runnerAdvances.filter(a => a.result === "out").length)?.main.text
     if (banner && banner in CALLS) at(350, () => sfx("call", undefined, CALLS[banner as keyof typeof CALLS]))
@@ -321,11 +323,28 @@ export default function FieldView({
         ballPos.z = rolled < 0.6 ? strike * (1 - (rolled / 0.6) ** 2)
           : 3 * Math.sin(Math.min(1, (rolled - 0.6) / 0.4) * Math.PI)
       }
-      const chase = Math.min(1, Math.max(0, (elapsed / flightMs - 0.08) / 0.9))
+      // A misplay: the ball gets away at the first touch, and he goes after it a beat later
+      const fumbled = !!error && elapsed >= touchMs
+      const STUMBLE_MS = 300
+      const recovery = !error ? 0 : easeInOutCubic(Math.min(1, Math.max(0,
+        (elapsed - touchMs - STUMBLE_MS) / (flightMs - touchMs - STUMBLE_MS - 120))))
+      // A ball about to be dropped comes down to the glove, not to the grass
+      if (error?.kind === "drop" && !fumbled) ballPos.z = (ballPos.z ?? 0) + 7 * flightT ** 4
+      if (error && fumbled) {
+        const away = Math.min(1, (elapsed - touchMs) / (error.kind === "through" ? (flightMs - touchMs) * 0.75 : 480))
+        Object.assign(ballPos, pointLerp(error.at, primary.target, easeOutQuad(away)))
+        ballPos.z = error.kind === "drop" ? 7 * Math.max(0, 1 - (away / 0.7) ** 2)
+          : error.kind === "bobble" ? 6 * Math.sin(Math.PI * away) : 0
+      }
+      const chase = Math.min(1, Math.max(0, (elapsed / (error ? touchMs : flightMs) - 0.08) / 0.9))
       const activeFielderT = chase * chase * (3 - 2 * chase)
       const sizeOf = (f: Fielder) => Math.max(0.52, scale * (f.active || f.catchAt != null ? 1.1 : 1.02))
       const facing = (f: Fielder) => {
         const travel = Math.sign(f.target.x - f.start.x) || 1
+        if (error && f === primary) {
+          if (!fumbled) return Math.sign(error.at.x - f.start.x) || 1
+          if (elapsed < flightMs + 55) return Math.sign(f.target.x - error.at.x) || travel
+        }
         if (elapsed < (f.catchAt ?? Infinity) - 200) return travel
         if (f.active && elapsed < flightMs + 55) return travel
         if (!f.active && f.throwAt && elapsed < f.catchAt! + 55) {
@@ -338,7 +357,9 @@ export default function FieldView({
         : f.catchAt == null ? activeFielderT * 0.68 : easeInOutCubic(elapsed / (f.catchAt - 150))
       const fielderNow = new Map<string, Point>()
       for (const f of fielders) {
-        fielderNow.set(f.code, pointLerp(f.start, f.target, progressOf(f)))
+        fielderNow.set(f.code, error && f === primary
+          ? fumbled ? pointLerp(error.at, f.target, recovery) : pointLerp(f.start, error.at, activeFielderT)
+          : pointLerp(f.start, f.target, progressOf(f)))
       }
 
       const onField = (point: Point, f = primary) => layout
@@ -348,7 +369,8 @@ export default function FieldView({
       const ballProject = homer || strike != null ? project : onField
       const primaryNow = fielderNow.get(primary.code) ?? primary.start
       const primaryScreen = onField(primaryNow)
-      const targetScreen = onField(primary.target)
+      // (on an error, where the ball was going until it got away)
+      const targetScreen = onField(error && !fumbled ? error.at : primary.target)
       ctx.setLineDash([5, 5])
       ctx.strokeStyle = "rgba(250,204,21,0.78)"
       ctx.lineWidth = 2
@@ -368,10 +390,15 @@ export default function FieldView({
         const p = onField(fielderNow.get(f.code) ?? f.start, f)
         const t = progressOf(f)
         const moving = f.active || f.catchAt != null ? t : t / 0.68
-        const stride = Math.sin(distance(f.start, f.target) * t * 0.44) * Math.sin(moving * Math.PI)
+        const missed = f === primary ? error : undefined
+        const stride = missed && fumbled
+          ? Math.sin(distance(missed.at, f.target) * recovery * 0.44) * Math.sin(recovery * Math.PI)
+          : Math.sin(distance(f.start, f.target) * t * 0.44) * Math.sin(moving * Math.PI)
+        // He makes a play on it at the first touch, then again when he finally picks it up
+        const sinceCatch = missed && elapsed < touchMs + STUMBLE_MS ? elapsed - touchMs : elapsed - (f.catchAt ?? Infinity)
         joints.set(f, drawFielder(ctx, p.x, p.y, sizeOf(f), facing(f), stride,
-          elapsed - (f.catchAt ?? Infinity), elapsed - (f.throwAt ?? Infinity),
-          f === primary ? (caught ? "fly" : "ground") : "throw",
+          sinceCatch, elapsed - (f.throwAt ?? Infinity),
+          f === primary ? (caught || error?.kind === "drop" ? "fly" : "ground") : "throw",
           fielderColor, fielderSecondaryColor, fielderAccentColor, {
             distance: distance(f.start, f.target), cover: !!f.base, tag: elapsed - (f.tagAt ?? Infinity),
             backhand: f.target.x < f.start.x - 13,
@@ -459,6 +486,26 @@ export default function FieldView({
         ctx.fill()
         ctx.fillStyle = "#ffffff"
         ctx.fillText(label, labelX, labelY + 0.5, labelW - 6)
+      }
+
+      // The scorer's E over the man who misplayed it
+      if (error && fumbled && elapsed < touchMs + 1900) {
+        const p = onField(fielderNow.get(primary.code) ?? primary.start)
+        const pop = Math.min(1, (elapsed - touchMs) / 140)
+        const r = Math.max(9, 13 * scale) * pop
+        const y = p.y - 44 * sizeOf(primary) - r - 8
+        ctx.beginPath()
+        ctx.arc(p.x, y, r, 0, Math.PI * 2)
+        ctx.fillStyle = "#dc2626"
+        ctx.fill()
+        ctx.strokeStyle = "#ffffff"
+        ctx.lineWidth = 2
+        ctx.stroke()
+        ctx.fillStyle = "#ffffff"
+        ctx.font = `900 ${r * 1.3}px sans-serif`
+        ctx.textAlign = "center"
+        ctx.textBaseline = "middle"
+        ctx.fillText("E", p.x, y + 1)
       }
 
       const trailEnd = Math.max(1, Math.min(points.length - 1, seg + 1))
