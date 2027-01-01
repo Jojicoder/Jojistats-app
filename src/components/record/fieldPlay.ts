@@ -97,6 +97,8 @@ export type FieldPlan = {
   wallHeightFt?: number
   /** A misplay on a "reaches on error": the fielder gets to `at` but only holds the ball at `fielderTo`. */
   error?: { kind: ErrorKind; at: Point }
+  /** An error made with the arm: he picks it up cleanly and then throws it past first. */
+  overthrow?: boolean
   /** Where that fielder ends up. */
   fielderTo: Point
   /** How far a ball in the air takes the fielder from his position. */
@@ -105,8 +107,8 @@ export type FieldPlan = {
   rollFt: number
 }
 
-export function planPlay(traj: Point[], result: string, fielderCode?: string, venue?: string, fence?: FencePost[]): FieldPlan {
-  const plan = planShape(traj, result, fielderCode, parkFor(venue, fence))
+export function planPlay(traj: Point[], result: string, fielderCode?: string, venue?: string, fence?: FencePost[], overthrow?: boolean): FieldPlan {
+  const plan = planShape(traj, result, fielderCode, parkFor(venue, fence), overthrow)
   return {
     ...plan,
     catchRunFt: plan.kind === "caught" ? gap(FIELDER_SPOTS[plan.fielder], plan.land) : 0,
@@ -116,7 +118,7 @@ export function planPlay(traj: Point[], result: string, fielderCode?: string, ve
 
 type Shape = Omit<FieldPlan, "catchRunFt" | "rollFt">
 
-function planShape(traj: Point[], result: string, fielderCode?: string, park?: Ballpark): Shape {
+function planShape(traj: Point[], result: string, fielderCode?: string, park?: Ballpark, overthrow?: boolean): Shape {
   const kind = playKind(result)
   const end = traj[traj.length - 1]
 
@@ -174,6 +176,9 @@ function planShape(traj: Point[], result: string, fielderCode?: string, park?: B
     const reach = Math.max(1, radius(land))
     const spot = toward({ x: 0, y: 0 }, land, Math.min(limit - 30, Math.max(reach, radius(start) * 0.94)) / reach)
     const at = toward(spot, start, 0.25)
+    // Only an infielder with a throw across to first can throw it away
+    if (overthrow && ["P", "C", "2B", "3B", "SS"].includes(fielder))
+      return { kind, air, land, pickup: at, fielder, fielderTo: at, overthrow: true }
     const miss = outfield || seed % 3 === 0 ? "through" : "bobble"
     // Through him it carries on along its line; juggled, it drops just beside him
     const loose = within(miss === "through"

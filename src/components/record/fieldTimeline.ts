@@ -66,7 +66,13 @@ const WILD_GATHER_MS = 900
 // Arrival order comes from the scorebook, including an out stretching a hit.
 export function fieldTimeline(raw: Point[], result: string, launchAngle: number, exitVelo: number,
   advances: RunnerAdvance[], fielderCode?: string, venue?: string, fence?: FencePost[], wild?: WildThrow) {
-  const plan = planPlay(raw, result, fielderCode, venue, fence)
+  // The scorebook only says "error". On a grounder to the infield, call it a bad throw to first
+  // when the batter got to second on it, and for some of those where he stopped at first.
+  const end = raw[raw.length - 1]
+  // (not when a runner was thrown out on the play: that throw is the one to draw)
+  const overthrown = /error/i.test(result) && !advances.some(a => a.result === "out") && (advances.some(a => a.from === "home" && a.to === "second")
+    || Math.abs(Math.round(end.x * 3 + end.y * 5)) % 5 < 2)
+  const plan = planPlay(raw, result, fielderCode, venue, fence, overthrown)
   const caught = plan.kind === "caught"
   const homer = plan.kind === "homer"
   const grounder = isGrounder(result, launchAngle)
@@ -95,10 +101,12 @@ export function fieldTimeline(raw: Point[], result: string, launchAngle: number,
       .sort((a, b) => order.indexOf(b.from) - order.indexOf(a.from))[0]
     if (tagUp) targets.push(tagUp)
   }
+  if (plan.overthrow) wild = { to: "first", by: plan.fielder,
+    extraBase: runs.some(a => a.from === "home" && a.to !== "first") }
   // A wild throw is drawn even though nobody was put out on it
   if (wild && !targets.some(a => a.to === wild.to)) {
     const end = (base: BaseName) => base === "home" ? 4 : order.indexOf(base)
-    const chased = runs.filter(a => a.from !== "home" && end(a.to) >= end(wild.to))
+    const chased = runs.filter(a => (a.from !== "home" || wild!.to === "first") && end(a.to) >= end(wild!.to))
       .sort((a, b) => order.indexOf(a.from) - order.indexOf(b.from))[0]
     if (chased) targets.splice(0, targets.length, { ...chased, to: wild.to, result: "safe" })
   }
@@ -123,7 +131,7 @@ export function fieldTimeline(raw: Point[], result: string, launchAngle: number,
     const cutoff = relay ? (thrower.target.x < 0 ? "SS" : "2B") : ""
     // Who made the wild throw decides whether it came straight from the fielder
     const past = wild?.to === base
-    const relayer = past && wild.by !== primary.code ? wild.by : undefined
+    const relayer = past && wild?.by !== primary.code ? wild?.by : undefined
     const hops = relay || relayer ? [along(bag, thrower.target, 0.45), bag]
       : past ? [bag]
       : gap(thrower.target, bag) > 180 ? [along(thrower.target, bag, 0.6), bag] : [bag]
@@ -149,9 +157,12 @@ export function fieldTimeline(raw: Point[], result: string, launchAngle: number,
         const side = base === "home" ? -1 : 1
         // Not far behind the plate, where the scoreboard strip would hide it
         const far = base === "home" ? 6 : 20
-        const loose = { x: bag.x + u.x * far - u.y * 30 * side, y: bag.y + u.y * far + u.x * 30 * side }
+        // Past first it runs into foul ground, short of where the umpire stands
+        const loose = base === "first" ? { x: bag.x + 16, y: bag.y - 22 }
+          : { x: bag.x + u.x * far - u.y * 30 * side, y: bag.y + u.y * far + u.x * 30 * side }
         const free = available.filter(f => f !== receiver && f !== thrower && f !== primary)
-        const backup = free.find(f => f.code === "P")
+        // Right field backs up first; the pitcher backs up the plate and third
+        const backup = free.find(f => f.code === (base === "first" ? "RF" : "P"))
           ?? free.reduce((a, b) => gap(a.start, loose) < gap(b.start, loose) ? a : b)
         const gatherAt = receiver.catchAt + WILD_GATHER_MS
         backup.target = loose
@@ -181,7 +192,7 @@ export function fieldTimeline(raw: Point[], result: string, launchAngle: number,
     const natural = startAtMs + Math.max(260, path.steps * perBase)
     // With no play on him, the runner is never slowed to meet a late relay.
     // Going on past the wild throw: he gets there only after it is past the man
-    const moved = wild?.extraBase && !leg && !batter ? throwSegments.find(s => s.wild) : undefined
+    const moved = wild?.extraBase && !leg && (!batter || wild.to === "first") ? throwSegments.find(s => s.wild) : undefined
     const finishAtMs = moved ? Math.max(natural, moved.callAt + 1500)
       : contest == null ? natural : relay ? Math.min(natural, contest - 105)
       : contest + (out ? 135 : -105)
