@@ -85,6 +85,14 @@ export function fieldTimeline(raw: Point[], result: string, launchAngle: number,
       .sort((a, b) => order.indexOf(b.from) - order.indexOf(a.from))[0]
     if (tagUp) targets.push(tagUp)
   }
+  // On a double or triple to the outfield the ball comes back through a relay man, even when
+  // there is no play to make on anyone.
+  const relay = plan.kind === "hit" && !targets.length && /double|triple/i.test(result)
+    && ["LF", "CF", "RF"].includes(primary.code)
+  if (relay) {
+    const batter = runs.find(a => a.from === "home")
+    if (batter) targets.push(batter)
+  }
   const throwSegments: Throw[] = []
   let cursor = plan.kind === "hit" ? 480 : caught ? 350 : 190
   let thrower = primary
@@ -93,10 +101,13 @@ export function fieldTimeline(raw: Point[], result: string, launchAngle: number,
     const bag = bags[base]
     const out = advance.result === "out"
     const tag = base === "home" || (base === "third" && advance.from !== "second") || caught
-    const hops = gap(thrower.target, bag) > 180 ? [along(thrower.target, bag, 0.6), bag] : [bag]
+    // The middle infielder on the ball's side goes out to meet the throw.
+    const cutoff = relay ? (thrower.target.x < 0 ? "SS" : "2B") : ""
+    const hops = relay ? [along(bag, thrower.target, 0.45), bag]
+      : gap(thrower.target, bag) > 180 ? [along(thrower.target, bag, 0.6), bag] : [bag]
     for (const to of hops) {
       const endsLeg = to === bag
-      const role = endsLeg ? { first: "1B", second: thrower.code === "SS" ? "2B" : "SS", third: "3B", home: "C" }[base] : ""
+      const role = endsLeg ? { first: "1B", second: thrower.code === "SS" ? "2B" : "SS", third: "3B", home: "C" }[base] : cutoff
       const available = fielders.filter(f => f.catchAt == null)
       const receiver = available.find(f => f.code === role)
         ?? available.reduce((a, b) => gap(a.start, to) < gap(b.start, to) ? a : b)
@@ -125,8 +136,10 @@ export function fieldTimeline(raw: Point[], result: string, launchAngle: number,
     const out = advance.result === "out"
     // Compress long trips without clipping the final touch in highlight clips.
     const perBase = homer ? 2140 : path.steps > 1 ? 2370 : batter ? 3100 : 2790
-    const finishAtMs = contest != null ? contest + (out ? 135 : -105)
-      : startAtMs + Math.max(260, path.steps * perBase)
+    const natural = startAtMs + Math.max(260, path.steps * perBase)
+    // With no play on him, the runner is never slowed to meet a late relay.
+    const finishAtMs = contest == null ? natural : relay ? Math.min(natural, contest - 105)
+      : contest + (out ? 135 : -105)
     const slide = !homer && advance.to !== "first" && path.steps > 0 &&
       (!!leg || (batter && advance.to !== "home") || (advance.to !== "home" && path.steps > 1))
     return { ...path, advance, startAtMs, finishAtMs, durationMs: finishAtMs - startAtMs, slide,

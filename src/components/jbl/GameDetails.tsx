@@ -604,10 +604,19 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
   const scoreboardLineScore = useMemo(() => {
     if (revealed) return game.lineScore
     const currentOrder = halfOrder(currentInning, currentTop)
-    const mask = (arr: (number | null)[], isTop: boolean) =>
-      arr.map((v, i) => (halfOrder(i + 1, isTop) < currentOrder ? v : null))
-    return { away: mask(game.lineScore.away, true), home: mask(game.lineScore.home, false) }
-  }, [revealed, game.lineScore, currentInning, currentTop])
+    // The half being played shows what has scored so far: the total less the earlier innings.
+    const mask = (arr: (number | null)[], isTop: boolean, total: number) =>
+      arr.map((v, i) => {
+        const order = halfOrder(i + 1, isTop)
+        if (order < currentOrder) return v
+        if (order > currentOrder) return null
+        return total - arr.slice(0, i).reduce<number>((sum, runs) => sum + (runs ?? 0), 0)
+      })
+    return {
+      away: mask(game.lineScore.away, true, currentScore.away),
+      home: mask(game.lineScore.home, false, currentScore.home),
+    }
+  }, [revealed, game.lineScore, currentInning, currentTop, currentScore.away, currentScore.home])
   const scoreboardFinalScore = revealed ? game.finalScore : currentScore
   const scoreboardEvents = revealed ? events : events.slice(0, idx)
 

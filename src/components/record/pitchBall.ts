@@ -142,8 +142,11 @@ export function pitchPosition(dot: PitchDot, from: Point, plate: Point, zone: {w
     breakX = (point.x - mix(a[0], a[a.length - 3], s) / 1000) * gather
     breakZ = point.z - mix(a[2], a[a.length - 1], s) / 1000 - 16.087 * (dot.flight.ms / 1000) ** 2 * t * (1 - t)
   }
-  const dx = breakX * look.side * (shape?.side ?? 1) + 0.4 * wobble(2.2, dot.mz ?? 0)
-  const dz = gravity + breakZ * (shape?.vertical ?? 1) + sink + 0.25 * wobble(1.7, dot.mx ?? 0)
+  // A knuckleball's flutter is the point of it, so an engine trajectory is shown as simulated:
+  // nothing enlarged and nothing added. The wobble below is only for older games.
+  const asFlown = kind === "knuckleball" && a && point
+  const dx = asFlown ? point.x - mix(a[0], a[a.length - 3], s) / 1000 : breakX * look.side * (shape?.side ?? 1) + 0.4 * wobble(2.2, dot.mz ?? 0)
+  const dz = asFlown ? point.z - mix(a[2], a[a.length - 1], s) / 1000 : gravity + breakZ * (shape?.vertical ?? 1) + sink + 0.25 * wobble(1.7, dot.mx ?? 0)
   return {
     x: mix(from.x, plate.x, across) + dx * zone.w / 1.66 * near,
     y: mix(from.y, plate.y, across) - dz * zone.h / 2 * near - arch * zone.h,
