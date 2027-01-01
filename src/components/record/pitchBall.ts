@@ -13,12 +13,19 @@ function physicalFlightMs(velo = 90) {
   return Math.round(1000 * 54.5 / (Math.max(68, Math.min(110, velo || 90)) * 5280 / 3600 * 0.95))
 }
 
+/** How much a pitch other than a fastball passes for one, by speed: none at 84 mph, fully at 90. */
+function hardness(velo = 90, kind = "") {
+  return kind === "fastball" || kind === "knuckleball" ? 0 : clamp((velo - 84) / 6)
+}
+
 // Time on screen. Real flight times differ by only a sixth between a fastball and a curve, too
 // little to see once the breaking balls also move further, so the difference is widened.
 export function flightMs(velo = 90, pitchType = "") {
   const speed = Math.max(68, Math.min(110, velo || 90))
   // A four-seamer gets a further push: it should be plainly the quickest thing thrown.
-  const push = pitchType.toLowerCase() === "fastball" ? 0.84 : 1
+  // A hard cutter, sinker or slider gets most of the same, by its speed.
+  const kind = pitchType.toLowerCase()
+  const push = kind === "fastball" ? 0.84 : 1 - 0.14 * hardness(velo, kind)
   return Math.round(Math.min(600, 385 * (93 / speed) ** 2.5 * push))
 }
 
@@ -147,9 +154,11 @@ export function pitchPosition(dot: PitchDot, from: Point, plate: Point, zone: {w
   const asFlown = kind === "knuckleball" && a && point
   const dx = asFlown ? point.x - mix(a[0], a[a.length - 3], s) / 1000 : breakX * look.side * (shape?.side ?? 1) + 0.4 * wobble(2.2, dot.mz ?? 0)
   const dz = asFlown ? point.z - mix(a[2], a[a.length - 1], s) / 1000 : gravity + breakZ * (shape?.vertical ?? 1) + sink + 0.25 * wobble(1.7, dot.mx ?? 0)
+  // The harder it is thrown, the longer it holds the fastball's line before it moves.
+  const straight = 1 - 0.4 * hardness(dot.velo, kind) * (1 - s ** 3)
   return {
-    x: mix(from.x, plate.x, across) + dx * zone.w / 1.66 * near,
-    y: mix(from.y, plate.y, across) - dz * zone.h / 2 * near - arch * zone.h,
+    x: mix(from.x, plate.x, across) + dx * straight * zone.w / 1.66 * near,
+    y: mix(from.y, plate.y, across) - dz * straight * zone.h / 2 * near - arch * zone.h,
     r: 4.5 * 0.34 * scale * (4 * near),
   }
 }
