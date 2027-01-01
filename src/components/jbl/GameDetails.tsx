@@ -1334,6 +1334,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                 batterName={batter}
                 pitchHand={pitchHand}
                 pitcherStyle={profile.style}
+                pitcherHabit={profile.habit}
                 pitcherForm={profile.form}
                 prelude={pitchPrelude}
                 signQuirk={profile.sign}

@@ -232,18 +232,56 @@ function armSlot(pose: Pose, radians: number) {
   }
 }
 
-// How he holds himself in the set, from his own habit number: the glove at the chest, up by the chin
-// or down at the belt, and the head tipped one way.
-function applyHabit(pose: Pose, habit: number, hold: number) {
-  const glove = habit % 3
-  const tilt = ((habit >>> 4) % 3) - 1
-  if (glove === 1) { // glove up near the chin
-    pose.handG[1] -= 9 * hold; pose.elbowG[1] -= 5 * hold; pose.handG[0] += 2 * hold
-  } else if (glove === 2) { // hands low at the belt
-    pose.handG[1] += 8 * hold; pose.handT[1] += 8 * hold; pose.elbowG[1] += 3 * hold; pose.elbowT[1] += 3 * hold
+// Glove height and lateral offset, extra width, knee flex, forward lean
+// and turn. The rubber foot never moves. A pitcher's base survives a switch
+// to the stretch, but the hands come together more quickly with men on.
+const STANCES = [
+  [0, 0, 0, 0, 0, 0],       // square, chest high
+  [-8, 1, -3, -1, 0, -7], // tall, under the chin
+  [12, -1, 7, 5, 8, 6],    // low, wide base
+  [-3, -9, 3, 2, 3, -12],  // glove-side shoulder
+  [5, 7, -2, 0, 2, 13],    // tucked over the pivot leg
+  [7, -4, 5, 3, 15, 8],    // leaning in for the sign
+  [-6, 4, 4, 3, 4, 15],    // closed, hands high
+  [2, -6, 9, 4, 6, -15],   // open, weight over the front leg
+] as const
+
+function applyHabit(pose: Pose, habit: number, hold: number, sideOn: boolean, waiting = false) {
+  if (hold <= 0) return
+  const [height, offset, width, bend, lean, turn] = STANCES[habit % STANCES.length]
+  const shift = (offset * 0.34 + ((habit >>> 8) % 5 - 2) * 0.65) * hold
+  const flex = bend * hold
+  const reach = lean * (waiting ? 1 : 0.35) * hold
+  const spread = width * hold
+  pose.footG[0] -= spread
+  pose.kneeG[0] -= spread * 0.65
+  pose.kneeT[0] += flex * 0.55
+  pose.hip[0] += shift
+  pose.hip[1] += flex
+  pose.chestTurn += turn * hold
+  pose.hipTurn += turn * 0.6 * hold
+  for (const joint of [pose.neck, pose.head]) {
+    joint[0] += shift
+    joint[1] += flex + reach * 0.25
+    joint[2] += reach
   }
-  pose.head[0] += 2.2 * tilt * hold
-  pose.neck[0] += 0.8 * tilt * hold
+  pose.head[0] += 1.6 * (((habit >>> 4) % 3) - 1) * hold
+  // The throwing arm hangs freely while taking the sign in the stretch.
+  const split = waiting && sideOn
+  const rise = height * (waiting ? 0.7 : 1) * hold + flex
+  const across = offset * hold * (sideOn ? 0.75 : 1)
+  for (const side of ["G", "T"] as const) {
+    const hand = pose[`hand${side}`]
+    const elbow = pose[`elbow${side}`]
+    const free = side === "T" && split
+    hand[0] += free ? shift : across
+    hand[1] += free ? flex : rise
+    hand[2] += free ? 0 : reach * 0.55
+    elbow[0] += free ? shift : across * 0.58
+    elbow[1] += free ? flex : 0.65 * rise + 0.35 * flex
+    elbow[2] += reach * 0.34
+    if (!split) hand[0] += (side === "G" ? 1 : -1) * 2 * hold
+  }
 }
 
 // A bump that rises over a..b, holds, and falls over c..d.
@@ -352,12 +390,20 @@ function stanceAt(p: number, delivery?: Delivery): Pose {
     rest.neck = [1, -17, 10]; rest.head = [1, -31, 16]
     rest.elbowT = [17, -2, -10]; rest.handT = [13, 13, -9]
     rest.elbowG = [-16, -3, 8]; rest.handG = [-4, 4, 14]
-    return mix(rest, ready, phase(p, 0.25, 0.7))
+    if (delivery.habit !== undefined) applyHabit(rest, delivery.habit, 1, true, true)
+    // Rise from the hips first, then tuck the ball into the glove and hold.
+    const start = 0.10 + ((delivery.habit ?? 0) >>> 12) % 5 * 0.03
+    const out = mix(rest, ready, phase(p, start, 0.67))
+    const gather = phase(p, start + 0.07, 0.78)
+    for (const key of ["elbowT", "handT", "elbowG", "handG"] as const) {
+      out[key] = mixJoint(rest[key], ready[key], gather)
+    }
+    return out
   }
   // Facing the plate, hands at the belt
   rest.elbowT = [18, -5, 2]; rest.handT = [4, 2, 10]
   rest.elbowG = [-18, -5, 2]; rest.handG = [-3, 2, 10]
-  if (delivery?.habit !== undefined) applyHabit(rest, delivery.habit, 1)
+  if (delivery?.habit !== undefined) applyHabit(rest, delivery.habit, 1, false, true)
   if (delivery?.form !== "windup") {
     const out = mix(rest, ready, phase(p, 0.2, 0.85))
     out.footG[1] -= 5 * Math.sin(Math.PI * phase(p, 0.2, 0.85))
@@ -366,7 +412,13 @@ function stanceAt(p: number, delivery?: Delivery): Pose {
   // Step back with the glove foot, then swing both hands up over the head.
   const stepped = mix(rest, ready, 0)
   for (const key of ["footG", "kneeG", "hip", "neck", "head"] as const) stepped[key] = [...ready[key]]
-  const out = mix(mix(rest, stepped, phase(p, 0.05, 0.4)), ready, phase(p, 0.42, 0.85))
+  const raise = phase(p, 0.29, 0.92)
+  const out = mix(mix(rest, stepped, phase(p, 0.05, 0.4)), ready, raise)
+  // Both hands clear the brim in an arc as the weight settles on the rubber.
+  const arc = Math.sin(Math.PI * raise)
+  const sweep = (((delivery.habit ?? 0) >>> 16) % 3 - 1) * 12 * arc
+  for (const joint of [out.handG, out.handT]) { joint[0] += sweep; joint[2] += 11 * arc }
+  for (const joint of [out.elbowG, out.elbowT]) { joint[0] += sweep * 0.55; joint[2] += 6 * arc }
   out.footG[1] -= 6 * Math.sin(Math.PI * phase(p, 0.05, 0.4))
   return out
 }
@@ -452,15 +504,18 @@ function poseAt(t: number, delivery?: Delivery, q?: number) {
   // Lock the pivot until push-off, then brace on the stride foot.
   pose.footT[0] = 6 + (pose.footT[0] - 6) * phase(u, 0.59, RELEASE_AT)
   pose.footG[0] += (-14 - pose.footG[0]) * phase(u, stride, 0.59)
-  if (delivery?.habit !== undefined) applyHabit(pose, delivery.habit, 1 - phase(u, 0, 0.14))
+  if (delivery?.habit !== undefined) applyHabit(pose, delivery.habit, 1 - phase(u, 0, 0.14), sideOn)
   if (windup) {
     // The joined hands start above the cap and come down into the turn.
     const up = 1 - phase(u, 0.06, 0.27)
     pose.chestTurn *= 1 - 0.65 * up
+    const [height, offset, width] = STANCES[(delivery?.habit ?? 0) % STANCES.length]
+    const top = pose.head[1] - 22 + height * 0.45
     for (const side of ["T", "G"] as const) {
       const sign = side === "T" ? 1 : -1
-      const hands: Joint = [pose.neck[0] + sign * 3, pose.head[1] - 19, 5]
-      const elbow: Joint = [pose.neck[0] + sign * 20, pose.head[1] - 1, 3]
+      const hands: Joint = [pose.neck[0] + offset + sign * 1.5, top, 5]
+      const elbow: Joint = [pose.neck[0] + offset * 0.65 + sign * (18 + width * 0.7),
+        top + 19 + width * 0.45, 3]
       const key = `hand${side}` as const
       const joint = `elbow${side}` as const
       pose[key] = mixJoint(pose[key], hands, up)

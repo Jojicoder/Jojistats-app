@@ -208,6 +208,7 @@ export default function StrikeZoneView({
   batterName = "",
   pitchHand = "R",
   pitcherStyle,
+  pitcherHabit: identityHabit,
   pitcherForm,
   prelude = 0,
   signQuirk,
@@ -251,6 +252,7 @@ export default function StrikeZoneView({
   pitchHand?: "L" | "R"
   /** How this pitcher and batter look (from the simulator); without it the common motion is drawn */
   pitcherStyle?: number[]
+  pitcherHabit?: number
   pitcherForm?: PitchForm
   /** Milliseconds at 1x of motion before the delivery (see preludeMs). */
   prelude?: number
@@ -530,9 +532,9 @@ export default function StrikeZoneView({
       const sinceHit = (elapsed - anim.windup - anim.duration) * pace
       const rise = clamp01((sinceHit - 465) / 255)
       const back = clamp01((sinceHit - 1390) / 320)
-      // Each pitcher's own habits come from his style numbers: how he holds the glove in the set, and
-      // which small routine (touch the cap, work the glove, nod) he does between some pitches.
-      const pitcherHabit = habitOf((pitcherStyle ?? []).join(","))
+      // Use the player identity for his set position and routines. Style is the fallback for
+      // standalone scenes without a roster.
+      const pitcherHabit = identityHabit ?? habitOf((pitcherStyle ?? []).join(","))
       let pitcherReact = reaction?.scene === "plate" && anim.target ? {
         kind: reaction.kind,
         amount: rise * rise * (3 - 2 * rise) * (1 - back * back * (3 - 2 * back)),
@@ -781,7 +783,7 @@ export default function StrikeZoneView({
       cancelAnimationFrame(rafRef.current)
       resizeObserver?.disconnect()
     }
-  }, [reaction, orderRef, momentumRef, batHand, batterName, pitchHand, pitcherStyle, pitcherForm, signQuirk, motionQuirk, batterStyle, hasRunners, runnerOnFirst, runnerOnThird, pitcherColor, pitcherSecondaryColor, pitcherAccentColor, batterColor, batterAccentColor, batterSecondaryColor, runnerSecondaryColor, skinOf, defense, secondSkin, dugout, hideBatter])
+  }, [reaction, orderRef, momentumRef, batHand, batterName, pitchHand, pitcherStyle, identityHabit, pitcherForm, signQuirk, motionQuirk, batterStyle, hasRunners, runnerOnFirst, runnerOnThird, pitcherColor, pitcherSecondaryColor, pitcherAccentColor, batterColor, batterAccentColor, batterSecondaryColor, runnerSecondaryColor, skinOf, defense, secondSkin, dugout, hideBatter])
 
   useEffect(() => {
     if (!incoming) return
