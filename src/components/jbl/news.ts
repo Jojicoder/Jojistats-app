@@ -520,17 +520,37 @@ export function buildTransactionNews(
   const list = (prospects as { prospects?: { id: number; name: string; age: number; position: string; overall: number; potential: number }[] } | null)?.prospects
   const byId = new Map((list ?? []).map((p) => [p.id, p]))
 
-  return moves.map((move) => {
+  /** What a player had done for the club he left. */
+  const record = (team: string, name: string) => {
+    const p = stats?.pitchers.find((row) => row.team === team && row.name === name)
+    if (p && p.outs > 0) return `${name} had a ${((p.er * 27) / p.outs).toFixed(2)} ERA over ${Math.floor(p.outs / 3)}.${p.outs % 3} innings for the ${nick(team)}.`
+    const b = stats?.batters.find((row) => row.team === team && row.name === name)
+    if (b && b.ab > 0) return `${name} batted ${(b.h / b.ab).toFixed(3).replace(/^0/, "")} in ${b.ab} at-bats for the ${nick(team)}.`
+    return ""
+  }
+
+  return moves.map((move): NewsItem => {
     const id = `move-${move.date}-${move.team}-${move.released}`
-    const prospect = byId.get(move.prospectId)
-    let line = ""
-    if (move.slot === "bullpen") {
-      const p = stats?.pitchers.find((row) => row.team === move.team && row.name === move.released)
-      if (p && p.outs > 0) line = ` ${move.released} had a ${((p.er * 27) / p.outs).toFixed(2)} ERA over ${Math.floor(p.outs / 3)}.${p.outs % 3} innings.`
-    } else {
-      const b = stats?.batters.find((row) => row.team === move.team && row.name === move.released)
-      if (b && b.ab > 0) line = ` ${move.released} was batting ${(b.h / b.ab).toFixed(3).replace(/^0/, "")} in ${b.ab} at-bats.`
+    if (move.slot === "trade") {
+      return {
+        id,
+        date: move.date,
+        category: "transactions",
+        importance: 3,
+        headline: pick(id, [
+          `${move.team} get ${move.signed} from ${move.partner}`,
+          `${nick(move.team)} trade ${move.released} to ${nick(move.partner)} for ${move.signed}`,
+        ]),
+        body: [
+          `The ${move.team} receive ${move.signed} and send ${move.released} to the ${move.partner}.`,
+          record(move.partner, move.signed),
+          record(move.team, move.released),
+        ].filter(Boolean).join(" "),
+        teams: [move.team, move.partner],
+      }
     }
+    const prospect = byId.get(move.prospectId)
+    const line = record(move.team, move.released)
     // A mismatched draft file must not describe someone else
     const signed = prospect?.name === move.signed
       ? `${move.signed}, ${prospect.age === 18 ? "an" : "a"} ${prospect.age}-year-old ${prospect.position} rated ${prospect.overall} (ceiling ${prospect.potential}),`
@@ -538,13 +558,13 @@ export function buildTransactionNews(
     return {
       id,
       date: move.date,
-      category: "transactions" as const,
-      importance: 2 as const,
+      category: "transactions",
+      importance: 2,
       headline: pick(id, [
         `${move.team} release ${move.released}, sign ${move.signed}`,
         `${nick(move.team)} sign ${move.signed}, cut ${move.released}`,
       ]),
-      body: `${signed} takes a ${move.slot} spot on the ${move.team}.${line}`,
+      body: `${signed} takes a ${move.slot} spot on the ${move.team}.${line && ` ${line}`}`,
       teams: [move.team],
     }
   })

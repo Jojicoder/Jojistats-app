@@ -410,14 +410,18 @@ export async function getJblSeasonArchive(season: number): Promise<JblSeasonArch
   }
 }
 
-/** One in-season move: a player released and a free agent signed into the same roster seat. */
+/**
+ * One in-season move. Either `team` released a player and signed a free agent into the same roster
+ * seat, or (slot "trade") it sent `released` to `partner` and received `signed` from them.
+ */
 export type JblTransaction = {
   date: string
   team: string
-  slot: "bench" | "bullpen"
+  slot: "bench" | "bullpen" | "trade"
   released: string
   signed: string
   prospectId: number
+  partner: string
 }
 
 /** transactions.tsv (no header); empty until the season has a move. */
@@ -427,9 +431,9 @@ export async function getJblTransactions(year?: number): Promise<JblTransaction[
     // SPA hosts answer missing files with index.html.
     if (!response.ok || response.contentType.includes("html")) return []
     return response.text.split("\n").flatMap((line) => {
-      const [date, team, slot, released, signed, prospectId] = line.trimEnd().split("\t")
-      if (!prospectId || (slot !== "bench" && slot !== "bullpen")) return []
-      return [{ date, team, slot, released, signed, prospectId: Number(prospectId) }]
+      const [date, team, slot, released, signed, prospectId, partner] = line.trimEnd().split("\t")
+      if (!partner || (slot !== "bench" && slot !== "bullpen" && slot !== "trade")) return []
+      return [{ date, team, slot, released, signed, prospectId: Number(prospectId), partner }]
     })
   } catch {
     return []

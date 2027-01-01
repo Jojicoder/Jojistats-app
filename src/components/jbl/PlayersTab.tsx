@@ -1,3 +1,4 @@
+import PlayerHistory from "./PlayerHistory"
 import PlayerPortrait from "./PlayerPortrait"
 import { formatInnings } from "./innings"
 import { useEffect, useMemo, useState } from "react"
@@ -350,6 +351,7 @@ function PlayerDetail({
     return (
       <div className="space-y-4">
         {header}
+        <PlayerHistory team={teamName} name={p.name} season={season} />
         <section className="rounded-2xl bg-white p-4 shadow-sm">
           <p className="mb-3 text-xs font-bold uppercase tracking-widest text-green-700">Batting Stats</p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -381,6 +383,7 @@ function PlayerDetail({
     return (
       <div className="space-y-4">
         {header}
+        <PlayerHistory team={teamName} name={p.name} season={season} />
         <section className="rounded-2xl bg-white p-4 shadow-sm">
           <p className="mb-3 text-xs font-bold uppercase tracking-widest text-green-700">Pitching Stats</p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

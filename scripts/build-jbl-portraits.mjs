@@ -56,16 +56,29 @@ for (const file of globSync("public/jbl/seasons/*/draft/roster-changes.json")) {
 }
 
 const registry = existsSync(registryFile) ? json(registryFile) : { version: 1, nextId: 1, players: [] }
-// A drafted prospect signed during a season by another club is the same person: give him the new stint
+// A player signed or traded during a season is the same person at his new club: give him the new stint
 // before the game appearances are registered, or he would come out as a stranger.
 const added = register(registry, [...observations.values()].filter(seen => seen.origin))
 for (const file of globSync("public/jbl/seasons/*/transactions.tsv")) {
   const season = seasonOf(file)
-  for (const row of readFileSync(file, "utf8").split("\n").filter(Boolean)) {
-    const [, team, , , name, prospectId] = row.split("\t")
-    const player = registry.players.find(p => p.origin === `draft-${season}-${prospectId}`)
+  const move = (player, team) => {
     if (player && !player.stints.some(stint => stint.team === team && stint.from === season)) {
       player.stints.push({ team, from: season })
+    }
+  }
+  for (const row of readFileSync(file, "utf8").split("\n").filter(Boolean)) {
+    const [, team, slot, out, name, prospectId, partner] = row.split("\t")
+    if (slot === "trade") {
+      // Find both under their old clubs (registering either if new) before moving them.
+      const [going, coming] = [{ season, team, name: out }, { season, team: partner, name }].map(seen => {
+        added.push(...register(registry, [seen]))
+        return findPlayer(registry, seen)
+      })
+      move(going, partner)
+      move(coming, team)
+      add(season, partner, out)
+    } else {
+      move(registry.players.find(p => p.origin === `draft-${season}-${prospectId}`), team)
     }
     // He may not have played yet, and needs his picture in the new colours.
     add(season, team, name)
