@@ -1,4 +1,5 @@
 import type { PitchShape } from "./pitcherProfile"
+import type { MotionQuirk, PitchForm, SignQuirk } from "./pitcherProfile.ts"
 import { awaitingReturn, drawPitchBall, drawReturnThrow, flightMs, receiveDelay, returnPose } from "./pitchBall"
 import { baseTiming, drawBasePlay, type BasePlay } from "./basePlay"
 import { drawRunnerCameras } from "./runnerCamera"
@@ -80,6 +81,10 @@ type AnimState = {
   startTime: number
   // Start of the delivery to the ball leaving the hand, then its flight
   windup: number
+  // The windup or coming set before that; startTime is when it ends.
+  prelude?: number
+  signShare?: number
+  liftShare?: number
   duration: number
   swingSounded?: boolean
   pendingDot: PitchDot | null
@@ -203,6 +208,12 @@ export default function StrikeZoneView({
   batterName = "",
   pitchHand = "R",
   pitcherStyle,
+  pitcherForm,
+  prelude = 0,
+  signQuirk,
+  signMs = 0,
+  motionQuirk,
+  liftMs = 0,
   batterStyle,
   playResult,
   swing,
@@ -240,6 +251,15 @@ export default function StrikeZoneView({
   pitchHand?: "L" | "R"
   /** How this pitcher and batter look (from the simulator); without it the common motion is drawn */
   pitcherStyle?: number[]
+  pitcherForm?: PitchForm
+  /** Milliseconds at 1x of motion before the delivery (see preludeMs). */
+  prelude?: number
+  signQuirk?: SignQuirk
+  /** Part of `prelude` spent on the sign quirk */
+  signMs?: number
+  motionQuirk?: MotionQuirk
+  /** Part of `prelude` spent on the slow leg lift */
+  liftMs?: number
   batterStyle?: number[]
   playResult?: string
   swing?: SwingInfo | null
@@ -292,6 +312,9 @@ export default function StrikeZoneView({
     pendingPlayResult: "",
   })
   const swingRef = useRef<SwingInfo | null>(null)
+  const preludeRef = useRef(prelude)
+  const signShareRef = useRef(0)
+  const liftShareRef = useRef(0)
   const speedRef = useRef(speed)
   const frozenRef = useRef(frozen)
   const historyRef = useRef(history)
@@ -304,6 +327,11 @@ export default function StrikeZoneView({
 
   useEffect(() => { swingRef.current = swing ?? null }, [swing])
   useEffect(() => { speedRef.current = speed }, [speed])
+  useEffect(() => {
+    preludeRef.current = prelude
+    signShareRef.current = prelude ? signMs / prelude : 0
+    liftShareRef.current = prelude ? liftMs / prelude : 0
+  }, [prelude, signMs, liftMs])
   useEffect(() => { frozenRef.current = frozen }, [frozen])
   useEffect(() => { historyRef.current = history }, [history])
   useEffect(() => { animRef.current.pendingSwing = swing ?? null }, [swing])
@@ -493,7 +521,7 @@ export default function StrikeZoneView({
         const live = anim.target
         drawLeadOff(ctx, secondBasePoint.x, secondBasePoint.y, boxScale,
           runnerColorRef.current ?? "#dc2626",
-          live ? elapsed / anim.windup : 0,
+          live ? Math.max(0, elapsed) / anim.windup : 0,
           live ? (elapsed - anim.windup - anim.duration) / anim.windup : -1,
           !!anim.pendingSwing?.breaksFromSecond, runnerSecondaryColor, secondSkin)
       }
@@ -523,7 +551,9 @@ export default function StrikeZoneView({
       const motion = {
         awaitingReturn: !!anim.target && awaitingReturn(anim.target, anim.pendingSwing, sinceHit),
         pitchType: anim.target?.pitchType ?? "", velo: anim.target?.velo,
-        stretch: !!hasRunners, style: pitcherStyle, react: pitcherReact, habit: pitcherHabit,
+        stretch: !!hasRunners, form: pitcherForm, style: pitcherStyle,
+        sign: signQuirk, signShare: anim.signShare, liftShare: anim.liftShare, motion: motionQuirk,
+        intro: !delivering ? 0 : anim.prelude ? clamp01(1 + elapsed / anim.prelude) : 1, react: pitcherReact, habit: pitcherHabit,
       }
       const releasePoint = throwingHand(pitcherSpot.x, pitcherSpot.y, pitcherSpot.scale, pitchHand, RELEASE_AT, motion)
       const glove = drawPitcher(
@@ -751,7 +781,7 @@ export default function StrikeZoneView({
       cancelAnimationFrame(rafRef.current)
       resizeObserver?.disconnect()
     }
-  }, [reaction, orderRef, momentumRef, batHand, batterName, pitchHand, pitcherStyle, batterStyle, hasRunners, runnerOnFirst, runnerOnThird, pitcherColor, pitcherSecondaryColor, pitcherAccentColor, batterColor, batterAccentColor, batterSecondaryColor, runnerSecondaryColor, skinOf, defense, secondSkin, dugout, hideBatter])
+  }, [reaction, orderRef, momentumRef, batHand, batterName, pitchHand, pitcherStyle, pitcherForm, signQuirk, motionQuirk, batterStyle, hasRunners, runnerOnFirst, runnerOnThird, pitcherColor, pitcherSecondaryColor, pitcherAccentColor, batterColor, batterAccentColor, batterSecondaryColor, runnerSecondaryColor, skinOf, defense, secondSkin, dugout, hideBatter])
 
   useEffect(() => {
     if (!incoming) return
@@ -764,7 +794,10 @@ export default function StrikeZoneView({
 
     animRef.current = {
       active: true,
-      startTime: performance.now(),
+      startTime: performance.now() + preludeRef.current / pace,
+      prelude: preludeRef.current / pace,
+      signShare: signShareRef.current,
+      liftShare: liftShareRef.current,
       windup: 600 / pace,
       duration: flightMs(incoming.velo, incoming.pitchType) / pace,
       pendingDot: incoming,

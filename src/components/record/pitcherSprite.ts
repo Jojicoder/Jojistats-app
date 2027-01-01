@@ -1,3 +1,4 @@
+import { armSlotOf, type ArmSlot, type MotionQuirk, type PitchForm, type SignQuirk } from "./pitcherProfile.ts"
 import { splinePose } from "./spline.ts"
 import { SKIN } from "./spriteKit"
 
@@ -139,7 +140,7 @@ function mix(a: Pose, b: Pose, t: number): Pose {
 export type PitchStyle = readonly number[]
 
 /** `react`: how he carries himself after the pitch (0–7 after a strikeout, 8–10 after a walk), and how far into it he is. */
-type Delivery = { pitchType: string; velo?: number; stretch: boolean; style?: PitchStyle; awaitingReturn?: boolean; habit?: number; react?: { kind: number; amount: number; ms?: number } }
+type Delivery = { pitchType: string; velo?: number; stretch: boolean; form?: PitchForm; intro?: number; sign?: SignQuirk; motion?: MotionQuirk; /** Shares of the intro taken by the sign quirk (first) and the slow leg lift (last) */ signShare?: number; liftShare?: number; style?: PitchStyle; awaitingReturn?: boolean; habit?: number; react?: { kind: number; amount: number; ms?: number } }
 
 const mixJoint = (a: Joint, b: Joint, t: number): Joint => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 
@@ -222,8 +223,7 @@ const heldLift = [
 function armSlot(pose: Pose, radians: number) {
   // Rotate both segments about the same shoulder as drawPitcher. Preserve
   // the elbow bend and depth rather than translating the wrist separately.
-  const x = pose.neck[0] + 13 * Math.cos(pose.chestTurn * Math.PI / 180)
-  const y = pose.neck[1] + 1
+  const [x, y] = shoulder(pose, 1)
   const c = Math.cos(radians), s = Math.sin(radians)
   for (const joint of [pose.elbowT, pose.handT]) {
     const dx = joint[0] - x, dy = joint[1] - y
@@ -232,20 +232,190 @@ function armSlot(pose: Pose, radians: number) {
   }
 }
 
+// How he holds himself in the set, from his own habit number: the glove at the chest, up by the chin
+// or down at the belt, and the head tipped one way.
+function applyHabit(pose: Pose, habit: number, hold: number) {
+  const glove = habit % 3
+  const tilt = ((habit >>> 4) % 3) - 1
+  if (glove === 1) { // glove up near the chin
+    pose.handG[1] -= 9 * hold; pose.elbowG[1] -= 5 * hold; pose.handG[0] += 2 * hold
+  } else if (glove === 2) { // hands low at the belt
+    pose.handG[1] += 8 * hold; pose.handT[1] += 8 * hold; pose.elbowG[1] += 3 * hold; pose.elbowT[1] += 3 * hold
+  }
+  pose.head[0] += 2.2 * tilt * hold
+  pose.neck[0] += 0.8 * tilt * hold
+}
+
+// A bump that rises over a..b, holds, and falls over c..d.
+const window4 = (t: number, a: number, b: number, c: number, d: number) => phase(t, a, b) * (1 - phase(t, c, d))
+
+// Laid over the waiting stance, `q` 0–1 through the quirk. It starts and ends on the stance itself.
+function withSign(pose: Pose, sign: SignQuirk, q: number): Pose {
+  const s = window4(q, 0, 0.2, 0.8, 1)
+  const out = mix(pose, pose, 0)
+  const to = (key: "head" | "neck" | "elbowT" | "handT" | "elbowG" | "handG", target: Joint) => { out[key] = mixJoint(pose[key], target, s) }
+  const [hx, hy, hz] = pose.head
+  switch (sign) {
+    case "behindBack": // bent over to peer in, ball hidden at the small of the back
+      to("head", [hx, hy + 9, hz + 12]); to("neck", [pose.neck[0], pose.neck[1] + 6, pose.neck[2] + 8])
+      to("elbowT", [21, -1, -12]); to("handT", [2, 5, -14])
+      to("elbowG", [-17, 3, 12]); to("handG", [-8, 16, 18])
+      break
+    case "shake": // no, not that one
+      out.head[0] += 6 * Math.sin(q * Math.PI * 5) * s
+      break
+    case "breath": // shoulders up and let them drop
+      for (const joint of [out.neck, out.head, out.elbowT, out.elbowG, out.handT, out.handG]) joint[1] -= 7 * Math.sin(Math.PI * q)
+      break
+    case "dangle": // lets the arm hang and shakes it loose
+      to("elbowT", [23, -6, 0]); to("handT", [24 + 7 * Math.sin(q * Math.PI * 6), 13, 2])
+      break
+    case "gloveFlap": // works the glove up by his chin
+      to("elbowG", [-20, -15, 8]); to("handG", [-8, -30 + 5 * Math.sin(q * Math.PI * 8), 14])
+      break
+    case "cap": // tugs the brim
+      to("elbowT", [25, -30, 6]); to("handT", [hx + 8, hy - 7 + 2 * Math.sin(q * Math.PI * 4), hz + 8])
+      break
+  }
+  return out
+}
+
+// Quirks of the leg lift: he goes up on his own time, and the throw starts from there.
+const LIFT_AT = 0.29
+const isLift = (motion?: MotionQuirk) => motion === "twoStep" || motion === "tornado" || motion === "highKick"
+
+// The part of a delivery that is his own. `q` is how far into the slow leg lift he is, if he is still in it.
+function withMotion(pose: Pose, motion: MotionQuirk, u: number, q?: number) {
+  const upper = [pose.hip, pose.neck, pose.head, pose.elbowT, pose.handT, pose.elbowG, pose.handG]
+  // Held through the lift, then let go as the body starts for the plate.
+  const held = q !== undefined ? phase(q, 0.05, 0.45) : 1 - phase(u, LIFT_AT + 0.03, LIFT_AT + 0.2)
+  switch (motion) {
+    case "twoStep": { // up, almost back to the ground, and up again
+      if (q === undefined) break
+      const dip = window4(q, 0.36, 0.52, 0.6, 0.76)
+      pose.kneeG[1] += 36 * dip; pose.footG[1] += 32 * dip
+      for (const joint of [pose.handT, pose.handG, pose.elbowT, pose.elbowG]) joint[1] += 16 * dip
+      break
+    }
+    case "tornado": { // winds right round until his back is to the batter
+      pose.chestTurn += 100 * held; pose.hipTurn += 80 * held
+      for (const joint of [pose.neck, pose.head]) { joint[0] += 4 * held; joint[1] += 3 * held }
+      // Seen from behind, the raised leg is on the glove side: knee out, shin hanging, all behind the body.
+      const [x, y] = pose.hip
+      pose.kneeG = mixJoint(pose.kneeG, [x + 23, y + 1, -20], held)
+      pose.footG = mixJoint(pose.footG, [x + 20, y + 20, -20], held)
+      for (const joint of [pose.elbowG, pose.handG, pose.elbowT, pose.handT]) joint[2] -= 24 * held
+      break
+    }
+    case "highKick": { // kicks a straight leg up in front of him
+      const [x, y, z] = pose.hip
+      pose.kneeG = mixJoint(pose.kneeG, [x + 17, y - 14, z + 8], held)
+      pose.footG = mixJoint(pose.footG, [x + 31, y - 26, z + 10], held)
+      for (const joint of [pose.neck, pose.head]) joint[0] -= 5 * held
+      break
+    }
+    case "crouch": { // sits down into the back leg, and drives out low
+      const sit = window4(u, 0.08, 0.26, 0.38, 0.5), low = window4(u, 0.4, 0.56, 0.86, 1)
+      const drop = 8 * sit + 11 * low
+      for (const joint of upper) joint[1] += drop
+      // Knees give way outward; the feet stay where they are, and a knee never reaches the ground.
+      pose.kneeT[0] += 11 * Math.max(sit, low); pose.kneeT[1] += 5 * Math.max(sit, low)
+      pose.kneeG[0] -= 7 * low; pose.kneeG[1] += 4 * sit + 2 * low
+      pose.footG[1] += 7 * sit
+      break
+    }
+    case "hop": { // hands high at the top, then a skip off the mound with the back leg flying
+      const high = window4(u, 0.06, 0.24, 0.34, 0.47)
+      for (const joint of [pose.handT, pose.handG]) joint[1] -= 27 * high
+      for (const joint of [pose.elbowT, pose.elbowG]) joint[1] -= 15 * high
+      const air = Math.sin(Math.PI * phase(u, RELEASE_AT, 0.94)), away = phase(u, RELEASE_AT, 0.9)
+      for (const joint of [...upper, pose.kneeT, pose.footT, pose.kneeG, pose.footG]) {
+        joint[1] -= 7 * air; joint[0] -= 13 * away
+      }
+      pose.footT[1] -= 13 * air; pose.kneeT[1] -= 4 * air; pose.footT[0] += 8 * air
+      break
+    }
+  }
+}
+
+// The motion before the delivery, `p` 0 (waiting for the sign) to 1 (the delivery's first pose).
+function stanceAt(p: number, delivery?: Delivery): Pose {
+  const ready = poseAt(0, delivery, 0)
+  if (p >= 1) return ready
+  const rest = mix({ at: 0, ...SET }, { at: 0, ...SET }, 0)
+  if (delivery?.stretch || delivery?.form === "set") {
+    // Side-on and bent to read the sign, the ball hand hanging by the hip; then he straightens,
+    // brings the hands together and holds.
+    rest.chestTurn = 70; rest.hipTurn = 72
+    rest.neck = [1, -17, 10]; rest.head = [1, -31, 16]
+    rest.elbowT = [17, -2, -10]; rest.handT = [13, 13, -9]
+    rest.elbowG = [-16, -3, 8]; rest.handG = [-4, 4, 14]
+    return mix(rest, ready, phase(p, 0.25, 0.7))
+  }
+  // Facing the plate, hands at the belt
+  rest.elbowT = [18, -5, 2]; rest.handT = [4, 2, 10]
+  rest.elbowG = [-18, -5, 2]; rest.handG = [-3, 2, 10]
+  if (delivery?.habit !== undefined) applyHabit(rest, delivery.habit, 1)
+  if (delivery?.form !== "windup") {
+    const out = mix(rest, ready, phase(p, 0.2, 0.85))
+    out.footG[1] -= 5 * Math.sin(Math.PI * phase(p, 0.2, 0.85))
+    return out
+  }
+  // Step back with the glove foot, then swing both hands up over the head.
+  const stepped = mix(rest, ready, 0)
+  for (const key of ["footG", "kneeG", "hip", "neck", "head"] as const) stepped[key] = [...ready[key]]
+  const out = mix(mix(rest, stepped, phase(p, 0.05, 0.4)), ready, phase(p, 0.42, 0.85))
+  out.footG[1] -= 6 * Math.sin(Math.PI * phase(p, 0.05, 0.4))
+  return out
+}
+
+// Once the body is bent well over to one side the shoulder line tips with it.
+const shoulderTilt = ({ neck, hip }: Pose) => {
+  const lean = Math.atan2(neck[0] - hip[0], Math.max(1, hip[1] - neck[1]))
+  return Math.sign(lean) * Math.max(0, Math.abs(lean) - 0.25) * 1.25
+}
+
+function shoulder(pose: Pose, side: 1 | -1): Joint {
+  const rad = (pose.chestTurn * Math.PI) / 180, tilt = shoulderTilt(pose)
+  const half = side * 13 * Math.cos(rad)
+  return [pose.neck[0] + half * Math.cos(tilt), pose.neck[1] + 1 + half * Math.sin(tilt), pose.neck[2] - side * 13 * Math.sin(rad)]
+}
+
+// Where the arm comes through: how far the upper body tips over at the hips toward the throwing
+// side (degrees), then the elbow and hand measured from the throwing shoulder.
+const SLOTS: Record<ArmSlot, { lean: number; elbow: [number, number]; hand: [number, number] }> = {
+  over: { lean: -10, elbow: [6, -19], hand: [4, -39] },
+  threeQuarter: { lean: 2, elbow: [16, -12], hand: [27, -29] },
+  side: { lean: 22, elbow: [19, 2], hand: [39, 1] },
+  under: { lean: 58, elbow: [11, 13], hand: [22, 26] }, // bent right over, the hand near the dirt
+}
+
+function throwFrom(pose: Pose, slot: ArmSlot, amount: number) {
+  const { lean, elbow, hand } = SLOTS[slot]
+  const rad = (lean * amount * Math.PI) / 180, c = Math.cos(rad), s = Math.sin(rad)
+  const [hx, hy] = pose.hip
+  const bend = ([x, y, z]: Joint): Joint => [hx + (x - hx) * c - (y - hy) * s, hy + (x - hx) * s + (y - hy) * c, z]
+  for (const key of ["neck", "head", "elbowG", "handG", "elbowT", "handT"] as const) pose[key] = bend(pose[key])
+  const [x, y] = shoulder(pose, 1)
+  pose.elbowT = mixJoint(pose.elbowT, [x + elbow[0], y + elbow[1], pose.elbowT[2]], amount)
+  pose.handT = mixJoint(pose.handT, [x + hand[0], y + hand[1], pose.handT[2]], amount)
+}
+
 // Keep the ball clock fixed. Vary the acceleration into release and the
 // carry of the arm after it, using the same pose for the ball and the sprite.
-function poseAt(t: number, delivery?: Delivery) {
+function poseAt(t: number, delivery?: Delivery, q?: number) {
   const kind = delivery?.pitchType.toLowerCase()
   const speed = Math.max(-1, Math.min(1, ((delivery?.velo ?? 90) - 90) / 12))
   const snap = speed * 0.32 + (kind === "fastball" ? 0.18 : kind === "changeup" ? 0.22 : 0)
   const [arm = 60, tempoRaw = 0, kick = 50, reach = 50] = delivery?.style ?? []
   const stretch = !!delivery?.stretch
-  const windup = !stretch && (arm + 3 * kick + reach) % 5 < 2
-  const pause = !stretch && tempoRaw >= 24
-  const slot = arm >= 75 ? -0.10 : arm >= 50 ? 0.46 : arm >= 27 ? 1.15 : 1.66
+  // With the bases empty a set-position pitcher starts side-on too, but keeps his full leg lift.
+  const sideOn = stretch || delivery?.form === "set"
+  const windup = !sideOn && delivery?.form === "windup"
+  const pause = !sideOn && tempoRaw >= 24
   const wrist = kind === "curveball" || kind === "knuckle curve" ? -0.115 : kind === "slider" ? 0.105
     : kind === "sinker" || kind === "screwball" ? 0.13 : kind === "cutter" ? 0.065 : kind === "changeup" ? 0.04 : 0
-  const start = stretch ? 0.13 : 0
+  const start = sideOn ? 0.13 : 0
   const stride = 0.48
   const eased = t < stride ? stride * Math.max(0, t - start) / (stride - start) : t
   // Tempo only moves the middle of the delivery: a slow pitcher hangs back and then snaps through, a quick
@@ -254,14 +424,23 @@ function poseAt(t: number, delivery?: Delivery) {
   const base = eased > 0 && eased < RELEASE_AT ? RELEASE_AT * (eased / RELEASE_AT) ** (1 + 0.45 * tempo) : eased
   const timed = pause && base < stride ? splinePose(heldLift, base).time : base
   const delta = timed - RELEASE_AT
-  const u = timed + snap * delta * Math.max(0, 1 - Math.abs(delta) / 0.19) ** 2
+  let u = timed + snap * delta * Math.max(0, 1 - Math.abs(delta) / 0.19) ** 2
+  // A lift quirk has already done the first part of the delivery; release stays where it was.
+  const lifting = isLift(delivery?.motion) && !stretch
+  if (lifting) {
+    if (q !== undefined) u = LIFT_AT * phase(q, 0, 0.42)
+    else if (u < RELEASE_AT) u = LIFT_AT + u * (RELEASE_AT - LIFT_AT) / RELEASE_AT
+  }
   const pose = splinePose(POSES, u)
-  if (stretch) {
+  if (sideOn) {
     const hold = 1 - phase(u, 0, 0.16)
-    pose.chestTurn += (90 - pose.chestTurn) * 0.58 * hold
-    pose.hipTurn += (90 - pose.hipTurn) * 0.61 * hold
+    pose.chestTurn += (90 - pose.chestTurn) * 0.8 * hold
+    pose.hipTurn += (90 - pose.hipTurn) * 0.8 * hold
     pose.handT[1] -= 6 * hold
     pose.handG[1] -= 6 * hold
+  }
+  if (stretch) {
+    // Quick to the plate with runners on: the front foot slides instead of climbing.
     const low = phase(u, 0, 0.22) * (1 - phase(u, 0.32, 0.49))
     pose.kneeG[1] += 21 * low
     pose.footG[1] += 19 * low
@@ -271,23 +450,10 @@ function poseAt(t: number, delivery?: Delivery) {
   // Lock the pivot until push-off, then brace on the stride foot.
   pose.footT[0] = 6 + (pose.footT[0] - 6) * phase(u, 0.59, RELEASE_AT)
   pose.footG[0] += (-14 - pose.footG[0]) * phase(u, stride, 0.59)
-  // How he holds himself in the set, from his own habit number: the glove at the chest, up by the chin
-  // or down at the belt, and the head tipped one way. It fades out as the delivery starts.
-  if (delivery?.habit !== undefined) {
-    const hold = 1 - phase(u, 0, 0.14)
-    const glove = delivery.habit % 3
-    const tilt = ((delivery.habit >>> 4) % 3) - 1
-    if (glove === 1) { // glove up near the chin
-      pose.handG[1] -= 9 * hold; pose.elbowG[1] -= 5 * hold; pose.handG[0] += 2 * hold
-    } else if (glove === 2) { // hands low at the belt
-      pose.handG[1] += 8 * hold; pose.handT[1] += 8 * hold; pose.elbowG[1] += 3 * hold; pose.elbowT[1] += 3 * hold
-    }
-    pose.head[0] += 2.2 * tilt * hold
-    pose.neck[0] += 0.8 * tilt * hold
-  }
+  if (delivery?.habit !== undefined) applyHabit(pose, delivery.habit, 1 - phase(u, 0, 0.14))
   if (windup) {
-    // Bring the joined hands above the cap, then lower them into the turn.
-    const up = phase(u, 0, 0.105) * (1 - phase(u, 0.105, 0.27))
+    // The joined hands start above the cap and come down into the turn.
+    const up = 1 - phase(u, 0.06, 0.27)
     pose.chestTurn *= 1 - 0.65 * up
     for (const side of ["T", "G"] as const) {
       const sign = side === "T" ? 1 : -1
@@ -297,6 +463,19 @@ function poseAt(t: number, delivery?: Delivery) {
       const joint = `elbow${side}` as const
       pose[key] = mixJoint(pose[key], hands, up)
       pose[joint] = mixJoint(pose[joint], elbow, up)
+    }
+  }
+  if (!sideOn) {
+    // The step off the rubber that starts a windup: well back for the full one, to the side otherwise.
+    const back = 1 - phase(u, 0, 0.15)
+    if (windup) {
+      pose.footG[2] -= 16 * back
+      pose.footG[0] -= 3 * back
+      pose.kneeG[2] -= 8 * back
+      for (const joint of [pose.hip, pose.neck, pose.head]) joint[2] -= 4 * back
+    } else {
+      pose.footG[0] -= 8 * back
+      pose.kneeG[0] -= 4 * back
     }
   }
   const lift = phase(u, 0.08, 0.24) * (1 - phase(u, 0.34, 0.48))
@@ -317,22 +496,19 @@ function poseAt(t: number, delivery?: Delivery) {
   pose.chestTurn -= (kind === "slider" ? 13 : effort * 7) * drive
   pose.footT[1] -= effort * drive * 5
   pose.handT[0] -= effort * phase(u, RELEASE_AT, 0.81) * 5
-  const angle = phase(u, 0.46, 0.635) * (1 - phase(u, RELEASE_AT, 0.8))
+  // A submarine pitcher stays down through the finish.
+  const angle = phase(u, 0.46, 0.635) * (1 - phase(u, RELEASE_AT, armSlotOf(arm) === "under" ? 0.98 : 0.8))
   if (angle) {
-    const bend = phase(50 - arm, 0, 30) * angle
-    for (const joint of [pose.head, pose.neck, pose.elbowT, pose.handT]) {
-      joint[0] -= 7 * bend
-      joint[1] += 8 * bend
-    }
-    pose.handG[1] += 10 * bend
-    pose.elbowG[1] += 6 * bend
-    armSlot(pose, angle * (slot + wrist + (60 - arm) * 0.002))
+    throwFrom(pose, armSlotOf(arm), angle)
+    // The grip and small differences between pitchers of the same slot
+    armSlot(pose, angle * (wrist + (60 - arm) * 0.002))
   }
   // The front foot braces as the rear leg swings around. Keep the
   // shoulders and arms together through the finish and into recovery.
   const finish = phase(u, RELEASE_AT, 0.82) * (1 - 0.5 * phase(t, 0.84, 1))
   const drift = reach >= 68 ? -11 : reach < 46 ? 3 : -2
   const fold = reach < 46 ? -10 : kick >= 65 ? 9 : 2
+  if (delivery?.motion && (lifting || !isLift(delivery.motion))) withMotion(pose, delivery.motion, u, q)
   const out = t > 0.84 ? mix(pose, READY, phase(t, 0.84, 1)) : pose
   for (const joint of [out.neck, out.head, out.elbowG, out.handG, out.elbowT, out.handT]) {
     joint[0] += drift * finish
@@ -345,7 +521,7 @@ function poseAt(t: number, delivery?: Delivery) {
 }
 
 function recoverPose(pose: Pose, t: number, delivery?: Delivery) {
-  const set = poseAt(0, delivery)
+  const set = stanceAt(0, delivery)
   const out = mix(pose, set, smooth(t))
   // Step back one foot at a time.
   for (const side of ["T", "G"] as const) {
@@ -382,7 +558,13 @@ export function drawPitcher(
   delivery?: Delivery,
   skin = SKIN,
 ) {
-  const current = poseAt(t, delivery)
+  // Waiting: first his quirk, if this pitch has one, then the move into the delivery.
+  const intro = delivery?.intro ?? 0, share = delivery?.signShare ?? 0
+  const lift = delivery?.liftShare ?? 0
+  const current = t > 0 ? poseAt(t, delivery)
+    : intro < share && delivery?.sign ? withSign(stanceAt(0, delivery), delivery.sign, intro / share)
+    : lift && intro > 1 - lift ? poseAt(0, delivery, (intro - (1 - lift)) / lift)
+    : stanceAt(Math.max(0, (intro - share) / (1 - share - lift)), delivery)
   const settled = recover > 0 ? recoverPose(current, Math.min(1, recover), delivery) : current
   const pose = delivery?.react ? withReaction(settled, delivery.react) : settled
   const holdsBall = !delivery?.awaitingReturn && !delivery?.react?.amount && (recover >= 0.95 || t < RELEASE_AT)
@@ -415,8 +597,8 @@ export function drawPitcher(
     return [centre[0] + side * half * Math.cos(rad), centre[1], centre[2] - side * half * Math.sin(rad)]
   }
   const chest: Joint = [neck[0], neck[1] + 1, neck[2]]
-  const shoulderT = across(chest, 13, pose.chestTurn, 1)
-  const shoulderG = across(chest, 13, pose.chestTurn, -1)
+  const shoulderT = shoulder(pose, 1)
+  const shoulderG = shoulder(pose, -1)
   const hipT = across(hip, 8, pose.hipTurn, 1)
   const hipG = across(hip, 8, pose.hipTurn, -1)
 
@@ -451,13 +633,30 @@ export function drawPitcher(
     const front = (at: Joint): Joint => [at[0] + Math.sin(turn) * 9, at[1], at[2] + Math.cos(turn) * 9]
     const collar = front([chest[0], chest[1] - 2, chest[2]])
     const waist = front([hip[0], hip[1] - 4, hip[2]])
-    limb(collar, waist, waist, uniformAccentColor, 2.5)
+    if (Math.cos(turn) > -0.25) limb(collar, waist, waist, uniformAccentColor, 2.5)
+    else { // the number on his back
+      ctx.fillStyle = uniformAccentColor
+      const [bx, by] = project([(chest[0] + hip[0]) / 2, (chest[1] + hip[1]) / 2 - 1, chest[2]])
+      ctx.beginPath()
+      ctx.roundRect(bx - 5.5, by - 6, 4, 11, 1.5)
+      ctx.roundRect(bx + 1.5, by - 6, 4, 11, 1.5)
+      ctx.fill()
+    }
   }
   const face = () => {
     const [hx, hy] = project(head)
     // The head turns less than the chest: the eyes stay on the plate. +x is
     // the way the chest faces, so the back of the head shows on the -x side.
     const turn = 0.65 * Math.max(0, Math.sin((pose.chestTurn * Math.PI) / 180))
+    if (Math.cos((pose.chestTurn * Math.PI) / 180) < -0.5) {
+      dot([hx, hy], 12, 12.5, skin)
+      dot([hx, hy - 1], 12, 10.5, "#3b2414")
+      ctx.fillStyle = uniformSecondaryColor
+      ctx.beginPath()
+      ctx.roundRect(hx - 13, hy - 15, 26, 12, [8, 8, 2, 2])
+      ctx.fill()
+      return
+    }
     dot([hx, hy], 12 - turn, 12.5, skin)
     ctx.save()
     ctx.beginPath()

@@ -17,7 +17,7 @@ import { fixRunnerAdvances } from "./runnerAdvances"
 import { getJblStats, type JblSeasonStats } from "../../api/jbl"
 import { CALLS, sfx, useBallSound } from "../record/ballSound"
 import { gameStorageKey, isGameRevealed, markGameWatched } from "./gameReveal"
-import { pitcherProfile } from "../record/pitcherProfile"
+import { pitcherProfile, preludeMs, quirkMs, liftMs } from "../record/pitcherProfile"
 import { findPlayerId } from "./playerId"
 import DueUpCutIn from "./DueUpCutIn"
 import { dueUpBatters } from "./dueUp"
@@ -895,6 +895,11 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
     return { value, label, chance: chanceLabel(currentBases) }
   }, [balls, strikes, currentBases, currentOuts, currentScore.away, currentScore.home, currentTop])
 
+  const signMs = quirkMs(profile.sign, pitchHistory.length, profile.habit)
+  const runnersOn = !!(currentBases.first || currentBases.second || currentBases.third)
+  const legLiftMs = liftMs(profile.motion, runnersOn)
+  const pitchPrelude = signMs + preludeMs(profile.form, runnersOn) + legLiftMs
+
   // 進行位置を localStorage に保存
   useEffect(() => {
     localStorage.setItem(storageKey, String(idx))
@@ -916,7 +921,9 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
     const pause = broadcast ? broadcastPause(currentEvent, ev) / speed : 0
     // Time to see who is due up after the sides change.
     const cutIn = currentEvent?.type === "half_inning" && idx > 1 ? CUTIN_HOLD_MS / speed : 0
-    const delay = baseDelay + pause + cutIn + (currentEvent?.type === "pitch" && currentEvent.challenge ? challengeMs(broadcast) / speed : 0)
+    // The pitch on screen first goes through its windup or set.
+    const windingUp = currentEvent?.type === "pitch" ? pitchPrelude / speed : 0
+    const delay = baseDelay + windingUp + pause + cutIn + (currentEvent?.type === "pitch" && currentEvent.challenge ? challengeMs(broadcast) / speed : 0)
     const timer = setTimeout(() => {
       if (ev.type === "half_inning") {
         // The side change itself is shown by the due-up cut-in.
@@ -966,7 +973,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
       setIdx(i => i + 1)
     }, delay)
     return () => clearTimeout(timer)
-  }, [idx, events, game, speed, currentEvent, isVisible, paused, broadcast])
+  }, [idx, events, game, speed, currentEvent, isVisible, paused, broadcast, pitchPrelude])
 
   useEffect(() => {
     if (!finishing || idx < events.length) return
@@ -1327,6 +1334,12 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                 batterName={batter}
                 pitchHand={pitchHand}
                 pitcherStyle={profile.style}
+                pitcherForm={profile.form}
+                prelude={pitchPrelude}
+                signQuirk={profile.sign}
+                signMs={signMs}
+                motionQuirk={profile.motion}
+                liftMs={legLiftMs}
                 batterStyle={game.styles?.[batter]?.bat}
                 playResult={displayedPlay?.result}
                 swing={swing}
