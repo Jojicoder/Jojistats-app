@@ -318,11 +318,19 @@ function pitcherThrowHand(events: GameEvent[], pitcherName: string): "L" | "R" |
   return pitch?.pitchHand ?? null
 }
 
+// The files carry no defensive alignment, so rebuild it the way the engine does: each spot goes
+// to the first man in the order who plays it, or failing that to a fixed place in the order.
+function alignment(game: GameData, lineup: string[]): Partial<Record<string, string>> {
+  const natural = new Map(game.boxScore?.batters.map(row => [row.name, row.position]))
+  const order = lineup.slice(0, 8)
+  return Object.fromEntries(Object.entries(FALLBACK_SLOT).map(([code, slot]) =>
+    [code, order.find(name => natural.get(name) === code) ?? order[slot]]))
+}
+
 function defenseNames(game: GameData, ev: PitchEvent | PlayEvent | null): Partial<Record<string, string>> {
   if (!ev) return {}
-  const lineup = ev.isTop ? game.homeLineup : game.awayLineup
   const exported = ev.isTop ? game.homeDefense : game.awayDefense
-  const fielders = exported ?? Object.fromEntries(lineup.slice(0, 8).map((name, i) => [LINEUP_POSITIONS[i], name]))
+  const fielders = exported ?? alignment(game, ev.isTop ? game.homeLineup : game.awayLineup)
   return { ...fielders, P: ev.pitcher }
 }
 
@@ -332,7 +340,7 @@ const GAME_SPEED = 1
 // Every JBL lineup is built with the same 8 fielders plus a DH batting 9th
 // (pitchers never bat) — see southDivisionTeam() in the engine's Teams.cpp,
 // which every team is constructed from.
-const LINEUP_POSITIONS = ["CF", "LF", "1B", "RF", "3B", "SS", "2B", "C", "DH"]
+const FALLBACK_SLOT = { C: 7, "1B": 2, "2B": 5, "3B": 4, SS: 3, LF: 1, CF: 0, RF: 6 }
 
 function announceLogEntry(ev: AdvanceEvent | StolenBaseEvent | PickoffEvent | SubstitutionEvent): Extract<LogEntry, { kind: "announce" }> {
   if (ev.type === "advance") {
@@ -630,6 +638,11 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
     ? currentEvent.isTop ? "away" : "home"
     : null
 
+  // What to expect from the two men facing each other (2027+ games)
+  const pitching = game.traits?.[pitcher]?.pitch
+  const pitcherTag = [pitching?.plan, pitching?.putaway && `Out pitch: ${pitching.putaway}`].filter(Boolean).join(" · ")
+  const batterTag = game.traits?.[batter]?.bat?.approach
+
   // Day form of the two teams, for the small arrow beside a name (2027+ games)
   const dayForm = useMemo(() => {
     const sides = game.form ? [game.form.away, game.form.home] : []
@@ -728,6 +741,8 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
       : null,
     [game, events, idx, currentEvent],
   )
+  // Where the batting side's players stand when it takes the field
+  const battingSpots = useMemo(() => alignment(game, currentTop ? lineups.away : lineups.home), [game, currentTop, lineups])
   const defenders = useMemo(() => defenseNames({
     ...game, awayLineup: lineups.away, homeLineup: lineups.home,
   }, defenseEvent), [game, defenseEvent, lineups])
@@ -1264,8 +1279,8 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                 <span className="flex items-center gap-1">O <CountDots n={currentOuts} max={2} activeColor="bg-red-500" dotSize="h-1.5 w-1.5" inactiveColor="bg-gray-600" /></span>
               </div>
               <div className="min-w-0 flex-1 text-[10px] leading-tight">
-                {pitcher && <p className="truncate"><span className="font-bold text-gray-500">P</span> <span className="font-bold text-white">{pitcher}</span></p>}
-                {batter && <p className="truncate"><span className="font-bold text-gray-500">B</span> <span className="font-bold text-white">{batter}</span></p>}
+                {pitcher && <p className="truncate"><span className="font-bold text-gray-500">P</span> <span className="font-bold text-white">{pitcher}</span>{pitcherTag && <span className="ml-1 text-amber-300">{pitcherTag}</span>}</p>}
+                {batter && <p className="truncate"><span className="font-bold text-gray-500">B</span> <span className="font-bold text-white">{batter}</span>{batterTag && <span className="ml-1 text-sky-300">{batterTag}</span>}</p>}
               </div>
             </div>
           </div>
@@ -1389,6 +1404,11 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                 >
                   {caption.text}
                 </span>
+                {caption.sub && (
+                  <span className="mx-auto mt-1 block w-max max-w-[90vw] rounded-full bg-slate-900/85 px-3 py-1 text-center text-[11px] font-bold text-white/90 md:text-xs">
+                    {caption.sub}
+                  </span>
+                )}
               </div>
             )}
 
@@ -1476,7 +1496,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                         </span>
                       )}
                       <span className="w-8 shrink-0 text-right font-mono text-xs font-bold text-gray-500">
-                        {LINEUP_POSITIONS[i] ?? ""}
+                        {i === 8 ? "DH" : Object.entries(battingSpots).find(([, player]) => player === name)?.[0] ?? ""}
                       </span>
                     </div>
                   )
@@ -1558,6 +1578,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="text-sm font-bold uppercase tracking-widest text-gray-500 shrink-0">P</span>
                         <span className="text-base font-bold text-white truncate">{pitcher}</span>
+                        {pitcherTag && <span className="shrink-0 text-xs font-bold text-amber-300">{pitcherTag}</span>}
                       </div>
                     )}
                     {batter && (
@@ -1565,6 +1586,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                         <div className="flex items-center gap-2 min-w-0">
                           <span className="text-sm font-bold uppercase tracking-widest text-gray-500 shrink-0">B</span>
                           <span className="text-base font-bold text-white truncate">{batter}</span>
+                          {batterTag && <span className="shrink-0 text-xs font-bold text-sky-300">{batterTag}</span>}
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
                           {batterResults.length === 0

@@ -1,6 +1,6 @@
 import type { GameEvent, PlayEvent, PitchEvent } from "./types"
 
-export type Callout = { text: string; tone: "big" | "good" | "bad" | "plain" }
+export type Callout = { text: string; tone: "big" | "good" | "bad" | "plain"; sub?: string }
 
 const RUNS = ["", "", "Two-run", "Three-run"]
 
@@ -11,6 +11,31 @@ function scoreBefore(events: GameEvent[], index: number) {
     if ("score" in event && event.score) return event.score
   }
   return { away: 0, home: 0 }
+}
+
+/** How the last two pitches of a strikeout worked together, when there is something to say. */
+export function strikeoutSetup(events: GameEvent[], index: number): string | null {
+  const play = events[index]
+  if (!play || play.type !== "play") return null
+  const pitches: PitchEvent[] = []
+  for (let i = index - 1; i >= 0 && pitches.length < 2; i--) {
+    const e = events[i]
+    if (e.type !== "pitch" || e.batter !== play.batter) break
+    pitches.push(e)
+  }
+  const [finish, before] = pitches
+  if (!before || finish.pz === undefined || before.pz === undefined) return null
+  const last = finish.pitchType.toLowerCase()
+  const first = before.pitchType.toLowerCase()
+  if (first === last) return `Doubled up on the ${last}`
+  if (before.pz > 3) return `Showed the ${first} up high, then the ${last}`
+  if (before.pz < 2 && finish.pz > 3) return `Went low with the ${first}, then climbed with the ${last}`
+  // Catcher coordinates: a negative x is inside to a right-handed batter.
+  const inside = (before.px ?? 0) * (before.batHand === "L" ? -1 : 1) < -0.55
+  if (inside) return `Crowded him with the ${first}, then the ${last}`
+  if ((before.velo ?? 0) - (finish.velo ?? 0) >= 8) return `Hard ${first}, then the slow ${last}`
+  if ((finish.velo ?? 0) - (before.velo ?? 0) >= 8) return `Slow ${first}, then the ${last} by him`
+  return null
 }
 
 /**
@@ -60,9 +85,10 @@ export function playCaption(events: GameEvent[], index: number, finalInning = 9)
   }
   if (result === "strikes out") {
     const looking = !!last?.swing && !last.swing.offered
-    if (pitches === 3) return { text: "Three-pitch strikeout", tone: "good" }
-    if (pitches >= 9) return { text: `${pitches}-pitch battle ends in a strikeout`, tone: "good" }
-    return { text: looking ? "Rung up looking" : "Strikes out swinging", tone: "plain" }
+    const sub = strikeoutSetup(events, index) ?? undefined
+    if (pitches === 3) return { text: "Three-pitch strikeout", tone: "good", sub }
+    if (pitches >= 9) return { text: `${pitches}-pitch battle ends in a strikeout`, tone: "good", sub }
+    return { text: looking ? "Rung up looking" : "Strikes out swinging", tone: "plain", sub }
   }
   if (result === "walks" || result === "walks intentionally") {
     if (runs > 0) return { text: "Bases-loaded walk forces in a run", tone: "good" }

@@ -178,6 +178,9 @@ export type JblTeamForm = {
 // bat: [stance, crouch, hands, kick, swing, height, bulk]. See PlayerStyle.h in the engine.
 export type JblStyles = Record<string, { pitch?: number[]; bat?: number[] }>
 
+// What a player is like at the plate or on the mound. Only the named tendencies are shown.
+export type JblTraits = Record<string, { bat?: { approach?: string }; pitch?: { plan?: string; putaway?: string } }>
+
 export type JblManager = { name: string; style: string; note: string }
 
 export type JblGameJson = {
@@ -199,6 +202,7 @@ export type JblGameJson = {
   homeDefense?: Record<string, string>
   form?: { away: JblTeamForm; home: JblTeamForm } // 2027+
   styles?: JblStyles // 2027+
+  traits?: JblTraits // 2027+
   managers?: { away: JblManager; home: JblManager } // 2027+
   winPitcher?: string | null
   lossPitcher?: string | null

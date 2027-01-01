@@ -27,6 +27,7 @@ export function normalizeGame(game: JblGameJson): GameData {
     homeDefense: game.homeDefense,
     form: game.form,
     styles: game.styles,
+    traits: game.traits,
     managers: game.managers,
     winPitcher: game.winPitcher,
     lossPitcher: game.lossPitcher,
