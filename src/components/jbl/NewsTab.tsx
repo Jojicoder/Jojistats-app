@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
-import { getJblData, getJblDraft, getJblPlayoffs, jblTeamSlug } from "../../api/jbl"
+import { getJblData, getJblDraft, getJblPlayoffs, getJblStats, getJblTransactions, jblTeamSlug } from "../../api/jbl"
 import { DIVISIONS, DIVISION_NAMES } from "../../sim/jblSeason"
-import { buildDraftNews, buildNews, NEWS_CATEGORY_LABELS, type NewsCategory, type NewsItem } from "./news"
+import { buildDraftNews, buildNews, buildTransactionNews, NEWS_CATEGORY_LABELS, type NewsCategory, type NewsItem } from "./news"
 import type { PlayoffsJson } from "./playoffs"
 import { teamBadge, teamColors } from "./teamTheme"
 import { useKeepJblSeason } from "../../hooks/useKeepJblSeason"
 
 const PAGE_SIZE = 30
-const CATEGORY_ORDER: (NewsCategory | "all")[] = ["all", "offseason", "playoffs", "season", "standings", "streaks", "milestones", "games"]
+const CATEGORY_ORDER: (NewsCategory | "all")[] = ["all", "transactions", "offseason", "playoffs", "season", "standings", "streaks", "milestones", "games"]
 
 const IMPORTANCE_LABEL = { 3: "Top story", 2: "", 1: "" } as const
 
@@ -96,11 +96,15 @@ export default function NewsTab({
       played ? getJblPlayoffs(season) : null,
       // The current season also announces the next draft
       getJblDraft(isCurrent ? undefined : season).catch(() => null),
+      played ? getJblTransactions(season) : [],
+      played ? getJblStats(season) : null,
     ])
-      .then(([data, playoffs, draft]) => {
+      .then(([data, playoffs, draft, moves, stats]) => {
         if (cancelled) return
         const items = data ? buildNews(data.season, playoffs as PlayoffsJson | null, DIVISIONS, DIVISION_NAMES) : []
         if (draft) items.push(...buildDraftNews(draft))
+        // The draft files may already be next season's; prospect ids only match within their own season
+        items.push(...buildTransactionNews(moves, stats, draft?.season === season ? draft.prospects : null))
         setNews(items.sort((a, b) => b.date.localeCompare(a.date) || b.importance - a.importance))
       })
       .catch(() => {

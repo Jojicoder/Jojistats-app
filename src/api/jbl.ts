@@ -379,6 +379,32 @@ export async function getJblSeasonArchive(season: number): Promise<JblSeasonArch
   }
 }
 
+/** One in-season move: a player released and a free agent signed into the same roster seat. */
+export type JblTransaction = {
+  date: string
+  team: string
+  slot: "bench" | "bullpen"
+  released: string
+  signed: string
+  prospectId: number
+}
+
+/** transactions.tsv (no header); empty until the season has a move. */
+export async function getJblTransactions(year?: number): Promise<JblTransaction[]> {
+  try {
+    const response = await cachedFetch(`${await seasonRoot(year)}/transactions.tsv`)
+    // SPA hosts answer missing files with index.html.
+    if (!response.ok || response.contentType.includes("html")) return []
+    return response.text.split("\n").flatMap((line) => {
+      const [date, team, slot, released, signed, prospectId] = line.trimEnd().split("\t")
+      if (!prospectId || (slot !== "bench" && slot !== "bullpen")) return []
+      return [{ date, team, slot, released, signed, prospectId: Number(prospectId) }]
+    })
+  } catch {
+    return []
+  }
+}
+
 /** Engine-published draft files for one season (draft/draft.json etc.). */
 export type JblDraftFiles = { season: number; draft: unknown; prospects: unknown; changes: unknown; progression: unknown | null }
 

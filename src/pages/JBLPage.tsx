@@ -151,7 +151,7 @@ export default function JBLPage() {
 const JBL_INTRO_TABS: readonly { view: JblView; label: string; text: string }[] = [
   { view: "players", label: "Players", text: "Rosters and player stats for the season." },
   { view: "today", label: "Today's Games", text: "Scores and the schedule for each day of the season." },
-  { view: "news", label: "News", text: "Stories built from the schedule, standings, streaks and playoffs." },
+  { view: "news", label: "News", text: "Releases, signings, standings, streaks and playoffs." },
   { view: "standings", label: "Standings", text: "Division standings and team records." },
   { view: "leaders", label: "Leaders", text: "Who leads the league in batting and pitching." },
   { view: "playoffs", label: "Playoffs", text: "The postseason bracket and results." },

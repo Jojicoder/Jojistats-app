@@ -1,3 +1,4 @@
+import type { JblSeasonStats, JblTransaction } from "../../api/jbl"
 import type { JblSeasonJson } from "../../sim/jblJsonTypes"
 import type { PlayoffsJson } from "./playoffs"
 
@@ -5,7 +6,7 @@ import type { PlayoffsJson } from "./playoffs"
 // playoffs.json) — no per-game files are loaded, so it stays cheap. Everything
 // here is deterministic: the same data always produces the same stories.
 
-export type NewsCategory = "offseason" | "season" | "playoffs" | "standings" | "streaks" | "milestones" | "games"
+export type NewsCategory = "offseason" | "transactions" | "season" | "playoffs" | "standings" | "streaks" | "milestones" | "games"
 
 export type NewsItem = {
   id: string
@@ -22,6 +23,7 @@ export type NewsItem = {
 export const NEWS_CATEGORY_LABELS: Record<NewsCategory | "all", string> = {
   all: "All",
   offseason: "Offseason",
+  transactions: "Transactions",
   season: "Season",
   playoffs: "Playoffs",
   standings: "Standings",
@@ -505,4 +507,45 @@ export function buildDraftNews(files: DraftFiles): NewsItem[] {
     })
   }
   return items
+}
+
+// ── In season: releases and signings ─────────────────────────────────────────
+
+/** One story per move. The released player's season totals stop at the release, so they explain it. */
+export function buildTransactionNews(
+  moves: JblTransaction[],
+  stats: JblSeasonStats | null,
+  prospects: unknown,
+): NewsItem[] {
+  const list = (prospects as { prospects?: { id: number; name: string; age: number; position: string; overall: number; potential: number }[] } | null)?.prospects
+  const byId = new Map((list ?? []).map((p) => [p.id, p]))
+
+  return moves.map((move) => {
+    const id = `move-${move.date}-${move.team}-${move.released}`
+    const prospect = byId.get(move.prospectId)
+    let line = ""
+    if (move.slot === "bullpen") {
+      const p = stats?.pitchers.find((row) => row.team === move.team && row.name === move.released)
+      if (p && p.outs > 0) line = ` ${move.released} had a ${((p.er * 27) / p.outs).toFixed(2)} ERA over ${Math.floor(p.outs / 3)}.${p.outs % 3} innings.`
+    } else {
+      const b = stats?.batters.find((row) => row.team === move.team && row.name === move.released)
+      if (b && b.ab > 0) line = ` ${move.released} was batting ${(b.h / b.ab).toFixed(3).replace(/^0/, "")} in ${b.ab} at-bats.`
+    }
+    // A mismatched draft file must not describe someone else
+    const signed = prospect?.name === move.signed
+      ? `${move.signed}, ${prospect.age === 18 ? "an" : "a"} ${prospect.age}-year-old ${prospect.position} rated ${prospect.overall} (ceiling ${prospect.potential}),`
+      : move.signed
+    return {
+      id,
+      date: move.date,
+      category: "transactions" as const,
+      importance: 2 as const,
+      headline: pick(id, [
+        `${move.team} release ${move.released}, sign ${move.signed}`,
+        `${nick(move.team)} sign ${move.signed}, cut ${move.released}`,
+      ]),
+      body: `${signed} takes a ${move.slot} spot on the ${move.team}.${line}`,
+      teams: [move.team],
+    }
+  })
 }
