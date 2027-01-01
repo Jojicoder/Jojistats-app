@@ -17,6 +17,7 @@ import { fixRunnerAdvances } from "./runnerAdvances"
 import { getJblStats, type JblSeasonStats } from "../../api/jbl"
 import { CALLS, sfx, useBallSound } from "../record/ballSound"
 import { gameStorageKey, isGameRevealed, markGameWatched } from "./gameReveal"
+import { pitcherProfile } from "../record/pitcherProfile"
 import { findPlayerId } from "./playerId"
 import DueUpCutIn from "./DueUpCutIn"
 import { dueUpBatters } from "./dueUp"
@@ -635,6 +636,14 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
     }))
     return { pitchHistory, lastP: atBatPitches.at(-1) }
   }, [events, idx, currentEvent])
+  const throwingName = lastP?.pitcher ?? pitcher
+  const throwingTeam = (lastP?.isTop ?? currentTop) ? game.home : game.away
+  const recordedStyle = game.styles?.[throwingName]?.pitch
+  const profile = useMemo(() => {
+    const id = findPlayerId(throwingTeam, throwingName, Number(game.date.slice(0, 4)))?.id
+    return pitcherProfile(id ?? throwingName, recordedStyle)
+  }, [throwingName, throwingTeam, game.date, recordedStyle])
+
   // useMemo on lastP object identity: same pitch event → same incoming reference → no re-animation
   const pitchIncoming = useMemo<PitchDot | undefined>(() => {
     if (!lastP) return undefined
@@ -642,8 +651,8 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
     // to its pitch, retaining the same object through all subsequent advances.
     const next = events[events.indexOf(lastP) + 1]
     const escape = next?.type === "advance" && next.reason !== "balk" ? next.reason : undefined
-    return { escape, px: lastP.px!, pz: lastP.pz!, pitchType: lastP.pitchType, outcome: lastP.outcome, mx: lastP.mx, mz: lastP.mz, velo: lastP.velo }
-  }, [lastP, events])
+    return { shape: profile.shapeFor(lastP.pitchType), escape, px: lastP.px!, pz: lastP.pz!, pitchType: lastP.pitchType, outcome: lastP.outcome, mx: lastP.mx, mz: lastP.mz, velo: lastP.velo }
+  }, [lastP, events, profile])
   const batHand: "L" | "R" = lastP?.batHand ?? "R"
   const pitchHand: "L" | "R" = lastP?.pitchHand ?? "R"
 
@@ -1270,7 +1279,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                 batHand={batHand}
                 batterName={batter}
                 pitchHand={pitchHand}
-                pitcherStyle={game.styles?.[pitcher]?.pitch}
+                pitcherStyle={profile.style}
                 batterStyle={game.styles?.[batter]?.bat}
                 playResult={displayedPlay?.result}
                 swing={swing}

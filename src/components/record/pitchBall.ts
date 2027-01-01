@@ -106,23 +106,24 @@ export function pitchPosition(dot: PitchDot, from: Point, plate: Point, zone: {w
   const across = s * perspective
   const near = perspective
   const look = LOOK[kind] ?? LOOK.fastball
-  const bend = s * (1 - s ** look.late)
+  const shape = dot.shape
+  const bend = s * (1 - s ** (look.late * (shape?.late ?? 1)))
   // Displacement relative to the release-to-plate chord, in feet.
   const gravity = 16.087 * (physicalFlightMs(dot.velo) / 1000) ** 2 * t * (1 - t)
   // The engine signs movementX by throwing hand in catcher coordinates.
   // Only the endpoint uses the existing batter-side zone mapping.
   // Give the curve an early crest before the break. Preserve vertical
   // curves when mx is zero and the recorded direction on sweeping curves.
-  const arch = curve ? s * (1 - s) ** 2 * (0.7 + 0.3 * clamp(-(dot.mz ?? 0) / 16)) : 0
+  const arch = curve ? (shape?.arc ?? 1) * s * (1 - s) ** 2 * (0.7 + 0.3 * clamp(-(dot.mz ?? 0) / 16)) : 0
   // A sinking pitch comes in looking like a fastball and drops away late: it rides a little above
   // the straight line near the plate, then falls onto its spot.
-  const sink = look.sink * s ** 3 * (1 - s)
+  const sink = look.sink * (shape?.sink ?? 1) * s ** 3 * (1 - s)
   // A knuckleball has no spin to steer it, so it flutters on the way in. The recorded break
   // picks where in the flutter each pitch starts, and it still ends on its recorded spot.
   const flutter = kind === "knuckleball" ? Math.sin(Math.PI * s) : 0
-  const wobble = (turns: number, seed: number) => flutter * Math.sin(2 * Math.PI * turns * s + seed)
-  const dx = -(dot.mx ?? 0) / 12 * bend * look.side + 0.4 * wobble(2.2, dot.mz ?? 0)
-  const dz = gravity - (dot.mz ?? 0) / 12 * bend + sink + 0.25 * wobble(1.7, dot.mx ?? 0)
+  const wobble = (turns: number, seed: number) => flutter * Math.sin(2 * Math.PI * turns * (shape?.flutter ?? 1) * s + seed)
+  const dx = -(dot.mx ?? 0) / 12 * bend * look.side * (shape?.side ?? 1) + 0.4 * wobble(2.2, dot.mz ?? 0)
+  const dz = gravity - (dot.mz ?? 0) / 12 * bend * (shape?.vertical ?? 1) + sink + 0.25 * wobble(1.7, dot.mx ?? 0)
   return {
     x: mix(from.x, plate.x, across) + dx * zone.w / 1.66 * near,
     y: mix(from.y, plate.y, across) - dz * zone.h / 2 * near - arch * zone.h,

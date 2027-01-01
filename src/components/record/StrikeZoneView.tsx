@@ -1,3 +1,4 @@
+import type { PitchShape } from "./pitcherProfile"
 import { awaitingReturn, drawPitchBall, drawReturnThrow, flightMs, receiveDelay, returnPose } from "./pitchBall"
 import { baseTiming, drawBasePlay, type BasePlay } from "./basePlay"
 import { drawRunnerCameras } from "./runnerCamera"
@@ -29,6 +30,7 @@ const PITCH_COLOR: Record<string, string> = {
 function pitchColor(t: string): string { return PITCH_COLOR[t.toLowerCase()] ?? "#aaaaaa" }
 
 export type PitchDot = {
+  shape?: PitchShape
   px: number; pz: number
   pitchType: string; outcome: string
   mx?: number; mz?: number
