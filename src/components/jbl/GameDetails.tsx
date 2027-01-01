@@ -1,3 +1,4 @@
+import { alignment, placeRecordedFielder } from "./defense"
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { useSearchParams } from "react-router-dom"
 import AbsReplay from "./AbsReplay"
@@ -319,29 +320,19 @@ function pitcherThrowHand(events: GameEvent[], pitcherName: string): "L" | "R" |
   return pitch?.pitchHand ?? null
 }
 
-// The files carry no defensive alignment, so rebuild it the way the engine does: each spot goes
-// to the first man in the order who plays it, or failing that to a fixed place in the order.
-function alignment(game: GameData, lineup: string[]): Partial<Record<string, string>> {
-  const natural = new Map(game.boxScore?.batters.map(row => [row.name, row.position]))
-  const order = lineup.slice(0, 8)
-  return Object.fromEntries(Object.entries(FALLBACK_SLOT).map(([code, slot]) =>
-    [code, order.find(name => natural.get(name) === code) ?? order[slot]]))
-}
-
 function defenseNames(game: GameData, ev: PitchEvent | PlayEvent | null): Partial<Record<string, string>> {
   if (!ev) return {}
   const exported = ev.isTop ? game.homeDefense : game.awayDefense
-  const fielders = exported ?? alignment(game, ev.isTop ? game.homeLineup : game.awayLineup)
-  return { ...fielders, P: ev.pitcher }
+  const fielders = exported ?? alignment(ev.isTop ? game.homeLineup : game.awayLineup,
+    new Map(game.boxScore?.batters.map(row => [row.name, row.position])))
+  const spots = { ...fielders, P: ev.pitcher }
+  if (ev.type !== "play" || !ev.hit) return spots
+  const end = ev.hit.traj[ev.hit.traj.length - 1]
+  return placeRecordedFielder(spots, ev.fielder, end && { x: end[0], y: end[1] })
 }
 
 // SPEED: pitch=900ms, play=1800ms, inning=700ms
 const GAME_SPEED = 1
-
-// Every JBL lineup is built with the same 8 fielders plus a DH batting 9th
-// (pitchers never bat) — see southDivisionTeam() in the engine's Teams.cpp,
-// which every team is constructed from.
-const FALLBACK_SLOT = { C: 7, "1B": 2, "2B": 5, "3B": 4, SS: 3, LF: 1, CF: 0, RF: 6 }
 
 function announceLogEntry(ev: AdvanceEvent | StolenBaseEvent | PickoffEvent | SubstitutionEvent): Extract<LogEntry, { kind: "announce" }> {
   if (ev.type === "advance") {
@@ -743,7 +734,8 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
     [game, events, idx, currentEvent],
   )
   // Where the batting side's players stand when it takes the field
-  const battingSpots = useMemo(() => alignment(game, currentTop ? lineups.away : lineups.home), [game, currentTop, lineups])
+  const battingSpots = useMemo(() => alignment(currentTop ? lineups.away : lineups.home,
+    new Map(game.boxScore?.batters.map(row => [row.name, row.position]))), [game, currentTop, lineups])
   const defenders = useMemo(() => defenseNames({
     ...game, awayLineup: lineups.away, homeLineup: lineups.home,
   }, defenseEvent), [game, defenseEvent, lineups])

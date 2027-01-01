@@ -4,10 +4,10 @@ import { globSync, readFileSync } from "node:fs"
 import { gunzipSync } from "node:zlib"
 import { fieldTimeline, bags } from "../src/components/record/fieldTimeline.ts"
 
+import { alignment, placeRecordedFielder } from "../src/components/jbl/defense.ts"
 import { parkFor, fenceDistance } from "../src/components/record/ballparks.ts"
 
 const year = process.argv[2] ?? "2026"
-const positions = ["CF", "LF", "1B", "RF", "3B", "SS", "2B", "C"]
 let plays = 0, games = 0, longest = 0
 for (const file of globSync(process.argv[3] ?? `public/jbl/seasons/${year}/**/games/*.json.gz`)) {
   const game = JSON.parse(file.endsWith(".gz") ? gunzipSync(readFileSync(file)) : readFileSync(file))
@@ -16,9 +16,12 @@ for (const file of globSync(process.argv[3] ?? `public/jbl/seasons/${year}/**/ga
     if (!ev.hit || game.events[i - 1]?.outcome !== "in play") continue
     const id = `${game.gameId} event ${i}`
     const lineup = ev.isTop ? game.homeLineup : game.awayLineup
-    const defense = (ev.isTop ? game.homeDefense : game.awayDefense)
-      ?? Object.fromEntries(positions.map((code, index) => [code, lineup[index]]))
-    const code = ev.pitcher === ev.fielder ? "P" : Object.keys(defense).find(k => defense[k] === ev.fielder)
+    // The same spots the replay uses (defense.ts)
+    const end = ev.hit.traj.at(-1)
+    const defense = placeRecordedFielder({ ...((ev.isTop ? game.homeDefense : game.awayDefense)
+      ?? alignment(lineup, new Map(game.boxScore?.batters.map(row => [row.name, row.position])))), P: ev.pitcher },
+      ev.fielder, { x: end[0], y: end[1] })
+    const code = Object.keys(defense).find(k => defense[k] === ev.fielder)
     const { traj, la, ev: velo } = ev.hit
     const park = parkFor(game.venue, game.fence)
     assert(park, game.venue)
