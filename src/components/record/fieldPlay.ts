@@ -43,6 +43,9 @@ export function isGrounder(result: string, launchAngle: number) {
 
 /** The farthest a fielder is shown running to a ball in the air. */
 export const MAX_CATCH_RUN_FT = 70
+export const MAX_WALL_RUN_FT = 110
+const WALL_REACH_FT = 15 // a hit coming down this close to the fence is shown striking it
+const REBOUND_FT = 34
 const FIELDER_RUN_FT_PER_S = 40
 /** A grounder is drawn leaving its first bounce at most this much faster than it was hit. */
 const ROLL_SPEED_FACTOR = 1.25
@@ -84,6 +87,8 @@ export type FieldPlan = {
   /** Where a ball on the ground is picked up; null when it is caught or leaves the park. */
   pickup: Point | null
   fielder: string
+  /** Height (ft) at which a hit struck the outfield fence; absent when it didn't. */
+  wallHeightFt?: number
   /** Where that fielder ends up. */
   fielderTo: Point
   /** How far a ball in the air takes the fielder from his position. */
@@ -131,8 +136,11 @@ function planShape(traj: Point[], result: string, fielderCode?: string, park?: B
     // He stays the one who catches it (the box score says so); the whole hit is turned and
     // shortened toward him, keeping its arc, until it comes down within his reach.
     const run = gap(start, land)
-    if (run > MAX_CATCH_RUN_FT) {
-      const spot = toward(land, start, (run - MAX_CATCH_RUN_FT) / run)
+    // An outfielder going back on a ball at the wall is shown running all the way to it.
+    const atWall = ["LF", "CF", "RF"].includes(fielder) && limit - radius(land) <= 20
+    const maxRun = atWall ? MAX_WALL_RUN_FT : MAX_CATCH_RUN_FT
+    if (run > maxRun) {
+      const spot = toward(land, start, (run - maxRun) / run)
       const scale = radius(spot) / Math.max(1, radius(land))
       const turn = angleOf(spot) - angleOf(land)
       air = air.map((p) => {
@@ -143,6 +151,26 @@ function planShape(traj: Point[], result: string, fielderCode?: string, park?: B
       land = air[air.length - 1]
     }
     return { kind, air, land, pickup: null, fielder, fielderTo: land }
+  }
+
+  // A ball in the air that carries to the wall strikes it and comes back onto the field
+  const carried = kind === "hit" && ["LF", "CF", "RF"].includes(fielder) && distance >= limit - WALL_REACH_FT &&
+    traj.some((p) => (p.z ?? 0) > 12)
+  if (carried) {
+    const degrees = angleOf(end) * 180 / Math.PI
+    const height = park?.fence?.findLast((post) => post[0] <= degrees)?.[2] ?? park?.height ?? 8
+    const stretch = (limit - 1) / distance
+    // Where it was when it got that far, kept on the face of the wall
+    const crossing = traj.find((p) => radius(p) >= limit - 1)?.z ?? end.z ?? 0
+    const strike = Math.max(3, Math.min(height - 1.5, crossing))
+    air = traj.map((p, i) => ({
+      x: p.x * stretch, y: p.y * stretch,
+      z: Math.max(0, (p.z ?? 0) + (strike - (end.z ?? 0)) * (i / (traj.length - 1)) ** 2),
+    }))
+    land = air[air.length - 1]
+    const off = toward({ x: 0, y: 0 }, land, (limit - REBOUND_FT) / Math.max(1, radius(land)))
+    const pickup = toward(off, start, 0.15)
+    return { kind, air, land, pickup, fielder, fielderTo: pickup, wallHeightFt: strike }
   }
 
   // On the ground: the ball keeps rolling on its line until the fielder gets it

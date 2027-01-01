@@ -313,7 +313,7 @@ try {
       make = () => path.join(root, "public/sounds/calls", `${sound.name}.mp3`)
     } else {
       const render = sound.sfx === "glove" ? `window.__renderMitt(${sound.level ?? 80})`
-        : sound.sfx === "swing" || sound.sfx === "slide" || sound.sfx === "cheer" ? `window.__renderSfx(${JSON.stringify(sound.sfx)}, ${sound.level ?? 1})`
+        : sound.sfx === "swing" || sound.sfx === "slide" || sound.sfx === "wall" || sound.sfx === "cheer" ? `window.__renderSfx(${JSON.stringify(sound.sfx)}, ${sound.level ?? 1})`
         : sound.velo !== undefined ? `window.__renderMitt(${Math.round(sound.velo)})`
         : `window.__renderHit(${Math.round(sound.ev ?? 80)}, ${Boolean(sound.foul)})`
       key = render

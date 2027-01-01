@@ -98,6 +98,12 @@ export function playSwing(context: BaseAudioContext) {
   source.stop(now + 0.17)
 }
 
+/** The ball banging off the outfield fence. */
+export function playWall(context: BaseAudioContext) {
+  burst(context, context.destination, noiseBuffer(context), "lowpass", 900, 0.8, 0.8, 0.07)
+  tone(context, context.destination, 140, 55, 0.6, 0.18)
+}
+
 /** A runner sliding: a rough scrape that builds and dies away. */
 export function playSlide(context: BaseAudioContext) {
   const now = context.currentTime
@@ -185,7 +191,7 @@ export const CALLS = {
   "GAME SET": "gameset",
 } as const
 
-export type Sfx = { kind: "glove" | "swing" | "slide" | "cheer" | "call"; level?: number; name?: string }
+export type Sfx = { kind: "glove" | "swing" | "slide" | "wall" | "cheer" | "call"; level?: number; name?: string }
 
 /** Announces a sound for the viewer's speakers (and the video capture). */
 export function sfx(kind: Sfx["kind"], level?: number, name?: string) {
@@ -196,6 +202,7 @@ export function playSfx(context: BaseAudioContext, { kind, level }: Sfx) {
   if (kind === "glove") playMitt(context, level ?? 80)
   else if (kind === "swing") playSwing(context)
   else if (kind === "slide") playSlide(context)
+  else if (kind === "wall") playWall(context)
   else if (kind === "call") return
   else playCheer(context, level ?? 1)
 }
@@ -222,7 +229,7 @@ if ((window as { __videoCapture?: boolean }).__videoCapture) {
   const capture = window as unknown as { __renderHit: unknown; __renderMitt: unknown; __renderSfx: unknown }
   capture.__renderHit = (ev: number, foul: boolean) => render((c) => playHit(c, ev, foul))
   capture.__renderMitt = (velo: number) => render((c) => playMitt(c, velo))
-  capture.__renderSfx = (kind: "swing" | "slide" | "cheer", level: number) =>
+  capture.__renderSfx = (kind: "swing" | "slide" | "wall" | "cheer", level: number) =>
     render((c) => playSfx(c, { kind, level }), kind === "cheer" ? 3.4 + 1.6 * (level ?? 1) : 0.6)
 }
 

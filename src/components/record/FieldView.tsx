@@ -1,4 +1,4 @@
-import type { FencePost } from "./ballparks.ts"
+import { fenceDistance, parkFor, outfieldLayout, type FencePost } from "./ballparks.ts"
 import PlayResult from "./PlayResult"
 import { drawFielder } from "./fielderSprite"
 import { useEffect, useRef } from "react"
@@ -192,6 +192,7 @@ export default function FieldView({
     const reactAt = homer ? airMs * 0.5 : reaction && reaction.kind >= 6 ? finalOut + 65 : flightMs + 75
     const points = plan.air
     const landPt = plan.land
+    const strike = plan.wallHeightFt
     const segLens = [0]
     for (let i = 1; i < points.length; i++) segLens.push(segLens[i - 1] + distance(points[i], points[i - 1]))
     const totalLen = segLens[segLens.length - 1]
@@ -206,6 +207,7 @@ export default function FieldView({
     const sounds: { ms: number; play: () => void }[] = []
     const at = (ms: number, play: () => void) => sounds.push({ ms, play })
     if (!homer) at(flightMs, () => sfx("glove", grounder ? 76 : 80))
+    if (strike != null) at(airMs, () => sfx("wall"))
     for (const { receiver } of throwSegments) at(receiver.catchAt!, () => sfx("glove", 92))
     const banner = resultLabel(result ?? "", runnerAdvances.filter(a => a.result === "out").length)?.main.text
     if (banner && banner in CALLS) at(350, () => sfx("call", undefined, CALLS[banner as keyof typeof CALLS]))
@@ -216,12 +218,25 @@ export default function FieldView({
     }
     sounds.sort((a, b) => a.ms - b.ms)
     let soundIndex = 0
+    const park = parkFor(venue, fence)
+    const jump = caught && distance(primary.start, primary.target) > 40
+    const { x: catchX, y: catchY } = primary.target
+    const angle = Math.atan2(catchX, catchY)
+    const wallHeight = park?.fence?.findLast(post => post[0] <= angle * 180 / Math.PI)?.[2] ?? park?.height
+    const wallCatch = caught && ["LF", "CF", "RF"].includes(primary.code) &&
+      wallHeight != null && fenceDistance(angle, park) - Math.hypot(catchX, catchY) <= 20
+    let layout: ReturnType<typeof outfieldLayout> | undefined
+    const field = document.createElement("canvas")
+    let animateCrowd: ReturnType<typeof drawOutfield>
     const resize = () => {
       const rect = canvas.getBoundingClientRect()
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
       canvas.width = Math.max(1, Math.floor(rect.width * dpr))
       canvas.height = Math.max(1, Math.floor(rect.height * dpr))
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      field.width = canvas.width
+      field.height = canvas.height
+      animateCrowd = undefined
     }
 
     const resizeObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(resize) : null
@@ -238,20 +253,28 @@ export default function FieldView({
 
       const w = canvas.clientWidth || 854
       const h = canvas.clientHeight || 480
-      const scale = Math.max(0.01, Math.min(w / (w >= 720 ? 935 : 600), (h - 60) / (fence ? 460 : 440)))
+      const scale = Math.max(0.01, Math.min(w / (w >= 720 ? 935 : 600), (h - 60) / (venue ? 490 : 440)))
       const cx = w / 2
       const homeY = h - 54
       const project = (p: Point) => ({ x: cx + p.x * scale, y: homeY - p.y * scale })
 
       ctx.clearRect(0, 0, w, h)
-      const bg = ctx.createLinearGradient(0, 0, 0, h)
-      bg.addColorStop(0, "#0f172a")
-      bg.addColorStop(0.48, "#14532d")
-      bg.addColorStop(1, "#0f3f2c")
-      ctx.fillStyle = bg
-      ctx.fillRect(0, 0, w, h)
-
-      drawOutfield(ctx, cx, homeY, scale, venue, wallColor, fence)
+      if (!animateCrowd) {
+        const layer = field.getContext("2d")
+        if (!layer) return
+        layer.setTransform(field.width / w, 0, 0, field.height / h, 0, 0)
+        const bg = layer.createLinearGradient(0, 0, 0, h)
+        bg.addColorStop(0, "#0f172a")
+        bg.addColorStop(0.48, "#14532d")
+        bg.addColorStop(1, "#0f3f2c")
+        layer.fillStyle = bg
+        layer.fillRect(0, 0, w, h)
+        layout = park && outfieldLayout(park, scale, cx, homeY)
+        animateCrowd = drawOutfield(layer, cx, homeY, scale, venue, wallColor, fence)
+      }
+      ctx.drawImage(field, 0, 0, w, h)
+      animateCrowd?.(ctx, elapsed, (homer && elapsed >= airMs * 0.55) ||
+        runners.some(r => r.advance.result === "scored" && elapsed >= r.finishAtMs))
 
       const mound = project({ x: 0, y: 60.5 })
       const base1 = project(firstBase)
@@ -289,9 +312,15 @@ export default function FieldView({
       const segT = segLens[seg + 1] > segLens[seg] ? (targetLen - segLens[seg]) / (segLens[seg + 1] - segLens[seg]) : 0
       // after it comes down, a ball on the ground rolls on to the fielder
       const rolling = plan.pickup && rollMs > 0 && elapsed > airMs
+      const rolled = rolling ? easeOutQuad((elapsed - airMs) / rollMs) : 0
       const ballPos = rolling
-        ? pointLerp(landPt, plan.pickup!, easeOutQuad((elapsed - airMs) / rollMs))
+        ? pointLerp(landPt, plan.pickup!, rolled)
         : pointLerp(points[seg], points[Math.min(seg + 1, points.length - 1)], segT)
+      // Off the wall it drops to the grass and takes one more small hop
+      if (rolling && strike != null) {
+        ballPos.z = rolled < 0.6 ? strike * (1 - (rolled / 0.6) ** 2)
+          : 3 * Math.sin(Math.min(1, (rolled - 0.6) / 0.4) * Math.PI)
+      }
       const chase = Math.min(1, Math.max(0, (elapsed / flightMs - 0.08) / 0.9))
       const activeFielderT = chase * chase * (3 - 2 * chase)
       const sizeOf = (f: Fielder) => Math.max(0.52, scale * (f.active || f.catchAt != null ? 1.1 : 1.02))
@@ -312,9 +341,14 @@ export default function FieldView({
         fielderNow.set(f.code, pointLerp(f.start, f.target, progressOf(f)))
       }
 
+      const onField = (point: Point, f = primary) => layout
+        ? layout.place(project(point), jump && f === primary, wallCatch && f === primary ? wallHeight : undefined)
+        : project(point)
+      // A ball that hits the wall has to reach it, so it isn't held clear like the players
+      const ballProject = homer || strike != null ? project : onField
       const primaryNow = fielderNow.get(primary.code) ?? primary.start
-      const primaryScreen = project(primaryNow)
-      const targetScreen = project(primary.target)
+      const primaryScreen = onField(primaryNow)
+      const targetScreen = onField(primary.target)
       ctx.setLineDash([5, 5])
       ctx.strokeStyle = "rgba(250,204,21,0.78)"
       ctx.lineWidth = 2
@@ -331,7 +365,7 @@ export default function FieldView({
 
       const joints = new Map<Fielder, ReturnType<typeof drawFielder>>()
       for (const f of fielders) {
-        const p = project(fielderNow.get(f.code) ?? f.start)
+        const p = onField(fielderNow.get(f.code) ?? f.start, f)
         const t = progressOf(f)
         const moving = f.active || f.catchAt != null ? t : t / 0.68
         const stride = Math.sin(distance(f.start, f.target) * t * 0.44) * Math.sin(moving * Math.PI)
@@ -403,7 +437,7 @@ export default function FieldView({
       }
 
       for (const f of fielders) {
-        const p = project(fielderNow.get(f.code) ?? f.start)
+        const p = onField(fielderNow.get(f.code) ?? f.start, f)
         ctx.font = `700 ${Math.max(9, 10 * scale)}px sans-serif`
         ctx.textAlign = "center"
         ctx.textBaseline = "middle"
@@ -411,24 +445,31 @@ export default function FieldView({
         const labelW = Math.min(70, Math.max(22, ctx.measureText(label).width + 10))
         const judging = f.base && elapsed > f.catchAt! - 400
         const above = p.y - (judging ? 58 : 32) * sizeOf(f) - 10
-        const labelY = above < 9 ? p.y + 14 : above
+        const boundary = layout?.edge(p.x, labelW / 2) ?? -Infinity
+        const below = above < 9 || above - 9 < boundary
+        // Keep the name beside the player on the infield side, away from
+        // the ball trail leading back toward the plate.
+        const side = p.x < cx ? 1 : -1
+        const labelX = below ? p.x + side * (17 * sizeOf(f) + labelW / 2 + 3) : p.x
+        const labelY = below ? Math.max(p.y - 12 * sizeOf(f),
+          (layout?.edge(labelX, labelW / 2) ?? -Infinity) + 10) : above
         ctx.fillStyle = "rgba(15,23,42,0.82)"
         ctx.beginPath()
-        ctx.roundRect(p.x - labelW / 2, labelY - 8, labelW, 16, 7)
+        ctx.roundRect(labelX - labelW / 2, labelY - 8, labelW, 16, 7)
         ctx.fill()
         ctx.fillStyle = "#ffffff"
-        ctx.fillText(label, p.x, labelY + 0.5)
+        ctx.fillText(label, labelX, labelY + 0.5, labelW - 6)
       }
 
       const trailEnd = Math.max(1, Math.min(points.length - 1, seg + 1))
       ctx.beginPath()
       for (let i = 0; i <= trailEnd; i++) {
-        const p = project(points[i])
+        const p = ballProject(points[i])
         if (i === 0) ctx.moveTo(p.x, p.y)
         else ctx.lineTo(p.x, p.y)
       }
       if (rolling) {
-        const p = project(ballPos)
+        const p = ballProject(ballPos)
         ctx.lineTo(p.x, p.y)
       }
       ctx.strokeStyle = "rgba(254,240,138,0.72)"
@@ -436,7 +477,7 @@ export default function FieldView({
       ctx.stroke()
 
       if (primary.catchAt == null || elapsed < primary.catchAt) {
-        const ballScreen = project(ballPos)
+        const ballScreen = ballProject(ballPos)
         const ballHeight = ballPos.z ?? 0
         const shadowScale = Math.max(0.45, 1 - ballHeight / 170)
         ctx.beginPath()
@@ -459,8 +500,21 @@ export default function FieldView({
       }
 
       if (elapsed >= airMs) {
-        const land = project(landPt)
+        const land = ballProject(landPt)
         const ft = Math.min(1, (elapsed - airMs) / 500)
+        if (strike != null) {
+          // The mark sits on the wall where it struck, with a short burst
+          land.y -= strike * scale * 0.85
+          ctx.beginPath()
+          for (let i = 0; i < 8 && ft < 0.7; i++) {
+            const a = i * Math.PI / 4
+            ctx.moveTo(land.x + Math.cos(a) * (6 + ft * 14) * scale, land.y + Math.sin(a) * (6 + ft * 14) * scale)
+            ctx.lineTo(land.x + Math.cos(a) * (13 + ft * 22) * scale, land.y + Math.sin(a) * (13 + ft * 22) * scale)
+          }
+          ctx.strokeStyle = `rgba(255,255,255,${1 - ft / 0.7})`
+          ctx.lineWidth = 2
+          ctx.stroke()
+        }
         ctx.beginPath()
         ctx.arc(land.x, land.y, 10 * scale * (1 + ft * 0.9), 0, Math.PI * 2)
         ctx.strokeStyle = `rgba(254,240,138,${0.8 * (1 - ft * 0.35)})`
@@ -477,8 +531,8 @@ export default function FieldView({
         for (const seg of throwSegments) {
           if (playElapsed < seg.startMs) continue
           const t = Math.min(1, (playElapsed - seg.startMs) / seg.durMs)
-          const release = project(seg.thrower.target)
-          const glove = project(seg.receiver.target)
+          const release = onField(seg.thrower.target, seg.thrower)
+          const glove = onField(seg.receiver.target, seg.receiver)
           release.x += 13 * seg.thrower.face! * sizeOf(seg.thrower)
           release.y -= 29 * sizeOf(seg.thrower)
           glove.x += 9 * (Math.sign(seg.thrower.target.x - seg.receiver.target.x) || 1) * sizeOf(seg.receiver)

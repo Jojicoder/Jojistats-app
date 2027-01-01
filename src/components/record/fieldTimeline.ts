@@ -65,7 +65,8 @@ export function fieldTimeline(raw: Point[], result: string, launchAngle: number,
   const homer = plan.kind === "homer"
   const grounder = isGrounder(result, launchAngle)
   const airMs = airDuration(grounder, pathLengthFt(plan.air), plan.catchRunFt)
-  const rollMs = rollDuration(plan.rollFt, exitVelo)
+  // A carom is slow enough to be seen coming off the wall
+  const rollMs = Math.max(plan.wallHeightFt == null ? 0 : 800, rollDuration(plan.rollFt, exitVelo))
   const flightMs = airMs + rollMs
   const fielders: Fielder[] = Object.entries(FIELDER_SPOTS).map(([code, start]) => {
     const active = code === plan.fielder

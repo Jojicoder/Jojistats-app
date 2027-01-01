@@ -46,3 +46,55 @@ export function fenceDistance(angle: number, park?: Ballpark) {
   if (degrees <= 25) return park.center + (park.gap - park.center) * degrees / 25
   return park.gap + (park.corner - park.gap) * (degrees - 25) / 20
 }
+
+// Screen-space clearance for the oversized replay figures. Store the lowest
+// wall cap in each pixel column, including both sides of height changes.
+export function outfieldLayout(park: Ballpark, scale: number, cx: number, homeY: number) {
+  const tops = new Float32Array(Math.ceil(cx * 2)).fill(-Infinity)
+  const posts = park.fence ?? Array.from({ length: 91 }, (_, i) =>
+    [i - 45, fenceDistance((i - 45) * Math.PI / 180, park), park.height] as FencePost)
+  const screen = ([angle, r]: FencePost) => ({
+    x: cx + Math.sin(angle * Math.PI / 180) * r * scale,
+    y: homeY - Math.cos(angle * Math.PI / 180) * r * scale,
+  })
+  for (let i = 1; i < posts.length; i++) {
+    const a = screen(posts[i - 1]), b = screen(posts[i])
+    const n = Math.max(1, Math.ceil(Math.abs(b.x - a.x) * 2))
+    for (let j = 0; j <= n; j++) {
+      const x = Math.floor(a.x + (b.x - a.x) * j / n)
+      tops[x] = Math.max(tops[x], a.y + (b.y - a.y) * j / n - posts[i - 1][2] * scale)
+    }
+  }
+  const edge = (x: number, halfWidth: number) => {
+    let y = -Infinity
+    for (let i = Math.max(0, Math.floor(x - halfWidth)); i <= Math.min(tops.length - 1, Math.ceil(x + halfWidth)); i++) {
+      y = Math.max(y, tops[i])
+    }
+    return y
+  }
+  const size = Math.max(0.52, scale * 1.1)
+  // wallHeight (feet) is only given for a catch against the wall.
+  const place = (p: { x: number; y: number }, jump: boolean, wallHeight?: number) => {
+    if (p.y > homeY - 150 * scale) return p
+    // On a catch at the wall he goes right up to its foot: the feet stay on the field side,
+    // while the body and glove may stand against the wall. Otherwise the whole figure is kept clear.
+    const slope = (cx - p.x) / Math.max(1, homeY - p.y)
+    const gap = (dy: number) => {
+      const x = p.x + slope * dy
+      const rail = edge(x, 12 * size)
+      if (wallHeight == null) return p.y + dy - rail - (jump ? 42 : 34) * size - 1
+      return p.y + dy - rail - Math.max(9 * size, wallHeight * scale + 2 * size)
+    }
+    const ease = (wallHeight == null ? 12 : 3) * size
+    if (gap(0) >= ease) return p
+    let lo = -ease, hi = 110 * size
+    for (let i = 0; i < 9; i++) {
+      const mid = (lo + hi) / 2
+      if (gap(mid) < 0) lo = mid
+      else hi = mid
+    }
+    const dy = hi < ease ? (hi + ease) ** 2 / (4 * ease) : hi
+    return { x: p.x + slope * dy, y: p.y + dy }
+  }
+  return { edge, place }
+}

@@ -1,3 +1,5 @@
+import { drawGrassMark, drawWallMark } from "./venueSigns.ts"
+import { drawGrandstand, waveArms } from "./grandstand.ts"
 import { parkFor, type FencePost, fenceDistance } from "./ballparks.ts"
 
 // Local coordinates are feet, with the plate at the origin. Keep one scale
@@ -23,6 +25,7 @@ export function drawOutfield(ctx: CanvasRenderingContext2D, cx: number, homeY: n
   ctx.translate(cx, homeY)
   ctx.scale(scale, scale)
   ctx.lineJoin = "round"
+  const fans = venue ? drawGrandstand(ctx, venue, wallColor, point, heightAt) : []
   ctx.beginPath()
   ctx.moveTo(0, 0)
   edge(0, 0)
@@ -32,9 +35,12 @@ export function drawOutfield(ctx: CanvasRenderingContext2D, cx: number, homeY: n
   ctx.save()
   ctx.clip()
   // Alternating passes of the mower, kept faint under player labels.
+  ctx.save()
   ctx.rotate(park?.fence ? Math.PI / 4 * (park.fence[0][1] % 4) : Math.PI / 4)
   ctx.fillStyle = "#cbffac0b"
   for (let x = -480; x < 480; x += 52) ctx.fillRect(x, -480, 26, 960)
+  ctx.restore()
+  if (venue) drawGrassMark(ctx, venue)
   ctx.restore()
 
   ctx.beginPath()
@@ -45,12 +51,10 @@ export function drawOutfield(ctx: CanvasRenderingContext2D, cx: number, homeY: n
   ctx.fill()
   // Draw each panel up from its footprint. Join the cap at height changes.
   const bearings = park?.fence?.map(p => p[0]) ?? Array.from({ length: 91 }, (_, i) => i - 45)
-  let roof = 0
   const cap = new Path2D()
   for (let i = 1; i < bearings.length; i++) {
     const a = point(bearings[i - 1]), b = point(bearings[i])
     const h = heightAt(bearings[i - 1])
-    roof = Math.min(roof, a.y - h, b.y - h)
     ctx.beginPath()
     ctx.moveTo(a.x, a.y)
     ctx.lineTo(b.x, b.y)
@@ -74,6 +78,7 @@ export function drawOutfield(ctx: CanvasRenderingContext2D, cx: number, homeY: n
   ctx.strokeStyle = "#ffcf5a"
   ctx.lineWidth = 1.6
   ctx.stroke(cap)
+  if (venue) drawWallMark(ctx, venue, point, heightAt)
 
   ctx.beginPath()
   ctx.moveTo(left.x, left.y)
@@ -88,26 +93,12 @@ export function drawOutfield(ctx: CanvasRenderingContext2D, cx: number, homeY: n
     ctx.fillRect(p.x - 1.4, p.y - pole, 2.8, pole)
   }
 
-  if (park && venue) {
-    ctx.textAlign = "center"
-    ctx.textBaseline = "middle"
-    ctx.fillStyle = "#e4edf4"
-    ctx.font = "bold 11px system-ui"
-    ctx.fillText(venue.toUpperCase(), 0, roof - 12)
-    ctx.font = "bold 10px system-ui"
-    // Keep the corner numbers just inside the foul poles.
-    for (const angle of [-45, -25, 0, 25, 45]) {
-      const p = point(angle)
-      const distance = Math.round(Math.hypot(p.x, p.y))
-      const x = p.x - (Math.abs(angle) === 45 ? Math.sign(angle) * 14 : 0)
-      const y = angle ? p.y - Math.max(heightAt(angle), heightAt(angle - 0.01)) - 10 : p.y + 7
-      ctx.fillStyle = "#091c2e"
-      ctx.beginPath()
-      ctx.roundRect(x - 13, y - 6.5, 26, 13, 3)
-      ctx.fill()
-      ctx.fillStyle = "#fff5d4"
-      ctx.fillText(String(distance), x, y)
-    }
-  }
   ctx.restore()
+  return (target: CanvasRenderingContext2D, ms: number, cheer: boolean) => {
+    target.save()
+    target.translate(cx, homeY)
+    target.scale(scale, scale)
+    waveArms(target, fans, ms, cheer)
+    target.restore()
+  }
 }
