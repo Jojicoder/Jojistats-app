@@ -6,6 +6,7 @@ import { sponsorProfiles } from "../record/sponsorProfiles"
 import type { ClubBusiness } from "./business"
 import { loadBusiness } from "./businessData"
 import { COMPANY_IDS, companyResults, partnershipOf, type CompanyId, type FiscalYear } from "./companies"
+import { companyStories } from "./companyStories"
 import { companyCatalog } from "./companyCatalog"
 import { SponsorLogo } from "./SponsorLogo"
 import { Link } from "react-router-dom"
@@ -93,9 +94,10 @@ export default function CompaniesTab({ season }: { season: number }) {
                 <span className="rounded shadow-lg ring-2 ring-white/40"><SponsorLogo id={id} scale={2.5} /></span>
               </span>
               <span className="block p-4">
-              <span className="mt-2 block text-xs font-bold text-slate-500">{companyCatalog[id].industry}</span>
+              <span className="mt-2 block text-xs font-bold text-slate-500">{companyCatalog[id].industry} · Est. {companyStories[id].founded}</span>
+              <span className="block text-sm font-bold text-slate-800">{companyStories[id].signature}</span>
               <span className="mt-1 block font-mono text-sm">
-                {money(latest.sales)} sales · <span className={latest.netProfit < 0 ? "text-red-700" : "text-green-800"}>{money(latest.netProfit)} net</span>
+                {money(latest.sales)} sales · <span className={latest.netProfit < 0 ? "text-red-700" : "text-emerald-800"}>{money(latest.netProfit)} net</span>
               </span>
               {market && (
                 <span className="block text-sm">
@@ -113,10 +115,22 @@ export default function CompaniesTab({ season }: { season: number }) {
   )
 }
 
+/** The company's mark, on its own. */
+function Mark({ id, className, color }: { id: CompanyId; className: string; color: string }) {
+  return (
+    <svg viewBox="-0.5 -0.5 13 13" aria-hidden="true" className={className} fill={color} stroke={color} strokeWidth="0.35">
+      <path d={brands[id].mark} />
+    </svg>
+  )
+}
+
+const card = "rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5"
+
 function CompanySite({ id, books, season, market, onBack }: { id: CompanyId; books: Books; season: number; market: Market | null; onBack: () => void }) {
   const brand = brands[id]
   const entry = companyCatalog[id]
   const profile = sponsorProfiles[id]
+  const story = companyStories[id]
   const years = companyResults(id, books.lastYear, books.finished)
   const latest = years.at(-1)!
   const before = years.at(-2)!
@@ -125,85 +139,96 @@ function CompanySite({ id, books, season, market, onBack }: { id: CompanyId; boo
   const top = [...latest.lines].sort((a, b) => b.profit - a.profit)[0]
   const grown = latest.lines.map((l, i) => ({ name: l.name, by: l.sales / before.lines[i].sales }))
     .sort((a, b) => b.by - a.by)[0]
-  const peak = Math.max(...years.map((y) => y.sales))
+  const quotes = market?.quotes.get(id)
+  const figures: [string, string, React.ReactNode][] = [
+    [`${latest.year} sales`, money(latest.sales), `${change(latest.sales, before.sales)} on ${before.year}`],
+    [latest.netProfit < 0 ? "Net loss" : "Net profit", money(Math.abs(latest.netProfit)),
+      `${Math.round(latest.netProfit / latest.sales * 100)}% of sales`],
+    ["People", profile.employees.toLocaleString("en-US"), profile.headquarters],
+    ...(quotes ? [["Share price", `$${quotes.at(-1)!.price.toFixed(2)}`,
+      <>This month <Change value={moveOver(quotes, 21)} /></>] as [string, string, React.ReactNode]] : []),
+  ]
 
   return (
     <div className="space-y-4">
       <button type="button" onClick={onBack} className="text-sm font-bold text-slate-600 hover:underline">← All companies</button>
-      <article className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
-        <div className="px-5 py-8" style={{ background: brand.panel, color: brand.ink }}>
-          <SponsorLogo id={id} scale={4} />
-          <p className="mt-4 max-w-xl text-lg font-bold">{entry.about}</p>
-          <p className="mt-2 text-sm opacity-80">{entry.industry} · {profile.headquarters} · {profile.employees.toLocaleString("en-US")} employees</p>
-        </div>
 
-        {market && (
-          <section className="border-b border-gray-100 p-5">
-            <h2 className="jbl-section">Share price</h2>
-            <p className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
-              <span className="font-mono text-3xl font-extrabold">${market.quotes.get(id)!.at(-1)!.price.toFixed(2)}</span>
-              {([["Day", 1], ["Week", 5], ["Month", 21]] as const).map(([label, days]) => (
-                <span key={label}>{label} <Change value={moveOver(market.quotes.get(id)!, days)} /></span>
-              ))}
-            </p>
-            <PriceChart quotes={market.quotes.get(id)!} />
-            {market.economy.events.filter((e) => e.company === id).slice(-3).reverse().map((e) => (
-              <p key={e.id} className="mt-2 text-sm"><span className="text-xs text-slate-500">{e.date}</span> <b>{e.headline}.</b> {e.body}</p>
+      <div className="relative overflow-hidden rounded-2xl px-6 py-10 shadow-sm sm:px-10 sm:py-14" style={{ background: brand.panel, color: brand.ink }}>
+        <Mark id={id} color={brand.ink} className="pointer-events-none absolute -bottom-16 -right-10 h-80 w-80 -rotate-12 opacity-10 sm:h-[26rem] sm:w-[26rem]" />
+        <div className="relative">
+          <SponsorLogo id={id} scale={3} />
+          <p className="mt-6 max-w-2xl text-3xl font-extrabold leading-tight sm:text-4xl">{entry.about}</p>
+          <p className="mt-4 flex flex-wrap gap-2 text-xs font-bold uppercase tracking-wide">
+            {[entry.industry, profile.headquarters, ...(club && !club.endedOn ? [`Partner of the ${club.team}`] : [])].map((tag) => (
+              <span key={tag} className="rounded-full border px-3 py-1" style={{ borderColor: brand.ink }}>{tag}</span>
             ))}
-          </section>
-        )}
-
-        <section className="p-5">
-          <h2 className="jbl-section">What we do</h2>
-          <div className="mt-2 grid gap-3 sm:grid-cols-3">
-            {latest.lines.map((l) => (
-              <div key={l.name} className="rounded-lg border-t-4 bg-slate-50 p-3" style={{ borderColor: brand.panel }}>
-                <h3 className="font-bold">{l.name}</h3>
-                <p className="text-sm text-slate-600">{Math.round(l.sales / latest.sales * 100)}% of sales</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="border-t border-gray-100 p-5">
-          <h2 className="jbl-section">{latest.year} results</h2>
-          <p className="mt-1 text-sm text-slate-600">
-            Sales were {money(latest.sales)} ({change(latest.sales, before.sales)}) and net {latest.netProfit < 0 ? "loss" : "profit"} was {money(Math.abs(latest.netProfit))}.
-            {" "}{top.profit > 0 ? `${top.name} earned the most, ${money(top.profit)}.` : "No line made money."}
-            {" "}{grown.by > 1 ? `${grown.name} grew fastest (${change(grown.by, 1)}).` : "Sales fell in every line."}
           </p>
-          <table className="mt-3 w-full text-sm">
-            <thead>
-              <tr className="border-b border-gray-200 text-xs text-slate-500">
-                <th className="py-1 text-left">Line of business</th><th className="text-right">Sales</th>
-                <th className="text-right">Profit</th><th className="text-right">Margin</th>
-              </tr>
-            </thead>
-            <tbody>
-              {latest.lines.map((l) => (
-                <tr key={l.name} className="border-b border-gray-50">
-                  <td className="py-1.5">{l.name}</td>
-                  <td className="text-right font-mono">{money(l.sales)}</td>
-                  <td className={`text-right font-mono ${l.profit < 0 ? "text-red-700" : ""}`}>{money(l.profit)}</td>
-                  <td className="text-right font-mono text-slate-500">{Math.round(l.profit / l.sales * 100)}%</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {latest.partnership && (
-            <p className="mt-2 text-xs text-slate-500">
-              The board at {latest.partnership.venue} cost {money(latest.partnership.annualUsd)}, taken from operating profit of {money(latest.operatingProfit)},
-              and {latest.ballparkSales >= 0 ? "added" : "did not pay off: sales were down"} {money(Math.abs(latest.ballparkSales))}{latest.ballparkSales >= 0 ? " in sales" : ""}.
-            </p>
-          )}
-          <History years={years} peak={peak} color={brand.panel} />
-        </section>
+        </div>
+      </div>
 
-        <section className="border-t border-gray-100 p-5">
+      <section className="grid overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 md:grid-cols-2">
+        <div className="p-5 sm:p-6">
+          <h2 className="jbl-section">Our story · Est. {story.founded}</h2>
+          <p className="mt-2 leading-relaxed text-slate-700">{story.origin}</p>
+        </div>
+        <div className="border-t border-slate-200 bg-slate-50 p-5 sm:p-6 md:border-l md:border-t-0">
+          <h2 className="jbl-section">Our signature</h2>
+          <p className="mt-2 text-xl font-extrabold text-slate-900">{story.signature}</p>
+          <p className="mt-2 text-sm leading-relaxed text-slate-700"><b>Our pitch for baseball fans</b> · {story.proposal}</p>
+        </div>
+      </section>
+
+      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {figures.map(([label, value, note]) => (
+          <div key={label} className="rounded-2xl border-t-4 bg-white p-4 shadow-sm ring-1 ring-black/5" style={{ borderTopColor: brand.panel }}>
+            <dt className="text-xs font-bold uppercase tracking-wide text-slate-500">{label}</dt>
+            <dd className="mt-1 font-mono text-2xl font-extrabold sm:text-3xl">{value}</dd>
+            <dd className="text-xs text-slate-500">{note}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <section className={card}>
+        <h2 className="jbl-section">What we do</h2>
+        <div className="mt-3 grid gap-3 md:grid-cols-3">
+          {latest.lines.map((l) => {
+            const share = Math.round(l.sales / latest.sales * 100)
+            return (
+              <div key={l.name} className="relative overflow-hidden rounded-xl p-5" style={{ background: brand.panel, color: brand.ink }}>
+                <Mark id={id} color={brand.ink} className="pointer-events-none absolute -right-4 -top-4 h-24 w-24 opacity-15" />
+                <p className="text-5xl font-extrabold">{share}<span className="text-2xl">%</span></p>
+                <h3 className="mt-2 text-lg font-bold leading-tight">{l.name}</h3>
+                <p className="text-sm opacity-80">of sales · {Math.round(l.profit / l.sales * 100)}% margin</p>
+                <span className="mt-3 block h-1.5 rounded-full border" style={{ borderColor: brand.ink }}>
+                  <span className="block h-full rounded-full" style={{ width: `${share}%`, background: brand.ink }} />
+                </span>
+              </div>
+            )
+          })}
+        </div>
+      </section>
+
+      <section className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
+        {club && !club.endedOn && (
+          // The board as it hangs on the outfield wall
+          <div aria-hidden="true">
+            <div className="flex justify-center bg-gradient-to-b from-sky-200 to-sky-100 pt-8">
+              <div className="flex w-full justify-center border-t-8 border-[#e9c63f] bg-[#173d2c] py-5">
+                <span className="rounded shadow-lg"><SponsorLogo id={id} scale={3.5} /></span>
+              </div>
+            </div>
+            <div className="h-3 bg-[#b9804f]" />
+            <div className="h-8 bg-[repeating-linear-gradient(90deg,#3d8b4e_0_40px,#46995a_40px_80px)]" />
+          </div>
+        )}
+        <div className="p-5">
           <h2 className="jbl-section">At the ballpark</h2>
           <p className="mt-1 text-sm">
             {club?.endedOn ? `Our partnership with the ${club.team} ended on ${club.endedOn}.`
               : club ? `Proud partner of the ${club.team}. Find our board at ${club.venue} in ${season}.` : `We have no JBL board in ${season}.`}
+          </p>
+          <p className="mt-2 text-sm text-slate-600">
+            Annual sponsorship budget across all partners <b>{profile.annualSponsorshipBudgetUsd.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })}</b>
           </p>
           <Awards id={id} season={season} />
           {troubles.map((t) => (
@@ -213,8 +238,62 @@ function CompanySite({ id, books, season, market, onBack }: { id: CompanyId; boo
               <p>{t.body}</p>
             </div>
           ))}
+        </div>
+      </section>
+
+      {quotes && market && (
+        <section className={card}>
+          <h2 className="jbl-section">Share price</h2>
+          <p className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
+            <span className="font-mono text-3xl font-extrabold">${quotes.at(-1)!.price.toFixed(2)}</span>
+            {([["Day", 1], ["Week", 5], ["Month", 21]] as const).map(([label, days]) => (
+              <span key={label}>{label} <Change value={moveOver(quotes, days)} /></span>
+            ))}
+          </p>
+          <PriceChart quotes={quotes} />
+          {market.economy.events.filter((e) => e.company === id).slice(-3).reverse().map((e) => (
+            <p key={e.id} className="mt-2 text-sm"><span className="text-xs text-slate-500">{e.date}</span> <b>{e.headline}.</b> {e.body}</p>
+          ))}
         </section>
-      </article>
+      )}
+
+      <section className={card}>
+        <h2 className="jbl-section">{latest.year} results</h2>
+        <p className="mt-1 text-sm text-slate-600">
+          Sales were {money(latest.sales)} ({change(latest.sales, before.sales)}) and net {latest.netProfit < 0 ? "loss" : "profit"} was {money(Math.abs(latest.netProfit))}.
+          {" "}{top.profit > 0 ? `${top.name} earned the most, ${money(top.profit)}.` : "No line made money."}
+          {" "}{grown.by > 1 ? `${grown.name} grew fastest (${change(grown.by, 1)}).` : "Sales fell in every line."}
+        </p>
+        <div className="mt-3 grid gap-6 lg:grid-cols-2">
+          <div>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-gray-200 text-xs text-slate-500">
+                  <th className="py-1 text-left">Line of business</th><th className="text-right">Sales</th>
+                  <th className="text-right">Profit</th><th className="text-right">Margin</th>
+                </tr>
+              </thead>
+              <tbody>
+                {latest.lines.map((l) => (
+                  <tr key={l.name} className="border-b border-gray-50">
+                    <td className="py-1.5">{l.name}</td>
+                    <td className="text-right font-mono">{money(l.sales)}</td>
+                    <td className={`text-right font-mono ${l.profit < 0 ? "text-red-700" : ""}`}>{money(l.profit)}</td>
+                    <td className="text-right font-mono text-slate-500">{Math.round(l.profit / l.sales * 100)}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {latest.partnership && (
+              <p className="mt-2 text-xs text-slate-500">
+                The board at {latest.partnership.venue} cost {money(latest.partnership.annualUsd)}, taken from operating profit of {money(latest.operatingProfit)},
+                and {latest.ballparkSales >= 0 ? "added" : "did not pay off: sales were down"} {money(Math.abs(latest.ballparkSales))}{latest.ballparkSales >= 0 ? " in sales" : ""}.
+              </p>
+            )}
+          </div>
+          <History years={years} color={brand.panel} />
+        </div>
+      </section>
     </div>
   )
 }
@@ -241,23 +320,25 @@ function Awards({ id, season }: { id: CompanyId; season: number }) {
   )
 }
 
-function History({ years, peak, color }: { years: FiscalYear[]; peak: number; color: string }) {
+function History({ years, color }: { years: FiscalYear[]; color: string }) {
+  const shown = years.slice(-5)
+  const peak = Math.max(...shown.map((y) => y.sales))
   return (
-    <>
-      <h3 className="mt-5 font-bold">Five-year record</h3>
-      <ul className="mt-1 text-sm">
-        {years.slice(-5).map((y) => (
-          <li key={y.year} className="grid grid-cols-[3rem_1fr_5rem_5rem] items-center gap-3 py-1">
-            <span className="font-mono text-slate-500">{y.year}</span>
-            <span className="h-3 rounded bg-slate-100">
-              <span className="block h-3 rounded ring-1 ring-black/20" style={{ width: `${y.sales / peak * 100}%`, background: color }} />
+    <div>
+      <h3 className="font-bold">Five-year record</h3>
+      <ul className="mt-2 grid grid-cols-5 items-end gap-2 text-center">
+        {shown.map((y) => (
+          <li key={y.year}>
+            <span className="block font-mono text-xs">{money(y.sales)}</span>
+            <span className="mt-1 flex h-36 items-end">
+              <span className="block w-full rounded-t ring-1 ring-black/20" style={{ height: `${y.sales / peak * 100}%`, background: color }} />
             </span>
-            <span className="text-right font-mono">{money(y.sales)}</span>
-            <span className={`text-right font-mono ${y.netProfit < 0 ? "text-red-700" : "text-green-800"}`}>{money(y.netProfit)}</span>
+            <span className="mt-1 block font-mono text-xs text-slate-500">{y.year}</span>
+            <span className={`block font-mono text-xs ${y.netProfit < 0 ? "text-red-700" : "text-emerald-800"}`}>{money(y.netProfit)}</span>
           </li>
         ))}
       </ul>
-      <p className="mt-1 text-xs text-slate-500">Bars show sales; the last column is net profit.</p>
-    </>
+      <p className="mt-1 text-xs text-slate-500">Bars show sales; the figure under each year is net profit.</p>
+    </div>
   )
 }
