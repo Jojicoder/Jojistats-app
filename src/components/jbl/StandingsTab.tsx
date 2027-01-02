@@ -3,8 +3,9 @@ import { Link } from "react-router-dom"
 import { getJblData, type JblStandingLeague } from "../../api/jbl"
 import { ALL_TEAMS } from "../../sim/jblSeason"
 import { fmtAvg } from "./stats"
-import { teamBadge, teamColors } from "./teamTheme"
+import { teamBadge, teamColors, teamLogoUrl } from "./teamTheme"
 import type { SimTeam } from "./types"
+import { clubTones } from "./clubStyle"
 import { compareRecord } from "./playoffs"
 import { useKeepJblSeason } from "../../hooks/useKeepJblSeason"
 
@@ -31,16 +32,27 @@ function StandingsCard({
   const sorted = sortStandingsTeams(teams)
   const leader = sorted.find((team) => team.hasStats)
   const second = sorted[1]
+  const tones = clubTones(leader?.name ?? "")
   const gap = leader && second ? ((leader.wins - second.wins) + (second.losses - leader.losses)) / 2 : 0
 
   return (
     <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
-      <div className="px-4 py-3">
-        <h3 className="jbl-section">{title}</h3>
+      <div className="relative overflow-hidden px-4 py-4 text-white" style={tones.band}>
+        {leader && <img src={teamLogoUrl(leader.name)} alt="" className="pointer-events-none absolute -right-4 -top-6 h-36 w-36 object-contain opacity-25" />}
+        <p className="text-xs font-bold uppercase tracking-[0.25em] opacity-75">{title}</p>
+        {leader && (
+          <div className="relative mt-2 flex items-center gap-3">
+            <img src={teamLogoUrl(leader.name)} alt="" className="h-16 w-16 object-contain drop-shadow-lg" />
+            <div>
+              <p className="display-type text-2xl leading-tight">{leader.name}</p>
+              <p className="display-type text-3xl leading-none" style={{ color: tones.glow }}>{leader.wins}–{leader.losses}</p>
+            </div>
+          </div>
+        )}
         {leader && second?.hasStats && (
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-2 text-sm opacity-85">
             {leader.pct === second.pct ? "Tied for first by winning percentage" :
-              gap > 0 ? `${leader.name} · ${gap} ${gap === 1 ? "game" : "games"} ahead` : `${leader.name} lead on win percentage`}
+              gap > 0 ? `${gap} ${gap === 1 ? "game" : "games"} ahead` : "Ahead on win percentage"}
           </p>
         )}
       </div>
@@ -71,7 +83,7 @@ function StandingsCard({
                   isSelected ? "border-l-4 border-l-green-900 bg-green-50" : ""
                 }`}
               >
-                <td className="px-2 py-3.5 sm:px-3">
+                <td className="px-2 py-3.5 sm:px-3" style={{ boxShadow: `inset 5px 0 0 ${clubTones(team.name).dark}` }}>
                   <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                     {teamBadge(team.name, "md")}
                     <Link
@@ -87,6 +99,9 @@ function StandingsCard({
                 <td className="px-1.5 py-3.5 text-right sm:px-2 font-mono text-gray-500">{team.losses}</td>
                 <td className="px-1.5 py-3.5 text-right sm:px-2 font-mono text-gray-500">
                   {team.hasStats ? fmtAvg(team.pct) : "—"}
+                  <span className="mt-1 block h-1.5 w-12 rounded bg-slate-100 sm:ml-auto">
+                    <span className="block h-1.5 rounded" style={{ width: `${team.pct * 100}%`, background: clubTones(team.name).dark }} />
+                  </span>
                 </td>
                 <td className="px-2 py-3.5 sm:px-3 text-right font-mono text-gray-400">{gb}</td>
               </tr>
@@ -150,7 +165,7 @@ function WildCardCard({ standings, selectedTeamId }: { standings: JblStandingLea
                 team.id === selectedTeamId ? "border-l-4 border-l-green-900 bg-green-50" : ""
               }`}
             >
-              <td className="px-2 py-3 font-mono sm:px-4 text-xs text-gray-400">{rank}</td>
+              <td className="px-2 py-3 font-mono sm:px-4 text-xs text-gray-400" style={{ boxShadow: `inset 5px 0 0 ${clubTones(team.name).dark}` }}>{rank}</td>
               <td className="py-3">
                 <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                   <span className="hidden sm:inline-flex">{teamBadge(team.name, "lg")}</span>

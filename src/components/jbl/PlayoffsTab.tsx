@@ -1,3 +1,4 @@
+import ChampionBanner from "./ChampionBanner"
 import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { getJblData, getJblPlayoffs, type JblStandingLeague } from "../../api/jbl"
@@ -126,15 +127,7 @@ export default function PlayoffsTab({ season }: { season: number }) {
         <p className="mt-1 text-sm text-gray-500">
           {playoffs ? "Series scores show wins. Open a game below each matchup for the box score." : "Projected bracket based on the current standings."}
         </p>
-        {bracket.champion && (
-          <div className="mt-4 flex items-center gap-3 rounded-xl bg-amber-50 px-4 py-3 ring-1 ring-amber-200">
-            {teamBadge(bracket.champion.name, "xl")}
-            <div>
-              <div className="text-[10px] font-black uppercase tracking-widest text-amber-700">Champion</div>
-              <div className="display-type text-3xl text-gray-900">{bracket.champion.name}</div>
-            </div>
-          </div>
-        )}
+        {bracket.champion && <ChampionBanner team={bracket.champion.name} />}
         {!playoffs && (
           <p className="mt-3 text-xs text-gray-400">
             Game links appear as series results are published.

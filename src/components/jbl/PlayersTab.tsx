@@ -16,6 +16,10 @@ import { filterRevealedGames, isGameTimeRevealed } from "./gameReveal"
 import { POOL_VERSION, poolSnapshot, type PoolSnapshot } from "./pool"
 import JBLTrendChart from "./JBLTrendChart"
 import JBLGameLog from "./JBLGameLog"
+import { clubTones } from "./clubStyle"
+import { battingHighlights, clubLeaders, ordinal, pitchingHighlights, playerRanks } from "./insights"
+import { findPlayerId } from "./playerId"
+import { useRatings } from "./useRatings"
 import PlayerStyleCard from "./PlayerStyleCard"
 import { jblPercentiles, jblPitchTypes, jblSplits, jblSprayChart, jblZoneGrid, type Side } from "./analysis"
 import PitchTypeTable from "./PitchTypeTable"
@@ -37,7 +41,7 @@ function PlayerLink({ player }: { player: SimBatter | SimPitcher }) {
 
 // ── Batting ────────────────────────────────────────────────────────────────
 
-export function BattingView({ batters }: { batters: SimBatter[] }) {
+export function BattingView({ batters, season }: { batters: SimBatter[]; season: number }) {
   return (
     <div className="rounded-2xl bg-white shadow-sm overflow-hidden">
       <div className="px-4 py-3 border-b border-gray-100">
@@ -68,7 +72,7 @@ export function BattingView({ batters }: { batters: SimBatter[] }) {
               return (
                 <tr key={`${p.team}-${p.name}`} className="border-b border-gray-50 last:border-0 hover:bg-gray-50 transition-colors">
                   <td className="py-2.5 pl-4 pr-2 text-gray-400 font-mono text-xs">{i + 1}</td>
-                  <td className="py-2.5 px-2 font-semibold text-gray-800 whitespace-nowrap"><PlayerLink player={p} /></td>
+                  <td className="py-1.5 px-2 font-semibold text-gray-800 whitespace-nowrap"><span className="flex items-center gap-2"><PlayerPortrait team={p.team} name={p.name} season={season} size="row" /><PlayerLink player={p} /></span></td>
                   <td className="py-2.5 px-2">{teamBadge(p.team)}</td>
                   <td className="py-2.5 px-3 text-right font-mono font-bold text-blue-700">{fmtAvg(p.avg)}</td>
                   <td className="py-2.5 px-3 text-right font-mono text-gray-700">{fmtAvg(p.obp)}</td>
@@ -93,7 +97,7 @@ export function BattingView({ batters }: { batters: SimBatter[] }) {
 
 // ── Pitching ───────────────────────────────────────────────────────────────
 
-export function PitchingView({ pitchers }: { pitchers: SimPitcher[] }) {
+export function PitchingView({ pitchers, season }: { pitchers: SimPitcher[]; season: number }) {
   return (
     <div className="rounded-2xl bg-white shadow-sm overflow-hidden">
       <div className="px-4 py-3 border-b border-gray-100">
@@ -126,7 +130,7 @@ export function PitchingView({ pitchers }: { pitchers: SimPitcher[] }) {
               return (
                 <tr key={`${p.team}-${p.name}`} className="border-b border-gray-50 last:border-0 hover:bg-gray-50 transition-colors">
                   <td className="py-2.5 pl-4 pr-2 text-gray-400 font-mono text-xs">{i + 1}</td>
-                  <td className="py-2.5 px-2 font-semibold text-gray-800 whitespace-nowrap"><PlayerLink player={p} /></td>
+                  <td className="py-1.5 px-2 font-semibold text-gray-800 whitespace-nowrap"><span className="flex items-center gap-2"><PlayerPortrait team={p.team} name={p.name} season={season} size="row" /><PlayerLink player={p} /></span></td>
                   <td className="py-2.5 px-2">{teamBadge(p.team)}</td>
                   <td className={`py-2.5 px-3 text-right font-bold text-xs ${roleColor}`}>{role}</td>
                   <td className="py-2.5 px-3 text-right font-mono text-gray-700">{p.w}</td>
@@ -145,6 +149,36 @@ export function PitchingView({ pitchers }: { pitchers: SimPitcher[] }) {
           </tbody>
         </table>
       </div>
+    </div>
+  )
+}
+
+// ── League spotlight ───────────────────────────────────────────────────────
+
+function Spotlight({ batters, pitchers, season, mode }: { batters: SimBatter[]; pitchers: SimPitcher[]; season: number; mode: SimPlayerMode }) {
+  const keepSeason = useKeepJblSeason()
+  const games = Math.max(1, ...batters.map((p) => p.games))
+  const wanted = mode === "batting"
+    ? ["Batting average", "Home runs", "Runs batted in", "OPS"]
+    : ["Earned run average", "Wins", "Saves", "Strikeouts per 9"]
+  const leaders = clubLeaders(batters, pitchers, games).filter((leader) => wanted.includes(leader.label))
+
+  return (
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {leaders.map((leader) => {
+        const tones = clubTones(leader.team)
+        return (
+          <Link key={leader.label} to={keepSeason(`/jbl?${new URLSearchParams({ view: "players", team: leader.team, player: leader.name })}`)}
+            className="flex flex-col items-center rounded-2xl px-3 py-4 text-center text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg"
+            style={{ ...tones.band, borderBottom: `4px solid ${tones.bright}` }}>
+            <p className="text-xs font-bold uppercase tracking-widest" style={{ color: tones.glow }}>{leader.label}</p>
+            <div className="my-2"><PlayerPortrait team={leader.team} name={leader.name} season={season} size="leader" /></div>
+            <p className="text-3xl font-extrabold tabular-nums">{leader.value}</p>
+            <p className="mt-1 max-w-full truncate text-sm font-bold">{leader.name}</p>
+            <p className="max-w-full truncate text-xs text-white/75">{leader.team}</p>
+          </Link>
+        )
+      })}
     </div>
   )
 }
@@ -213,12 +247,16 @@ function Analysis({ games, league, side, team, name }: { games: JblGameJson[]; l
 type RosterSort = "az" | "pos" | "num"
 
 function RosterSidebar({
+  teamName,
+  season,
   entries,
   selectedName,
   rosterSort,
   onSortChange,
   onSelect,
 }: {
+  teamName: string
+  season: number
   entries: RosterEntry[]
   selectedName: string | null
   rosterSort: RosterSort
@@ -258,22 +296,23 @@ function RosterSidebar({
               key={`${entry.kind}-${entry.name}`}
               type="button"
               onClick={() => onSelect(entry.name)}
-              className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition ${
-                isSelected ? "bg-green-900" : "bg-[#f7f8f3] hover:bg-[#eef0e9]"
+              className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition ${
+                isSelected ? "" : "bg-[#f7f8f3] hover:bg-[#eef0e9]"
               }`}
+              style={isSelected ? clubTones(teamName).band : undefined}
             >
-              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-base font-bold ${
-                isSelected ? "bg-green-700 text-white" : "border-2 border-green-700 bg-white text-green-800"
-              }`}>
-                {entry.data.jerseyNumber ?? "—"}
-              </span>
-              <span className="min-w-0">
+              <PlayerPortrait team={teamName} name={entry.name} season={season} size="award" />
+              <span className="min-w-0 flex-1">
                 <span className={`block truncate text-base font-bold ${isSelected ? "text-white" : "text-gray-900"}`}>
                   {entry.name}
                 </span>
-                <span className={`text-sm ${isSelected ? "text-green-300" : "text-gray-500"}`}>
-                  {entry.role}
+                <span className={`text-sm ${isSelected ? "text-white/75" : "text-gray-500"}`}>
+                  {entry.data.jerseyNumber ? `#${entry.data.jerseyNumber} · ` : ""}{entry.role}
                 </span>
+              </span>
+              <span className={`shrink-0 text-right ${isSelected ? "text-white" : "text-gray-900"}`}>
+                <span className={`block text-[10px] font-bold uppercase ${isSelected ? "text-white/70" : "text-gray-400"}`}>{entry.kind === "batter" ? "AVG" : "ERA"}</span>
+                <span className="block text-sm font-extrabold tabular-nums">{entry.kind === "batter" ? fmtAvg(entry.data.avg) : entry.data.era.toFixed(2)}</span>
               </span>
             </button>
           )
@@ -293,7 +332,11 @@ function PlayerDetail({
   league,
   teamAvgHitting,
   teamAvgEra,
+  leagueBatters,
+  leaguePitchers,
 }: {
+  leagueBatters: SimBatter[]
+  leaguePitchers: SimPitcher[]
   teamName: string
   season: number
   entry: RosterEntry
@@ -325,10 +368,64 @@ function PlayerDetail({
     return hand ? `Throws ${hand === "L" ? "Left" : "Right"}` : null
   }, [games, teamName, entry.name, statsMode])
 
+  const side = statsMode === "hitting" ? "batting" : "pitching"
+  const rating = useRatings(season).get(`${teamName}:${entry.name}`)
+  const age = findPlayerId(teamName, entry.name, season)?.age
+  // The player's own line comes from the team's games, so the ranks match the numbers above
+  const withOwn = <T extends SimBatter | SimPitcher>(rows: T[], own?: T) =>
+    own ? rows.map((p) => (p.team === own.team && p.name === own.name ? own : p)) : rows
+  const ranks = playerRanks(withOwn(leagueBatters, battingData), withOwn(leaguePitchers, pitchingData), side, teamName, entry.name)
+  const highlights = (side === "batting" ? battingHighlights : pitchingHighlights)(games, teamName, entry.name)
+  const tones = clubTones(teamName)
+  const facts: [string, string][] = [
+    ...(age ? [["Age", String(age)] as [string, string]] : []),
+    ...(rating ? [["Overall", `${rating.overall}${rating.change ? ` (${rating.change > 0 ? "+" : ""}${rating.change})` : ""}`] as [string, string]] : []),
+    ...(handLabel ? [handLabel.split(" ") as [string, string]] : []),
+    ...(positionLabel ? [[side === "batting" ? "Position" : "Role", positionLabel] as [string, string]] : []),
+    ...(jerseyNumber ? [["Number", `#${jerseyNumber}`] as [string, string]] : []),
+  ]
+
+  const profile = (
+    <section className="overflow-hidden rounded-2xl bg-white shadow-sm" style={{ borderTop: `4px solid ${tones.bright}` }}>
+      <dl className="grid grid-cols-[repeat(auto-fit,minmax(6rem,1fr))] text-center">
+        {facts.map(([label, value]) => (
+          <div key={label} className="px-2 py-3">
+            <dt className="text-xs font-bold uppercase tracking-widest text-slate-500">{label}</dt>
+            <dd className="text-xl font-extrabold text-slate-900">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {ranks.length > 0 && (
+        <div className="border-t border-slate-100 p-4">
+          <p className="mb-2 text-xs font-bold uppercase tracking-widest text-slate-500">Where they rank in the JBL</p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+            {ranks.map((item) => (
+              <div key={item.label} className="rounded-xl px-2 py-2 text-center" style={item.rank <= 10 ? { ...tones.band, color: "white" } : { background: "#f7f8f3" }}>
+                <p className="text-xl font-extrabold tabular-nums">{ordinal(item.rank)}</p>
+                <p className="text-xs font-semibold opacity-75">{item.label} {item.value} · of {item.of}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {highlights.length > 0 && (
+        <div className="grid gap-2 border-t border-slate-100 p-4 sm:grid-cols-2 xl:grid-cols-4">
+          {highlights.map((item) => (
+            <div key={item.label} className="rounded-xl border-l-4 bg-[#f7f8f3] px-3 py-2" style={{ borderLeftColor: tones.dark }}>
+              <p className="text-xs font-bold uppercase tracking-widest text-slate-500">{item.label}</p>
+              <p className="text-lg font-extrabold text-slate-900">{item.value}</p>
+              {item.note && <p className="text-xs text-slate-600">{item.note}</p>}
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+
   const header = (
     <ScoreHeader
       className="jbl-heading rounded-2xl"
-      eyebrow={<>{teamName} · {positionLabel}{handLabel && ` · ${handLabel}`}</>}
+      eyebrow={teamName}
       title={<>
         {jerseyNumber && <span className="mr-2 text-white/70">#{jerseyNumber}</span>}
         {entry.name}
@@ -351,6 +448,7 @@ function PlayerDetail({
     return (
       <div className="space-y-4">
         {header}
+        {profile}
         <PlayerHistory team={teamName} name={p.name} season={season} />
         <section className="rounded-2xl bg-white p-4 shadow-sm">
           <p className="mb-3 text-xs font-bold uppercase tracking-widest text-green-700">Batting Stats</p>
@@ -383,6 +481,7 @@ function PlayerDetail({
     return (
       <div className="space-y-4">
         {header}
+        {profile}
         <PlayerHistory team={teamName} name={p.name} season={season} />
         <section className="rounded-2xl bg-white p-4 shadow-sm">
           <p className="mb-3 text-xs font-bold uppercase tracking-widest text-green-700">Pitching Stats</p>
@@ -416,7 +515,11 @@ function TeamRosterExplorer({
   pitchers,
   games,
   league,
+  leagueBatters,
+  leaguePitchers,
 }: {
+  leagueBatters: SimBatter[]
+  leaguePitchers: SimPitcher[]
   teamName: string
   season: number
   batters: SimBatter[]
@@ -478,6 +581,8 @@ function TeamRosterExplorer({
         )}
         <div className={selected && !rosterOpen ? "hidden lg:block" : ""}>
           <RosterSidebar
+            teamName={teamName}
+            season={season}
             entries={entries}
             selectedName={selected?.name ?? null}
             rosterSort={rosterSort}
@@ -498,6 +603,8 @@ function TeamRosterExplorer({
             league={league}
             teamAvgHitting={teamAvgHitting}
             teamAvgEra={teamAvgEra}
+            leagueBatters={leagueBatters}
+            leaguePitchers={leaguePitchers}
           />
         ) : (
           <div className="rounded-2xl bg-white p-6 shadow-sm text-sm text-gray-400">No players found for this team.</div>
@@ -516,7 +623,6 @@ export default function PlayersTab({
   selectedTeamName?: string
   season: number
 }) {
-  const keepSeason = useKeepJblSeason()
   const [search, setSearch] = useState("")
   const [mode, setMode] = useState<SimPlayerMode>("batting")
   const [data, setData] = useState<PoolSnapshot | null>(null)
@@ -569,7 +675,6 @@ export default function PlayersTab({
   if (selectedTeamName) {
     return (
       <>
-        <Link to={keepSeason("/jbl?view=players")} className="display-type mb-3 inline-block rounded-lg bg-white px-4 py-2 text-green-900 shadow-sm hover:underline">← All JBL players</Link>
         <TeamRosterExplorer
           teamName={selectedTeamName}
           season={season}
@@ -577,6 +682,8 @@ export default function PlayersTab({
           pitchers={filteredPitchers}
           games={games}
           league={data.league}
+          leagueBatters={data.batters}
+          leaguePitchers={data.pitchers}
         />
       </>
     )
@@ -601,9 +708,10 @@ export default function PlayersTab({
         <input type="search" aria-label="Search players or teams" value={search} onChange={e => setSearch(e.target.value)}
           placeholder="Search players or teams" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm sm:ml-auto sm:w-72" />
       </div>
+      {!query && <Spotlight batters={batters} pitchers={pitchers} season={season} mode={mode} />}
       {!(mode === "batting" ? filteredBatters : filteredPitchers).length
         ? <p className="rounded-xl bg-white p-6 text-sm">No matches in this list. Try another name or switch categories.</p>
-        : mode === "batting" ? <BattingView batters={filteredBatters} /> : <PitchingView pitchers={filteredPitchers} />}
+        : mode === "batting" ? <BattingView batters={filteredBatters} season={season} /> : <PitchingView pitchers={filteredPitchers} season={season} />}
     </div>
   )
 }

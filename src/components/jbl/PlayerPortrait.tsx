@@ -6,7 +6,7 @@ import { teamBadge, teamLogoUrl } from "./teamTheme"
 type PortraitSize = "profile" | "leader" | "award" | "row" | "cutin"
 
 const styles = {
-  profile: "h-14 w-14 border border-white/40 bg-blue-50 sm:h-16 sm:w-16",
+  profile: "h-20 w-20 border-2 border-white/60 bg-blue-50 sm:h-28 sm:w-28",
   leader: "h-14 w-14 bg-gray-100",
   award: "h-12 w-12 bg-gray-100",
   row: "h-9 w-9 bg-gray-100",

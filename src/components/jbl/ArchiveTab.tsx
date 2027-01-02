@@ -1,3 +1,4 @@
+import ChampionBanner from "./ChampionBanner"
 import PlayerPortrait from "./PlayerPortrait"
 import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
@@ -66,15 +67,7 @@ export default function ArchiveTab({ season }: { season: number }) {
                 {complete ? `Final · ${archive.playedGames} games` : `In progress · ${archive.playedGames}/${archive.totalGames} games`}
               </span>
             </div>
-            {playoffs?.champion && (
-              <div className="mt-4 flex items-center gap-3 rounded-xl bg-amber-50 px-4 py-3 ring-1 ring-amber-200">
-                {teamBadge(playoffs.champion, "xl")}
-                <div>
-                  <div className="text-xs font-black uppercase tracking-widest text-amber-800">Champion</div>
-                  <div className="display-type text-3xl text-gray-900">{playoffs.champion}</div>
-                </div>
-              </div>
-            )}
+            {playoffs?.champion && <ChampionBanner team={playoffs.champion} />}
             {teams.length > 0 && (
               <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
                 <Highlight label="Best record" team={bestRecord} value={`${bestRecord.wins}-${bestRecord.losses}`} />

@@ -2,7 +2,8 @@ import { useEffect, useState } from "react"
 import type { ClubBusiness, Contract } from "./business"
 import { loadBusiness } from "./businessData"
 import { SponsorLink } from "./SponsorLogo"
-import { teamBadge } from "./teamTheme"
+import { teamBadge, teamLogoUrl } from "./teamTheme"
+import { clubTones } from "./clubStyle"
 
 const money = (usd: number) => {
   const sign = usd < 0 ? "−" : ""
@@ -29,6 +30,22 @@ export default function BusinessTab({ season, selectedTeamName }: { season: numb
 
   return (
     <div className="space-y-5">
+      <div className="grid gap-4 md:grid-cols-3">
+        {([["Biggest crowds", (c: ClubBusiness) => c.average, (c: ClubBusiness) => count(c.average), "fans a game"],
+          ["Most revenue", (c: ClubBusiness) => c.revenue, (c: ClubBusiness) => money(c.revenue), "this season"],
+          ["Most profit", (c: ClubBusiness) => c.profit, (c: ClubBusiness) => money(c.profit), "this season"]] as const).map(([title, value, show, note]) => {
+          const best = [...clubs].sort((a, b) => value(b) - value(a))[0]
+          const tones = clubTones(best.team)
+          return (
+            <button key={title} type="button" onClick={() => setPicked(best.team)} className="relative overflow-hidden rounded-2xl p-5 text-left text-white shadow-md" style={tones.band}>
+              <img src={teamLogoUrl(best.team)} alt="" className="pointer-events-none absolute -right-5 -top-6 h-40 w-40 object-contain opacity-25" />
+              <span className="block text-xs font-bold uppercase tracking-[0.25em] opacity-75">{title}</span>
+              <span className="display-type relative mt-1 block text-5xl leading-none" style={{ color: tones.glow }}>{show(best)}</span>
+              <span className="relative block text-sm font-semibold">{best.team} <span className="opacity-70">· {note}</span></span>
+            </button>
+          )
+        })}
+      </div>
       <section className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
         <div className="px-4 py-3">
           <h2 className="jbl-section">Gate and money</h2>
@@ -46,14 +63,19 @@ export default function BusinessTab({ season, selectedTeamName }: { season: numb
             <tbody>
               {ranked.map((c) => (
                 <tr key={c.team} className={`border-b border-gray-50 last:border-0 ${c.team === club.team ? "bg-green-50" : ""}`}>
-                  <td className="px-3 py-2">
+                  <td className="px-3 py-2" style={{ boxShadow: `inset 5px 0 0 ${clubTones(c.team).dark}` }}>
                     <button type="button" className="flex items-center gap-2 text-left font-bold hover:underline" onClick={() => setPicked(c.team)} aria-pressed={c.team === club.team}>
                       {teamBadge(c.team, "md")}{c.team}
                     </button>
                   </td>
                   <td className="whitespace-nowrap px-3 text-right font-mono text-gray-500">{c.wins}–{c.losses}</td>
                   <td className="px-3 text-right font-mono font-semibold">{count(c.average)}</td>
-                  <td className="px-3 text-right font-mono text-gray-500">{Math.round(c.fill * 100)}%</td>
+                  <td className="px-3 text-right font-mono text-gray-500">
+                    {Math.round(c.fill * 100)}%
+                    <span className="ml-auto mt-1 block h-1.5 w-20 rounded bg-slate-100">
+                      <span className="block h-1.5 rounded" style={{ width: `${c.fill * 100}%`, background: clubTones(c.team).dark }} />
+                    </span>
+                  </td>
                   <td className="px-3 text-right font-mono text-gray-500">{c.sellouts}</td>
                   <td className="px-3 text-right font-mono text-gray-500">${c.averageTicket.toFixed(0)}</td>
                   <td className="px-3 text-right font-mono text-gray-500">{money(c.revenue)}</td>
@@ -67,8 +89,13 @@ export default function BusinessTab({ season, selectedTeamName }: { season: numb
 
       <div className="grid gap-5 lg:grid-cols-2">
         <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5">
-          <h2 className="jbl-section">{club.team}</h2>
-          <p className="mb-3 text-sm text-slate-600">{club.venue} · {count(club.capacity)} seats · {count(club.attendance)} fans so far</p>
+          <div className="-m-4 mb-4 flex items-center gap-3 rounded-t-2xl p-4 text-white" style={clubTones(club.team).band}>
+            <img src={teamLogoUrl(club.team)} alt="" className="h-16 w-16 object-contain drop-shadow-lg" />
+            <div>
+              <h2 className="display-type text-3xl leading-none text-white">{club.team}</h2>
+              <p className="text-sm opacity-80">{club.venue} · {count(club.capacity)} seats · {count(club.attendance)} fans so far</p>
+            </div>
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Ledger title="Income" total={club.revenue} rows={[
               ["Tickets", club.income.tickets], ["Food and merchandise", club.income.concessions],

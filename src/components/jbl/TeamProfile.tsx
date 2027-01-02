@@ -1,3 +1,4 @@
+import { clubTones } from "./clubStyle"
 import type { ReactNode } from "react"
 import { Link } from "react-router-dom"
 import { fmtAvg } from "./stats"
@@ -43,18 +44,22 @@ export function TeamDirectory({ identity = false }: { identity?: boolean }) {
         {Object.values(DIVISIONS).map(names => (
           <div key={names[0]}>
             <h2 className="border-b-2 border-slate-800 pb-2 text-xl">{jblTeamDivision(names[0])}</h2>
-            <div className="divide-y divide-slate-200">
-              {names.map(name => (
-                <Link key={name} to={keepSeason(identity ? `/jbl?view=identity&team=${encodeURIComponent(name)}` : `/jbl/teams/${jblTeamSlug(name)}`)}
-                  className="group flex items-center gap-3 py-3 hover:bg-slate-50">
-                  <img src={teamLogoUrl(name)} alt="" className="size-12 object-contain transition-transform group-hover:scale-110" />
-                  <div className="flex-1">
-                    <p className="display-type text-xl leading-tight">{name}</p>
-                    <p className="text-xs text-slate-600">{TEAM_IDENTITY[name]?.philosophy}</p>
-                  </div>
-                  <span aria-hidden="true" className="mr-2 text-slate-500">→</span>
-                </Link>
-              ))}
+            <div className="mt-3 space-y-2">
+              {names.map(name => {
+                const tones = clubTones(name)
+                return (
+                  <Link key={name} to={keepSeason(identity ? `/jbl?view=identity&team=${encodeURIComponent(name)}` : `/jbl/teams/${jblTeamSlug(name)}`)}
+                    className="group relative flex items-center gap-3 overflow-hidden rounded-xl p-3 text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg" style={tones.band}>
+                    <img src={teamLogoUrl(name)} alt="" className="pointer-events-none absolute -right-3 -top-5 size-28 object-contain opacity-20" />
+                    <img src={teamLogoUrl(name)} alt="" className="relative size-14 object-contain drop-shadow-lg transition-transform group-hover:scale-110" />
+                    <div className="relative flex-1">
+                      <p className="display-type text-xl leading-tight">{name}</p>
+                      <p className="text-xs font-semibold" style={{ color: tones.glow }}>{TEAM_IDENTITY[name]?.philosophy}</p>
+                    </div>
+                    <span aria-hidden="true" className="relative mr-1">→</span>
+                  </Link>
+                )
+              })}
             </div>
           </div>
         ))}

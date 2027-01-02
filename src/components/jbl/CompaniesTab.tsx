@@ -75,13 +75,17 @@ export default function CompaniesTab({ season }: { season: number }) {
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map(({ id, latest, club }) => (
           <li key={id}>
-            <button type="button" onClick={() => open(id)} className="h-full w-full rounded-2xl bg-white p-4 text-left shadow-sm ring-1 ring-black/5 hover:ring-slate-400">
-              <SponsorLogo id={id} scale={2} />
+            <button type="button" onClick={() => open(id)} className="h-full w-full overflow-hidden rounded-2xl bg-white text-left shadow-sm ring-1 ring-black/5 transition hover:-translate-y-0.5 hover:shadow-lg">
+              <span className="flex justify-center py-6" style={{ background: brands[id].panel }}>
+                <span className="rounded shadow-lg ring-2 ring-white/40"><SponsorLogo id={id} scale={2.5} /></span>
+              </span>
+              <span className="block p-4">
               <span className="mt-2 block text-xs font-bold text-slate-500">{companyCatalog[id].industry}</span>
               <span className="mt-1 block font-mono text-sm">
                 {money(latest.sales)} sales · <span className={latest.netProfit < 0 ? "text-red-700" : "text-green-800"}>{money(latest.netProfit)} net</span>
               </span>
               <span className="block text-xs text-slate-500">{club ? `Board at ${club.venue} in ${season}` : `No JBL board in ${season}`}</span>
+              </span>
             </button>
           </li>
         ))}
