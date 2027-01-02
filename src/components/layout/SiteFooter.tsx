@@ -134,8 +134,9 @@ export default function SiteFooter() {
             </Link>
           </p>
           {onJbl ? (
-            <p className="text-xs text-[#fff4db]/65">
-              The JBL is a fictional league. Any resemblance to real teams, companies or people is coincidental.
+            <p className="max-w-xl text-xs text-[#fff4db]/80 sm:text-right">
+              <strong>The JBL is fiction.</strong> Its teams, players, companies, games and news are made up and simulated.
+              Real place names are used only as a setting, with no link to any real team, business or person.
             </p>
           ) : (
               <p className="text-xs text-[#fff4db]/65">

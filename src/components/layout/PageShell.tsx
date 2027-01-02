@@ -34,12 +34,7 @@ export default function PageShell({
     >
       <Header
         {...headerProps}
-        notice={variant === "jbl" && (
-          <>
-            <strong>The JBL is fiction.</strong> Its teams, players, companies, games and news are made up and simulated.
-            Real place names are used only as a setting, with no link to any real team, business or person.
-          </>
-        )}
+        badge={variant === "jbl" ? "Fictional League" : undefined}
       />
       <TopTabs
         activeView={activeView}
