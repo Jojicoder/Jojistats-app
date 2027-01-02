@@ -171,6 +171,8 @@ export function clubLeaders(batters: SimBatter[], pitchers: SimPitcher[], teamGa
 /** Where a player stands in the league: rate stats among regulars, counting stats among everyone. */
 export function playerRanks(batters: SimBatter[], pitchers: SimPitcher[], side: "batting" | "pitching", team: string, name: string) {
   const own = (p: { team: string; name: string }) => p.team === team && p.name === name
+  // The extra-inning runner has a batting line but is not a player
+  batters = batters.filter((p) => p.name !== "Automatic Runner")
   const season = Math.max(1, ...batters.map((p) => p.games))
   function entry<T extends { team: string; name: string }>(label: string, rows: T[], value: (p: T) => number, show: (v: number) => string, low = false) {
     const player = rows.find(own)
