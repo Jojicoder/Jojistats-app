@@ -93,7 +93,7 @@ export default function JBLPage() {
       )
     }
     if (activeView === "identity") {
-      return <div className="mx-auto max-w-7xl"><TeamIdentityTab teamName={selectedTeamName} /></div>
+      return <TeamIdentityTab teamName={selectedTeamName} />
     }
     if (activeView === "youtube") return <YouTubeTab />
     if (season === null || current === null || !seasonData) {
