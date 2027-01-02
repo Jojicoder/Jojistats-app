@@ -31,6 +31,12 @@ const PLAYER_ALWAYS: Who[] = [
   (p) => ({ headline: `Five questions for ${p.player}`, body: `Favorite road city, walk-up song, pregame meal: the ${nick(p.team)} ${role(p)} answers fans' mail.` }),
   (p) => ({ headline: `${p.player} visits a hospital ward`, body: `The ${nick(p.team)} ${role(p)} signed caps and stayed well past the scheduled hour.` }),
   (p) => ({ headline: `${p.player}'s superstition`, body: `Teammates say the ${nick(p.team)} ${role(p)} has eaten the same breakfast on every game day for years.` }),
+  (p) => ({ headline: `${p.player} answers the radio call-in`, body: `An hour of questions for the ${nick(p.team)} ${role(p)}, including one from a caller who claimed to be a grade-school coach.` }),
+  (p) => ({ headline: `What's in ${p.player}'s locker`, body: `A family photo, three pairs of shoes and a very old glove: a look at the ${p.team} ${role(p)}'s corner of the clubhouse.` }),
+  (p) => ({ headline: `${p.player} learns to cook`, body: `The ${nick(p.team)} ${role(p)} reports that the first attempt set off the smoke alarm and the second was edible.` }),
+  (p) => ({ headline: `${p.player} adopts a dog`, body: `The newest member of the ${nick(p.team)} ${role(p)}'s household has already chewed one batting glove.` }),
+  (p) => ({ headline: `The music ${p.player} plays before games`, body: `Teammates have asked the ${nick(p.team)} ${role(p)} to hand over control of the clubhouse speaker.` }),
+  (p) => ({ headline: `${p.player} and the mentor who mattered`, body: `At ${p.ageAfter}, the ${nick(p.team)} ${role(p)} still calls an old coach after hard days.` }),
 ]
 
 const PLAYER_OFFSEASON: Who[] = [
@@ -39,6 +45,11 @@ const PLAYER_OFFSEASON: Who[] = [
     : { headline: `${p.player} rebuilds a swing over the winter`, body: `The ${nick(p.team)} hitter has been working on staying back on off-speed pitches.` },
   (p) => ({ headline: `${p.player}: "I feel ready"`, body: `At ${p.ageAfter}, the ${nick(p.team)} ${role(p)} says the offseason work is on schedule.` }),
   (p) => ({ headline: `${p.player} changes the routine`, body: `More sleep, less weight room: the ${p.team} ${role(p)} is trying a lighter program this year.` }),
+  (p) => ({ headline: `${p.player} goes home for the winter`, body: `The ${nick(p.team)} ${role(p)} has been throwing with friends on a high-school field.` }),
+  (p) => ({ headline: `${p.player} sets a goal`, body: `The ${nick(p.team)} ${role(p)} wrote one number on a card for next season and will not say what it is.` }),
+  (p) => p.pitcher
+    ? { headline: `${p.player} adds long toss to the winter`, body: `The ${nick(p.team)} pitcher wants more carry on the fastball by Opening Day.` }
+    : { headline: `${p.player} works on footwork`, body: `The ${nick(p.team)} hitter has spent part of the winter on first-step drills in the field.` },
 ]
 
 const PLAYER_SEASON: Who[] = [
@@ -47,6 +58,11 @@ const PLAYER_SEASON: Who[] = [
     : { headline: `${p.player} takes extra swings`, body: `The ${nick(p.team)} hitter was the first one in the cage again.` },
   (p) => ({ headline: `${p.player} on the long road trips`, body: `Books, cards and early nights: how the ${nick(p.team)} ${role(p)} gets through the schedule.` }),
   (p) => ({ headline: `Film study with ${p.player}`, body: `The ${p.team} ${role(p)} has been going back over old at-bats with the coaches.` }),
+  (p) => ({ headline: `${p.player} signs until the lights go out`, body: `The ${nick(p.team)} ${role(p)} stayed along the rail long after batting practice.` }),
+  (p) => p.pitcher
+    ? { headline: `${p.player} and the catcher's meeting`, body: `The ${nick(p.team)} pitcher has been going through hitters one by one before each series.` }
+    : { headline: `${p.player} tries a lighter bat`, body: `The ${nick(p.team)} hitter says the difference is an ounce and a lot of confidence.` },
+  (p) => ({ headline: `${p.player}'s pregame routine, minute by minute`, body: `The ${nick(p.team)} ${role(p)} arrives early and keeps the same order every day.` }),
 ]
 
 type Club = (team: string) => Text
@@ -55,6 +71,10 @@ const CLUB_ALWAYS: Club[] = [
   (team) => ({ headline: `${nick(team)} add a new dish to the concourse`, body: `The ${team} tasted eleven candidates before settling on one. The recipe stays a secret for now.` }),
   (team) => ({ headline: `${nick(team)} collect gloves for local schools`, body: `Used gloves can be dropped at the ${team} ticket office.` }),
   (team) => ({ headline: `${nick(team)} design a new alternate cap`, body: `The ${team} are asking fans to vote between two colors.` }),
+  (team) => ({ headline: `${nick(team)} name a fan of the month`, body: `This month's pick has kept a handwritten scorebook of ${team} games for years.` }),
+  (team) => ({ headline: `${nick(team)} open the doors to a blood drive`, body: `The ${team} concourse served as a donation site, with players greeting donors.` }),
+  (team) => ({ headline: `${nick(team)} add seats for wheelchair users`, body: `The ${team} are reworking two sections behind the infield.` }),
+  (team) => ({ headline: `${nick(team)} put old photographs on display`, body: `Fans lent the ${team} pictures for a wall near the main gate.` }),
 ]
 
 const CLUB_OFFSEASON: Club[] = [
@@ -62,12 +82,16 @@ const CLUB_OFFSEASON: Club[] = [
   (team) => ({ headline: `${nick(team)} clubhouse gets a makeover`, body: `New lockers and a bigger video room are going in at the ${team} park.` }),
   (team) => ({ headline: `${nick(team)} invite season-ticket holders to the field`, body: `Fans will be able to walk the warning track and sit in the home dugout.` }),
   (team) => ({ headline: `${nick(team)} grounds crew relays the infield`, body: `The ${team} are replacing the clay around the bases before spring.` }),
+  (team) => ({ headline: `${nick(team)} take the mascot on a winter tour`, body: `The ${team} are visiting libraries and recreation centers before spring.` }),
+  (team) => ({ headline: `${nick(team)} release next season's giveaway ideas`, body: `Bobbleheads, blankets and one lunchbox are on the ${team} shortlist.` }),
 ]
 
 const CLUB_SEASON: Club[] = [
   (team) => ({ headline: `${nick(team)} mascot has a busy week`, body: `Three schools, one parade and a wedding: the ${team} mascot's calendar is full.` }),
   (team) => ({ headline: `${nick(team)} let a young fan call the lineup`, body: `A contest winner announced the ${team} batting order over the park's speakers.` }),
   (team) => ({ headline: `Behind the scenes with the ${nick(team)} grounds crew`, body: `The ${team} crew starts dragging the infield hours before the gates open.` }),
+  (team) => ({ headline: `${nick(team)} keep the gates open late`, body: `Children ran the bases after the ${team} game while parents waited along the foul line.` }),
+  (team) => ({ headline: `${nick(team)} bullpen has a new tradition`, body: `${team} relievers now pass around a plastic trophy. Nobody will explain the rules.` }),
 ]
 
 type Company = {
@@ -153,6 +177,20 @@ export function buildDailyNews(today: string, roster: Rostered[], clubs: ClubBus
           : `${deal.name} is the newest ${nick(team)} sponsor`,
         body: `${deal.name} of ${deal.headquarters} ${deal.replaces ? "moves in" : "gets a new board"} at ${venue} for ${year}.` })
     })
+
+  // Fees are reviewed at New Year; the big moves make the news
+  const signing = `${year}-01-01`
+  if (signing <= today) {
+    for (const club of clubs) {
+      for (const deal of club.contracts) {
+        const change = deal.review?.change ?? 0
+        if (Math.abs(change) < 0.1) continue
+        items.push({ id: `daily-${signing}-fee-${deal.id}`, date: signing, category: "sponsors", importance: 2, company: deal.id, teams: [club.team],
+          headline: `${deal.name} ${change > 0 ? "raises" : "cuts"} its ${nick(club.team)} deal by ${Math.abs(change * 100).toFixed(0)}%`,
+          body: `${deal.name} will pay the ${club.team} ${money(deal.annualUsd)} in ${year}, ${deal.review!.reason}.` })
+      }
+    }
+  }
 
   for (const day = new Date(`${DAILY_START}T12:00:00Z`); isDay(day) <= today; day.setUTCDate(day.getUTCDate() + 1)) {
     const date = isDay(day)

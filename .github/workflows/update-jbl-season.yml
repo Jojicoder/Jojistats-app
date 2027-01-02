@@ -11,6 +11,7 @@ on:
       - "scripts/compress-jbl-json.mjs"
       - "scripts/build-jbl-stats.mjs"
       - "scripts/build-jbl-pool.ts"
+      - "scripts/build-jbl-awards.ts"
       - "scripts/build-jbl-portraits.mjs"
       - "scripts/jbl-player-registry.mjs"
       - "scripts/jbl_face.py"
@@ -156,6 +157,8 @@ jobs:
           if [ -f "${OUT_DIR}/season.json" ]; then node scripts/build-jbl-stats.mjs "${SEASON}"; fi
           # League totals for player pages
           if [ -f "${OUT_DIR}/season.json" ]; then node scripts/build-jbl-pool.ts "${SEASON}"; fi
+          # Players of the Game and of the Week, for News
+          if [ -f "${OUT_DIR}/season.json" ]; then node scripts/build-jbl-awards.ts "${SEASON}"; fi
 
       - name: Validate JBL JSON
         if: github.event_name != 'push'

@@ -8,6 +8,9 @@ import { loadBusiness } from "./businessData"
 import { COMPANY_IDS, companyResults, partnershipOf, type CompanyId, type FiscalYear } from "./companies"
 import { companyCatalog } from "./companyCatalog"
 import { SponsorLogo } from "./SponsorLogo"
+import { loadMarket, type Market } from "./marketData"
+import { moveOver } from "./market"
+import { Change, EconomyBoard, PriceChart } from "./MarketViews"
 
 const money = (usd: number) => {
   const sign = usd < 0 ? "−" : ""
@@ -34,12 +37,17 @@ async function loadBooks(season: number): Promise<Books> {
 export default function CompaniesTab({ season }: { season: number }) {
   const [books, setBooks] = useState<Books | null>(null)
   const [failed, setFailed] = useState(false)
+  const [market, setMarket] = useState<Market | null>(null)
   const [params, setParams] = useSearchParams()
   const picked = COMPANY_IDS.find((id) => id === params.get("company"))
 
   useEffect(() => {
     loadBooks(season).then(setBooks).catch(() => setFailed(true))
   }, [season])
+
+  useEffect(() => {
+    loadMarket().then(setMarket).catch(() => {})
+  }, [])
 
   const open = (id?: CompanyId) => setParams((current) => {
     const next = new URLSearchParams(current)
@@ -50,7 +58,7 @@ export default function CompaniesTab({ season }: { season: number }) {
 
   if (failed) return <p className="p-4 text-sm text-gray-500">The company figures could not be loaded.</p>
   if (!books) return <p className="p-4 text-sm text-gray-500">Loading...</p>
-  if (picked) return <CompanySite id={picked} books={books} season={season} onBack={() => open()} />
+  if (picked) return <CompanySite id={picked} books={books} season={season} market={market} onBack={() => open()} />
 
   const rows = COMPANY_IDS.map((id) => ({
     id, latest: companyResults(id, books.lastYear, books.finished).at(-1)!, club: partnershipOf(id, books.now, season),
@@ -59,6 +67,7 @@ export default function CompaniesTab({ season }: { season: number }) {
   return (
     <div>
       <p className="mb-3 text-sm text-slate-600">Every business behind the boards, by {books.lastYear} sales. Open one to visit its site.</p>
+      {market && <EconomyBoard market={market} onOpen={open} />}
       {rows.some((r) => r.club?.newInPlaceOf || r.club?.newBoard) && (
         <section className="mb-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5">
           <h2 className="jbl-section">New in {season}</h2>
@@ -84,6 +93,12 @@ export default function CompaniesTab({ season }: { season: number }) {
               <span className="mt-1 block font-mono text-sm">
                 {money(latest.sales)} sales · <span className={latest.netProfit < 0 ? "text-red-700" : "text-green-800"}>{money(latest.netProfit)} net</span>
               </span>
+              {market && (
+                <span className="block text-sm">
+                  <span className="font-mono font-bold">${market.quotes.get(id)!.at(-1)!.price.toFixed(2)}</span>{" "}
+                  <Change value={moveOver(market.quotes.get(id)!, 1)} />
+                </span>
+              )}
               <span className="block text-xs text-slate-500">{club ? `Board at ${club.venue} in ${season}` : `No JBL board in ${season}`}</span>
               </span>
             </button>
@@ -94,7 +109,7 @@ export default function CompaniesTab({ season }: { season: number }) {
   )
 }
 
-function CompanySite({ id, books, season, onBack }: { id: CompanyId; books: Books; season: number; onBack: () => void }) {
+function CompanySite({ id, books, season, market, onBack }: { id: CompanyId; books: Books; season: number; market: Market | null; onBack: () => void }) {
   const brand = brands[id]
   const entry = companyCatalog[id]
   const profile = sponsorProfiles[id]
@@ -117,6 +132,22 @@ function CompanySite({ id, books, season, onBack }: { id: CompanyId; books: Book
           <p className="mt-4 max-w-xl text-lg font-bold">{entry.about}</p>
           <p className="mt-2 text-sm opacity-80">{entry.industry} · {profile.headquarters} · {profile.employees.toLocaleString("en-US")} employees</p>
         </div>
+
+        {market && (
+          <section className="border-b border-gray-100 p-5">
+            <h2 className="jbl-section">Share price</h2>
+            <p className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
+              <span className="font-mono text-3xl font-extrabold">${market.quotes.get(id)!.at(-1)!.price.toFixed(2)}</span>
+              {([["Day", 1], ["Week", 5], ["Month", 21]] as const).map(([label, days]) => (
+                <span key={label}>{label} <Change value={moveOver(market.quotes.get(id)!, days)} /></span>
+              ))}
+            </p>
+            <PriceChart quotes={market.quotes.get(id)!} />
+            {market.economy.events.filter((e) => e.company === id).slice(-3).reverse().map((e) => (
+              <p key={e.id} className="mt-2 text-sm"><span className="text-xs text-slate-500">{e.date}</span> <b>{e.headline}.</b> {e.body}</p>
+            ))}
+          </section>
+        )}
 
         <section className="p-5">
           <h2 className="jbl-section">What we do</h2>

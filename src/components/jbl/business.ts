@@ -69,6 +69,8 @@ export type Contract = {
   replacesId?: string
   /** The first deal on a board the park didn't have before. */
   added?: boolean
+  /** How the fee was changed at New Year, and why. */
+  review?: { change: number; reason: string }
   /** Set when the company stepped in during the season. */
   joinedOn?: string
   /** Set when the deal was broken off during the season, with what had been paid by then. */
@@ -209,7 +211,11 @@ const MONTH_PULL: Record<number, number> = { 3: -0.04, 4: -0.05, 5: -0.02, 6: 0.
  * `before` is the season before: its records move ticket prices, and its renewals set the deals.
  */
 export function leagueBusiness(season: number, games: BusinessGame[],
-  divisionOf: (team: string) => string, before?: ClubBusiness[]): ClubBusiness[] {
+  divisionOf: (team: string) => string, before?: ClubBusiness[],
+  /** How the times lift or cut a crowd on a game day; 1 is normal. */
+  demand: (team: string, date: string) => number = () => 1,
+  /** This New Year's change to a sponsor's fee, if fees have been reviewed. */
+  review?: (company: string) => { change: number; reason: string }): ClubBusiness[] {
   const lastClubs = new Map(before?.map((c) => [c.team, c]))
   const ordered = [...games].sort((a, b) => a.date.localeCompare(b.date) || a.gameId.localeCompare(b.gameId))
   const venues = new Map(ordered.map((g) => [g.home, g.venue]))
@@ -275,7 +281,7 @@ export function leagueBusiness(season: number, games: BusinessGame[],
         // Dearer seats than usual keep a few people at home
         - (ticket / market.ticket - 1) * 0.35
         + (chance(`${g.gameId}|crowd`) - 0.5) * 0.14
-      const attendance = Math.round(market.capacity * Math.min(1, Math.max(0.18, fill)))
+      const attendance = Math.round(market.capacity * Math.min(1, Math.max(0.18, fill * demand(g.home, g.date))))
       list.push({ gameId: g.gameId, date: g.date, away: g.away, attendance, ticketUsd: ticket,
         soldOut: attendance === market.capacity, event })
     }
@@ -321,7 +327,13 @@ export function leagueBusiness(season: number, games: BusinessGame[],
       return [{ ...signed(id, season), annualUsd: deal.outcome?.annualUsd ?? deal.annualUsd }]
     })
     const troubles = incidents.get(team)!
-    const contracts = carried.map((c): Contract => {
+    const reviewed = carried.map((c): Contract => {
+      // The review is this season's alone; last year's note does not carry over
+      const verdict = review?.(c.id)
+      if (!verdict) return { ...c, review: undefined }
+      return { ...c, review: verdict, annualUsd: Math.round(c.annualUsd * (1 + verdict.change) / 1000) * 1000 }
+    })
+    const contracts = reviewed.map((c): Contract => {
       const broken = troubles.find((t) => t.company === c.id && t.ends)
       if (broken) {
         const paidUsd = Math.round(c.annualUsd * list.filter((g) => g.date <= broken.date).length / HOME_GAMES)

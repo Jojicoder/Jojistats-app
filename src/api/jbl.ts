@@ -368,6 +368,11 @@ export async function getJblStats(season?: number): Promise<JblSeasonStats | nul
   return (await fetchJsonOrNull(`${seasonRootOf(year)}/stats.json`)) as JblSeasonStats | null
 }
 
+/** awards.json (scripts/build-jbl-awards.ts); null if the season has none. */
+export async function getJblAwards(year?: number) {
+  return await fetchJsonOrNull(`${await seasonRoot(year)}/awards.json`)
+}
+
 /** pool.json (scripts/build-jbl-pool.ts); null if the season has none. */
 export async function getJblPool(year?: number) {
   return (await fetchJsonOrNull(`${await seasonRoot(year)}/pool.json`)) as Pool | null

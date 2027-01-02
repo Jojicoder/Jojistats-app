@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useState } from "react"
+import { buildAwardNews } from "./awardNews"
+import { buildEconomyNews } from "./economyNews"
+import { loadMarket } from "./marketData"
+import type { Awards } from "./awards"
+import { isGameTimeRevealed } from "./gameReveal"
 import { Link } from "react-router-dom"
-import { getJblData, getJblDraft, getJblPlayoffs, getJblStats, getJblTransactions, JBL_SEASONS, jblTeamSlug } from "../../api/jbl"
+import { getJblData, getJblDraft, getJblAwards, getJblPlayoffs, getJblStats, getJblTransactions, JBL_SEASONS, jblTeamSlug } from "../../api/jbl"
 import { DIVISIONS, DIVISION_NAMES } from "../../sim/jblSeason"
 import { loadBusiness } from "./businessData"
 import { buildDailyNews, type Rostered } from "./dailyNews"
@@ -11,7 +16,7 @@ import { teamColors, teamLogoUrl } from "./teamTheme"
 import { useKeepJblSeason } from "../../hooks/useKeepJblSeason"
 
 const PAGE_SIZE = 30
-const CATEGORY_ORDER: (NewsCategory | "all")[] = ["all", "daily", "transactions", "offseason", "playoffs", "season", "standings", "streaks", "milestones", "games", "sponsors"]
+const CATEGORY_ORDER: (NewsCategory | "all")[] = ["all", "daily", "transactions", "offseason", "playoffs", "season", "standings", "streaks", "milestones", "mvp", "games", "economy", "sponsors"]
 
 function formatDate(date: string) {
   return new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", {
@@ -135,8 +140,10 @@ export default function NewsTab({
       played ? getJblStats(season) : null,
       played ? loadBusiness(season).catch(() => []) : [],
       loadDaily(season, isCurrent),
+      played ? getJblAwards(season).catch(() => null) : null,
+      isCurrent || season === new Date().getFullYear() ? loadMarket().catch(() => null) : null,
     ])
-      .then(([data, playoffs, draft, moves, stats, clubs, daily]) => {
+      .then(([data, playoffs, draft, moves, stats, clubs, daily, awards, market]) => {
         if (cancelled) return
         const items = data ? buildNews(data.season, playoffs as PlayoffsJson | null, DIVISIONS, DIVISION_NAMES) : []
         if (draft) items.push(...buildDraftNews(draft))
@@ -144,6 +151,8 @@ export default function NewsTab({
         items.push(...buildTransactionNews(moves, stats, draft?.season === season ? draft.prospects : null))
         items.push(...buildSponsorNews(season, clubs))
         items.push(...daily)
+        if (market) items.push(...buildEconomyNews(market))
+        if (awards) items.push(...buildAwardNews(awards as Awards, isGameTimeRevealed, selectedTeamName && teamOnly ? selectedTeamName : undefined))
         setNews(items.sort((a, b) => b.date.localeCompare(a.date) || b.importance - a.importance))
       })
       .catch(() => {
@@ -152,7 +161,7 @@ export default function NewsTab({
     return () => {
       cancelled = true
     }
-  }, [season, played, isCurrent])
+  }, [season, played, isCurrent, selectedTeamName, teamOnly])
 
   const filtered = useMemo(() => {
     if (!news) return []
