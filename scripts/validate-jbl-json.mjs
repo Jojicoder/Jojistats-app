@@ -102,7 +102,14 @@ for (const fileName of gameIndex) {
 // Pregame previews (optional): previews/<date>.json, one per previewed day.
 const previewsDir = path.join(root, "previews")
 if (fs.existsSync(previewsDir)) {
-  const scheduled = new Set(seasonJson.schedule.map((game) => game.gameId))
+  // A preview is of a game still to be played, which season.json does not list yet:
+  // from 2027 the fixtures are in schedule.tsv (number, day, date, away, home).
+  const fixturesFile = path.join(root, "schedule.tsv")
+  const fixtures = fs.existsSync(fixturesFile) ? fs.readFileSync(fixturesFile, "utf8").trim().split("\n") : []
+  const scheduled = new Set([
+    ...seasonJson.schedule.map((game) => game.gameId),
+    ...fixtures.map((row) => `${season}-${row.split("\t")[0].padStart(3, "0")}`),
+  ])
   let previewed = 0
   for (const name of fs.readdirSync(previewsDir).filter((file) => file.endsWith(".json"))) {
     const preview = readJson(path.join(previewsDir, name))

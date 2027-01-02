@@ -13,6 +13,8 @@ export type HeaderProps = {
   placeholder?: string
   /** Extra picker shown beside the team list, e.g. the MLB season. */
   seasonControl?: ReactNode
+  /** A short line the visitor should read, shown in the middle of the header. */
+  notice?: ReactNode
   isLoggedIn?: boolean
   accessRole?: UserAccess["role"] | null
   showAwaitingAccessLink?: boolean
@@ -37,6 +39,7 @@ export default function Header({
   onChangeTeam,
   placeholder,
   seasonControl,
+  notice,
   isLoggedIn: isLoggedInProp,
   accessRole: accessRoleProp,
   showAwaitingAccessLink = false,
@@ -148,7 +151,7 @@ export default function Header({
   return (
     <header className="shrink-0 overflow-hidden border-b border-gray-200 bg-white px-3 py-2 shadow-sm xl:px-5 xl:py-3">
       <div className="mx-auto max-w-[1920px]">
-      <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 xl:gap-x-3 xl:gap-y-0">
+      <div className={`grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 xl:gap-x-3 xl:gap-y-0 ${notice ? "xl:grid-cols-[auto_auto_minmax(0,1fr)_auto]" : ""}`}>
 
         {/* LOGO, TITLE and PICKERS */}
           <Link to="/stats" className="shrink-0 xl:row-span-2">
@@ -191,8 +194,14 @@ export default function Header({
               {seasonControl && <div className="mt-0.5 xl:mt-1">{seasonControl}</div>}
             </div>
 
+        {notice && (
+          <p className="col-span-3 text-xs leading-snug text-gray-700 max-[379px]:row-start-4 xl:col-span-1 xl:col-start-3 xl:row-span-2 xl:row-start-1 xl:max-w-xl xl:justify-self-center xl:text-center xl:text-sm">
+            {notice}
+          </p>
+        )}
+
         {/* RIGHT */}
-        <div className="col-start-3 row-start-1 flex max-w-[56vw] max-[379px]:col-span-3 max-[379px]:col-start-1 max-[379px]:row-start-2 max-[379px]:max-w-none max-[379px]:justify-start flex-wrap items-center justify-end gap-1 sm:gap-2 xl:row-span-2 xl:max-w-none xl:flex-nowrap xl:gap-3">
+        <div className={`${notice ? "xl:col-start-4 " : ""}col-start-3 row-start-1 flex max-w-[56vw] max-[379px]:col-span-3 max-[379px]:col-start-1 max-[379px]:row-start-2 max-[379px]:max-w-none max-[379px]:justify-start flex-wrap items-center justify-end gap-1 sm:gap-2 xl:row-span-2 xl:max-w-none xl:flex-nowrap xl:gap-3`}>
 
           {isLoggedIn ? (
             <>

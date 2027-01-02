@@ -81,7 +81,7 @@ export default function BusinessTab({ season, selectedTeamName }: { season: numb
                   <td className="px-3 text-right font-mono text-gray-500">{c.sellouts}</td>
                   <td className="px-3 text-right font-mono text-gray-500">${c.averageTicket.toFixed(0)}</td>
                   <td className="px-3 text-right font-mono text-gray-500">{money(c.revenue)}</td>
-                  <td className={`px-3 text-right font-mono font-semibold ${c.profit < 0 ? "text-red-700" : "text-green-800"}`}>{money(c.profit)}</td>
+                  <td className={`px-3 text-right font-mono font-semibold ${c.profit < 0 ? "text-red-700" : "text-emerald-800"}`}>{money(c.profit)}</td>
                 </tr>
               ))}
             </tbody>
@@ -245,5 +245,5 @@ function Outcome({ contract, season }: { contract: Contract; season: number }) {
   if (!outcome) return through === season ? <span className="block text-xs font-bold text-amber-700">Expires after this season</span> : null
   const text = outcome.kind === "raise" ? `Renewing at ${money(outcome.annualUsd)}`
     : outcome.kind === "renew" ? "Renewing on the same terms" : "Not renewing"
-  return <span className={`block text-xs font-bold ${outcome.kind === "end" ? "text-red-700" : "text-green-800"}`}>{text}</span>
+  return <span className={`block text-xs font-bold ${outcome.kind === "end" ? "text-red-700" : "text-emerald-800"}`}>{text}</span>
 }

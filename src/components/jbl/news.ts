@@ -320,8 +320,10 @@ export function buildNews(
   const finalTable = teamNames
     .map((t) => ({ t, ...(state.get(t) as TeamState) }))
     .sort((a, b) => b.w - a.w || b.rs - b.ra - (a.rs - a.ra))
+  // The season's last words wait until every club has played its full schedule
+  const seasonOver = finalTable.every((row) => row.w + row.l >= GAMES_PER_TEAM)
   const top = finalTable[0]
-  if (top) {
+  if (top && seasonOver) {
     const id = "season-best-record"
     add({
       id, date: lastDate, category: "season", teams: [top.t], importance: 3,
@@ -364,7 +366,7 @@ export function buildNews(
   const topEntry = (m: Map<string, number>) => [...m.entries()].sort((a, b) => b[1] - a[1])[0]
   const winsLeader = topEntry(pitcherWins)
   const savesLeader = topEntry(pitcherSaves)
-  if (winsLeader || savesLeader) {
+  if (seasonOver && (winsLeader || savesLeader)) {
     const [wName, wTeam] = winsLeader ? winsLeader[0].split("|") : ["", ""]
     const [sName, sTeam] = savesLeader ? savesLeader[0].split("|") : ["", ""]
     add({
