@@ -24,6 +24,7 @@ export const JBL_TABS = [
   { label: "Playoffs", view: "playoffs" },
   { label: "Draft", view: "draft" },
   { label: "Business", view: "business" },
+  { label: "Companies", view: "companies" },
   { label: "Archive", view: "archive" },
   { label: "Team Identity", view: "identity" },
   { label: "YouTube", view: "youtube" },

@@ -11,6 +11,7 @@ const copy = {
   playoffs: "Six clubs chase the title. The top two seeds enter in the Division Series.",
   draft: "Follow each pick from the draft board to the roster.",
   business: "Crowds, ticket prices, sponsor deals and what each club makes.",
+  companies: "The sponsors: their sites, what they sell and how their year went.",
   archive: "Revisit the season’s standout clubs, individual awards and postseason results.",
   youtube: "Watch game highlights from the JBL Baseball channel.",
 }

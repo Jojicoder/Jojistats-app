@@ -337,4 +337,40 @@ export const sponsorProfiles = {
     headquarters: "Silver Spring, MD", employees: 480, annualSponsorshipBudgetUsd: 316_000,
     strategy: "地域密着", objective: "観戦客向けの無料給水所を支援し、地域の運動施設にも設置を広げる。",
   },
+  quillby: {
+    industry: "文具", offering: "筆記具・スコアブック",
+    description: "書き味にこだわった筆記具と、観戦者向けのスコアブックを作る。",
+    headquarters: "Princeton, NJ", employees: 190, annualSponsorshipBudgetUsd: 260_000,
+    strategy: "体験重視", objective: "スコアブックの付け方教室を開き、球場で使ってもらう。",
+  },
+  saltwick: {
+    industry: "食品", offering: "塩味スナック・保存食",
+    description: "港町の製塩から始まり、球場向けのスナックを製造する。",
+    headquarters: "Philadelphia, PA", employees: 860, annualSponsorshipBudgetUsd: 740_000,
+    strategy: "球場販売", objective: "球場限定の味を売店で先行販売する。",
+  },
+  cobaltine: {
+    industry: "電機", offering: "大型表示装置・照明",
+    description: "競技施設向けの表示装置と照明を設計する。",
+    headquarters: "Yonkers, NY", employees: 5400, annualSponsorshipBudgetUsd: 2_900_000,
+    strategy: "技術実証", objective: "球場の表示装置を実例にして、他の施設へ提案する。",
+  },
+  orchardly: {
+    industry: "食品小売", offering: "青果の宅配",
+    description: "近郊の農家から仕入れた果物と野菜を各家庭へ届ける。",
+    headquarters: "Rockville, MD", employees: 640, annualSponsorshipBudgetUsd: 480_000,
+    strategy: "会員獲得", objective: "観戦特典をきっかけに、定期宅配の会員を増やす。",
+  },
+  zephyra: {
+    industry: "空調", offering: "冷暖房・換気設備",
+    description: "大型施設向けの省エネ型の空調設備を製造する。",
+    headquarters: "Arlington, VA", employees: 3100, annualSponsorshipBudgetUsd: 1_800_000,
+    strategy: "法人開拓", objective: "夏の球場で涼しい観戦席を試し、施設の受注につなげる。",
+  },
+  hearthen: {
+    industry: "住宅", offering: "住宅の改修・暖房器具",
+    description: "古い住宅の断熱改修と暖房器具の販売を手がける。",
+    headquarters: "Brooklyn, NY", employees: 72, annualSponsorshipBudgetUsd: 150_000,
+    strategy: "地域密着", objective: "地元の少年野球を支援し、近所での知名度を高める。",
+  },
 } satisfies Record<keyof typeof brands, SponsorProfile>

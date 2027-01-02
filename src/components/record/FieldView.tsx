@@ -16,6 +16,8 @@ export type BallTraj = [number, number, number][]  // [x, y, z] engine feet
 
 type Props = {
   venue?: string
+  /** Who has each of the park's sponsor boards this season. */
+  sponsors?: readonly (string | null)[]
   fence?: FencePost[]
   wallColor?: string
   /** A player's skin colour by name. */
@@ -154,6 +156,7 @@ export default function FieldView({
   reaction,
   speed = 1,
   venue,
+  sponsors,
   fence,
   wallColor,
   traj,
@@ -281,7 +284,7 @@ export default function FieldView({
         layer.fillStyle = bg
         layer.fillRect(0, 0, w, h)
         layout = park && outfieldLayout(park, scale, cx, homeY)
-        animateCrowd = drawOutfield(layer, cx, homeY, scale, venue, wallColor, fence)
+        animateCrowd = drawOutfield(layer, cx, homeY, scale, venue, wallColor, fence, sponsors)
       }
       ctx.drawImage(field, 0, 0, w, h)
       animateCrowd?.(ctx, elapsed, (homer && elapsed >= airMs * 0.55) ||
@@ -720,7 +723,7 @@ export default function FieldView({
       cancelAnimationFrame(animIdRef.current)
       resizeObserver?.disconnect()
     }
-  }, [reaction, speed, venue, fence, wallColor, bases, defenders, exitVelo, fielderCode, throwError, launchAngle, result, traj, runnerAdvances, fielderColor, fielderSecondaryColor, fielderAccentColor, runnerColor, runnerAccentColor, runnerSecondaryColor, skinOf, batterName])
+  }, [reaction, speed, venue, sponsors, fence, wallColor, bases, defenders, exitVelo, fielderCode, throwError, launchAngle, result, traj, runnerAdvances, fielderColor, fielderSecondaryColor, fielderAccentColor, runnerColor, runnerAccentColor, runnerSecondaryColor, skinOf, batterName])
 
   const outsOnPlay = runnerAdvances.filter((a) => a.result === "out").length
   const rl = result ? resultLabel(result, outsOnPlay) : null

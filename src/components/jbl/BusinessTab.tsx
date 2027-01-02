@@ -27,7 +27,7 @@ export default function BusinessTab({ season, selectedTeamName }: { season: numb
   if (!club) return null
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5">
+    <div className="space-y-5">
       <section className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
         <div className="px-4 py-3">
           <h2 className="jbl-section">Gate and money</h2>

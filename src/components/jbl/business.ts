@@ -48,7 +48,7 @@ const COST_PER_HOME_GAME = 250e3
 const FRONT_OFFICE = 14e6
 
 /** A stable number from 0 to 1 for a key. */
-function chance(key: string) {
+export function chance(key: string) {
   let hash = 2166136261
   for (let i = 0; i < key.length; i++) hash = Math.imul(hash ^ key.charCodeAt(i), 16777619)
   hash ^= hash >>> 13
@@ -63,24 +63,57 @@ export type Contract = {
   annualUsd: number
   from: number
   through: number
+  /** The company that had this board before. */
+  replaces?: string
   /** Decided once the last season of the deal has been played. */
   outcome?: { kind: "raise" | "renew" | "end"; annualUsd: number }
 }
 
-function contractsFor(venue: string, season: number): Contract[] {
-  return (placements[venue] ?? []).map(([id]) => {
-    const profile = sponsorProfiles[id]
-    // Deals run one to five seasons, one after another since 2026 or a little before
-    const term = 1 + Math.floor(chance(`${id}|term`) * 5)
-    let from = 2026 - Math.floor(chance(`${id}|since`) * term)
-    while (from + term - 1 < season) from += term
-    const share = 0.25 + chance(`${id}|${from}|share`) * 0.35
-    return {
-      id, name: brands[id].name, headquarters: profile.headquarters,
-      annualUsd: Math.round(profile.annualSponsorshipBudgetUsd * share / 1000) * 1000,
-      from, through: from + term - 1,
-    }
-  })
+const termOf = (id: string) => 1 + Math.floor(chance(`${id}|term`) * 5)
+
+function signed(id: keyof typeof brands, from: number, term = termOf(id)): Contract {
+  const profile = sponsorProfiles[id]
+  const share = 0.25 + chance(`${id}|${from}|share`) * 0.35
+  return {
+    id, name: brands[id].name, headquarters: profile.headquarters,
+    annualUsd: Math.round(profile.annualSponsorshipBudgetUsd * share / 1000) * 1000,
+    from, through: from + term - 1,
+  }
+}
+
+/** A deal already running when the books open: one to five seasons, one after another since 2026 or a little before. */
+function openingDeal(id: keyof typeof brands, season: number) {
+  const term = termOf(id)
+  let from = 2026 - Math.floor(chance(`${id}|since`) * term)
+  while (from + term - 1 < season) from += term
+  return signed(id, from, term)
+}
+
+/**
+ * Who holds each board this season. A company that walked away leaves its spot to one with
+ * no board: first those that never had one, then those that have left another club.
+ */
+function holdersFor(venues: Map<string, string>, season: number,
+  last: Map<string, ClubBusiness>, departed: Map<string, Set<string>>) {
+  const holders = new Map([...venues].map(([team, venue]) => {
+    const held: (string | null)[] = last.get(team)?.boards ?? (placements[venue] ?? []).map(([id]) => id)
+    return [team, held.map((id) => id && departed.get(team)!.has(id) ? null : id)]
+  }))
+  const taken = new Set([...holders.values()].flat())
+  const original = new Set(Object.values(placements).flat().map(([id]) => id as string))
+  const order = (team: string, id: string) => Number(original.has(id)) + chance(`${team}|${season}|${id}|offer`)
+  for (const team of [...holders.keys()].sort()) {
+    const spots = holders.get(team)!
+    spots.forEach((holder, i) => {
+      if (holder) return
+      const free = Object.keys(brands).filter((id) => !taken.has(id) && !departed.get(team)!.has(id))
+        .sort((a, b) => order(team, a) - order(team, b))
+      if (!free.length) return
+      spots[i] = free[0]
+      taken.add(free[0])
+    })
+  }
+  return holders
 }
 
 export type HomeGame = {
@@ -97,10 +130,11 @@ export type HomeGame = {
 const PROMOTIONS = ["Bobblehead Night", "Fireworks Night", "Kids Day", "Cap Giveaway", "Family Night", "Anniversary Night"]
 
 /** Each sponsor puts on five nights a season at its club's park. */
-function promotions(homeGames: BusinessGame[], venue: string, season: number) {
+function promotions(homeGames: BusinessGame[], holders: (string | null)[], season: number) {
   const events = new Map<string, string>()
-  for (const [id] of placements[venue] ?? []) {
-    const name = brands[id].name
+  for (const id of holders) {
+    if (!id) continue
+    const name = brands[id as keyof typeof brands].name
     homeGames.filter((g) => !events.has(g.gameId))
       .sort((a, b) => chance(`${id}|${a.gameId}`) - chance(`${id}|${b.gameId}`))
       .slice(0, 5)
@@ -124,6 +158,10 @@ export type ClubBusiness = {
   sellouts: number
   averageTicket: number
   contracts: Contract[]
+  /** Who has each of the park's boards this season, in the order of `placements`. */
+  boards: (string | null)[]
+  /** Sponsors that have walked away from this club; they don't come back to it. */
+  departed: string[]
   income: { tickets: number; concessions: number; sponsors: number; league: number }
   costs: { payroll: number; gamedays: number; frontOffice: number }
   revenue: number
@@ -145,9 +183,16 @@ export function leagueBusiness(season: number, games: BusinessGame[],
   const lastClubs = new Map(before?.map((c) => [c.team, c]))
   const ordered = [...games].sort((a, b) => a.date.localeCompare(b.date) || a.gameId.localeCompare(b.gameId))
   const venues = new Map(ordered.map((g) => [g.home, g.venue]))
+  const departed = new Map([...venues.keys()].map((team) => {
+    const last = lastClubs.get(team)
+    const walked = last?.contracts.filter((c) => c.outcome?.kind === "end").map((c) => c.id) ?? []
+    return [team, new Set([...last?.departed ?? [], ...walked])]
+  }))
+  const holders = holdersFor(venues, season, lastClubs, departed)
   const events = new Map<string, string>()
-  for (const [team, venue] of venues) {
-    for (const [id, name] of promotions(ordered.filter((g) => g.home === team), venue, season)) events.set(id, name)
+  for (const team of venues.keys()) {
+    const home = ordered.filter((g) => g.home === team)
+    for (const [id, name] of promotions(home, holders.get(team)!, season)) events.set(id, name)
   }
 
   const record = new Map<string, { w: number; l: number; last: number[] }>()
@@ -214,12 +259,20 @@ export function leagueBusiness(season: number, games: BusinessGame[],
     const attendance = list.reduce((sum, g) => sum + g.attendance, 0)
     const fill = list.length ? attendance / list.length / market.capacity : 0
     const finished = list.length > 0 && ordered.every((g) => (g.home !== team && g.away !== team) || g.finalScore)
-    // A sponsor that renewed does so on the terms it announced; one that walked stays away
-    const carried = contractsFor(venue, season).flatMap((c): Contract[] => {
-      const deal = lastClubs.get(team)?.contracts.find((prior) => prior.id === c.id)
-      if (!deal) return [c]
-      if (deal.outcome?.kind === "end") return []
-      return [{ ...c, annualUsd: deal.outcome?.annualUsd ?? deal.annualUsd }]
+    // A running deal stays as it is, a renewal takes the terms it announced, and a
+    // newcomer signs from this season
+    const prior = lastClubs.get(team)
+    const carried = holders.get(team)!.flatMap((holder, i): Contract[] => {
+      if (!holder) return []
+      const id = holder as keyof typeof brands
+      if (!prior) return [openingDeal(id, season)]
+      const deal = prior.contracts.find((c) => c.id === id)
+      if (!deal) {
+        const before = prior.boards[i] ?? placements[venue][i][0]
+        return [{ ...signed(id, season), replaces: brands[before as keyof typeof brands].name }]
+      }
+      if (deal.through >= season) return [{ ...deal, outcome: undefined }]
+      return [{ ...signed(id, season), annualUsd: deal.outcome?.annualUsd ?? deal.annualUsd }]
     })
     const contracts = carried.map((c): Contract => {
       if (!finished || c.through !== season) return c
@@ -248,7 +301,7 @@ export function leagueBusiness(season: number, games: BusinessGame[],
       fill,
       sellouts: list.filter((g) => g.soldOut).length,
       averageTicket: attendance ? income.tickets / attendance : 0,
-      contracts, income, costs, revenue, expenses, profit: revenue - expenses,
+      contracts, boards: holders.get(team)!, departed: [...departed.get(team)!], income, costs, revenue, expenses, profit: revenue - expenses,
     }]
   })
 }

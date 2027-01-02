@@ -116,6 +116,19 @@ export const brands = {
     style: "split", mark: "M0 0H8L4 4H0ZM4 6L12 0V6L4 12ZM0 8L3 5V12H0Z" },
   mistmere: { name: "Mistmere", panel: "#005367", ink: "#f6f9e7", accent: "#87f3f0", font: "italic bold 13px Georgia, serif",
     style: "right", mark: "M0 3H9V5H0ZM3 7H12V9H3ZM5 0H12V2H5ZM0 10H7V12H0Z" },
+  // Waiting for a board: they move in when another company walks away
+  quillby: { name: "Quillby", panel: "#f3ead2", ink: "#2d2442", accent: "#a2542c", font: "italic bold 13px Georgia, serif",
+    mark: "M12 0Q4 1 2 9L0 12L3 10Q11 9 12 0Z" },
+  saltwick: { name: "SALTWICK", panel: "#1d4f63", ink: "#f4fbff", accent: "#ffd8a1", font: "900 10px system-ui",
+    style: "frame", mark: "M6 0L9 4H7V9H10L6 12L2 9H5V4H3Z" },
+  cobaltine: { name: "Cobaltine", panel: "#2447b8", ink: "#ffffff", accent: "#ffcf4a", font: "bold 11px system-ui",
+    style: "split", mark: "M6 0L12 3V9L6 12L0 9V3ZM6 4L3 6L6 8L9 6Z" },
+  orchardly: { name: "Orchardly", panel: "#3f6b2a", ink: "#fffbe8", accent: "#ffb45e", font: "bold 12px Georgia, serif",
+    style: "right", mark: "M1 7a5 5 0 1 0 10 0a5 5 0 1 0 -10 0M5 0H7L6 2H5Z" },
+  zephyra: { name: "ZEPHYRA", panel: "#e9f6f4", ink: "#14515c", accent: "#1f8f99", font: "italic 900 11px system-ui",
+    style: "stripe", mark: "M0 2H9Q12 2 12 4H3V5H0ZM2 7H12Q12 10 9 10H6V8H2Z" },
+  hearthen: { name: "Hearthen", panel: "#4a2320", ink: "#ffedd8", accent: "#ff9b54", font: "800 11px system-ui",
+    mark: "M6 0L12 5H10V12H2V5H0ZM6 5Q3 9 6 11Q9 9 6 5Z" },
 } satisfies Record<string, Brand>
 
 // Center bearing from home plate and depth into the seating tier in feet.
@@ -180,9 +193,14 @@ export function drawSponsorPanel(ctx: CanvasRenderingContext2D, brand: Brand) {
 }
 
 export function drawSponsorBoards(ctx: CanvasRenderingContext2D, venue: string,
-  seat: (angle: number, depth: number) => Spot) {
-  const panels = (placements[venue] ?? []).map(([key, angle, depth]) => {
-    const brand = brands[key]
+  seat: (angle: number, depth: number) => Spot,
+  holders?: readonly (string | null)[]) {
+  // `holders` names who has each spot this season; without it, the original tenants
+  const boards = (placements[venue] ?? []).flatMap(([first, angle, depth], i) => {
+    const key = holders ? holders[i] as keyof typeof brands | null : first
+    return key ? [{ brand: brands[key], angle, depth }] : []
+  })
+  const panels = boards.map(({ brand, angle, depth }) => {
     const a = seat(angle - 4, depth), b = seat(angle + 4, depth)
     const center = seat(angle, depth)
     const tilt = Math.atan2(b.y - a.y, b.x - a.x)

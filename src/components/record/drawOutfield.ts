@@ -5,7 +5,8 @@ import { parkFor, type FencePost, fenceDistance } from "./ballparks.ts"
 // Local coordinates are feet, with the plate at the origin. Keep one scale
 // for all venues so that a short porch actually looks closer to the infield.
 export function drawOutfield(ctx: CanvasRenderingContext2D, cx: number, homeY: number,
-  scale: number, venue?: string, wallColor = "#3977ac", fence?: FencePost[]) {
+  scale: number, venue?: string, wallColor = "#3977ac", fence?: FencePost[],
+  sponsors?: readonly (string | null)[]) {
   if (scale <= 0) return
   const park = parkFor(venue, fence)
   const heightAt = (d: number) => park?.fence?.findLast(p => p[0] <= d)?.[2] ?? park?.height ?? 7
@@ -25,7 +26,7 @@ export function drawOutfield(ctx: CanvasRenderingContext2D, cx: number, homeY: n
   ctx.translate(cx, homeY)
   ctx.scale(scale, scale)
   ctx.lineJoin = "round"
-  const fans = venue ? drawGrandstand(ctx, venue, wallColor, point, heightAt) : []
+  const fans = venue ? drawGrandstand(ctx, venue, wallColor, point, heightAt, sponsors) : []
   ctx.beginPath()
   ctx.moveTo(0, 0)
   edge(0, 0)

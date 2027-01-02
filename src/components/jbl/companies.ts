@@ -1,0 +1,70 @@
+// The sponsors' books. Like the clubs', they are worked out from the schedule and results:
+// the same company and season always give the same figures.
+import { brands } from "../record/sponsorBoards"
+import { sponsorProfiles } from "../record/sponsorProfiles"
+import { chance, type ClubBusiness } from "./business"
+import { companyCatalog } from "./companyCatalog"
+
+export type CompanyId = keyof typeof brands
+
+export const COMPANY_IDS = (Object.keys(brands) as CompanyId[])
+  .sort((a, b) => brands[a].name.localeCompare(brands[b].name))
+
+/** Where a company advertised in one season. */
+export type Partnership = { team: string; venue: string; annualUsd: number; fill: number; attendance: number }
+
+export type FiscalYear = {
+  year: number
+  lines: { name: string; sales: number; profit: number }[]
+  /** Extra sales put down to the board in the park, already counted in the lines. */
+  ballparkSales: number
+  sales: number
+  operatingProfit: number
+  netProfit: number
+  partnership?: Partnership
+}
+
+const FIRST_YEAR = 2022
+const TAX = 0.25
+
+const between = (key: string, low: number, high: number) => low + chance(key) * (high - low)
+
+export function partnershipOf(id: CompanyId, clubs: ClubBusiness[]): Partnership | undefined {
+  for (const club of clubs) {
+    const deal = club.contracts.find((d) => d.id === id)
+    if (deal) return { team: club.team, venue: club.venue, annualUsd: deal.annualUsd, fill: club.fill, attendance: club.attendance }
+  }
+}
+
+/** `seasons` holds the clubs' books for the finished JBL seasons. */
+export function companyResults(id: CompanyId, lastYear: number,
+  seasons: Map<number, ClubBusiness[]>): FiscalYear[] {
+  const entry = companyCatalog[id]
+  const base = sponsorProfiles[id].employees * entry.perHead * 1000
+  const trend = between(`${id}|trend`, -0.02, 0.08)
+  return Array.from({ length: lastYear - FIRST_YEAR + 1 }, (_, i) => {
+    const year = FIRST_YEAR + i
+    const partnership = partnershipOf(id, seasons.get(year) ?? [])
+    // A full park sells a little more; a half-empty one hardly pays for the board
+    const lift = partnership ? Math.min(0.03, Math.max(-0.005, (partnership.fill - 0.55) * 0.08)) : 0
+    // A good or bad year for the whole company, on top of each line's own
+    const mood = between(`${id}|${year}|mood`, -0.05, 0.05)
+    const lines = entry.lines.map(([name, share, margin]) => {
+      const drift = between(`${id}|${name}|drift`, -0.04, 0.05)
+      const plain = base * share * (1 + trend + drift) ** (year - 2026)
+        * (1 + mood + between(`${id}|${name}|${year}`, -0.06, 0.06))
+      const sales = plain * (1 + lift)
+      const kept = margin + mood * 0.5 + between(`${id}|${name}|${year}|margin`, -0.035, 0.035)
+      return { name, sales: Math.round(sales), profit: Math.round(sales * kept), extra: sales - plain }
+    })
+    const sales = lines.reduce((sum, l) => sum + l.sales, 0)
+    // The sponsorship fee comes out of the company's profit
+    const operatingProfit = lines.reduce((sum, l) => sum + l.profit, 0) - (partnership?.annualUsd ?? 0)
+    return {
+      year, partnership, sales, operatingProfit,
+      ballparkSales: Math.round(lines.reduce((sum, l) => sum + l.extra, 0)),
+      netProfit: Math.round(operatingProfit > 0 ? operatingProfit * (1 - TAX) : operatingProfit),
+      lines: lines.map(({ name, sales: s, profit }) => ({ name, sales: s, profit })),
+    }
+  })
+}

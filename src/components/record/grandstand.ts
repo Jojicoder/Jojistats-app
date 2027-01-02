@@ -6,7 +6,7 @@ type Seat = Spot & { skin: string; shirt: string; phase: number }
 
 // Coordinates are in field feet. Build the seating bowl once per canvas size.
 export function drawGrandstand(ctx: CanvasRenderingContext2D, venue: string, color: string,
-  point: (angle: number, inset?: number) => Spot, heightAt: (angle: number) => number) {
+  point: (angle: number, inset?: number) => Spot, heightAt: (angle: number) => number, sponsors?: readonly (string | null)[]) {
   let seed = 1
   for (const c of venue) seed = Math.imul(seed, 31) + c.charCodeAt(0)
   const rand = () => ((seed = Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
@@ -85,7 +85,7 @@ export function drawGrandstand(ctx: CanvasRenderingContext2D, venue: string, col
   band(-4, 1, "#142a3c")
   band(0, 1, "#94a5ad")
 
-  const clearOfAds = drawSponsorBoards(ctx, venue, seat)
+  const clearOfAds = drawSponsorBoards(ctx, venue, seat, sponsors)
   const visible = drawStandSign(ctx, venue, color, seat, heightAt)
   return fans.filter(fan => clearOfAds(fan) && (!visible || visible(fan)))
 }

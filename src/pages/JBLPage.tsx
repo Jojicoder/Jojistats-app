@@ -4,6 +4,7 @@ import LeagueHeading from "../components/jbl/LeagueHeading"
 import PageShell from "../components/layout/PageShell"
 import PlayersTab from "../components/jbl/PlayersTab"
 import BusinessTab from "../components/jbl/BusinessTab"
+import CompaniesTab from "../components/jbl/CompaniesTab"
 import ArchiveTab from "../components/jbl/ArchiveTab"
 import DraftTab from "../components/jbl/DraftTab"
 import LeadersTab from "../components/jbl/LeadersTab"
@@ -69,7 +70,7 @@ export default function JBLPage() {
   }
 
   // These tabs have nothing to show until games have been played
-  const needsGames = ["players", "standings", "leaders", "playoffs", "archive", "business"].includes(activeView)
+  const needsGames = ["players", "standings", "leaders", "playoffs", "archive", "business", "companies"].includes(activeView)
   const team = selectedTeamName || undefined
 
   const content = () => {
@@ -121,6 +122,8 @@ export default function JBLPage() {
         return <ArchiveTab key={season} season={season} />
       case "business":
         return <BusinessTab key={season} season={season} selectedTeamName={team} />
+      case "companies":
+        return <CompaniesTab key={season} season={season} />
       case "players":
         return <PlayersTab key={season} season={season} selectedTeamName={team} />
     }
@@ -160,6 +163,7 @@ const JBL_INTRO_TABS: readonly { view: JblView; label: string; text: string }[] 
   { view: "playoffs", label: "Playoffs", text: "The postseason bracket and results." },
   { view: "draft", label: "Draft", text: "Draft picks, roster moves and retirements." },
   { view: "business", label: "Business", text: "Crowds, ticket prices, sponsor deals and club finances." },
+  { view: "companies", label: "Companies", text: "Sponsor websites, products and yearly results." },
   { view: "archive", label: "Archive", text: "Past seasons with their results and postseason." },
   { view: "identity", label: "Team Identity", text: "Club philosophies, game plans and roster priorities." },
   { view: "youtube", label: "YouTube", text: "Video highlights from JBL games." },

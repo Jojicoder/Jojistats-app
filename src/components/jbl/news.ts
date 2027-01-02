@@ -594,7 +594,7 @@ export function buildSponsorNews(season: number, clubs: ClubBusiness[]): NewsIte
         const id = `deal-${season}-${deal.id}`
         add({
           id, date: opening, teams: [team], importance: deal.annualUsd >= 1e6 ? 2 : 1,
-          headline: pick(id, [
+          headline: deal.replaces ? `${deal.name} takes over ${deal.replaces}'s spot at ${venue}` : pick(id, [
             `${deal.name} signs a ${years}-year deal with the ${nick(team)}`,
             `${nick(team)} add ${deal.name} at ${venue}`,
           ]),

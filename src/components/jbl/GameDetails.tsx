@@ -21,6 +21,7 @@ import { gameStorageKey, isGameRevealed, markGameWatched } from "./gameReveal"
 import { pitcherProfile, preludeMs, quirkMs, liftMs } from "../record/pitcherProfile"
 import { findPlayerId } from "./playerId"
 import DueUpCutIn from "./DueUpCutIn"
+import { loadBusiness } from "./businessData"
 import { dueUpBatters } from "./dueUp"
 import type {
   AdvanceEvent,
@@ -505,6 +506,18 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
     getJblStats(year).then(result => { if (!cancelled) setSeasonStats(result && result.throughDate < game.date ? result : null) }).catch(() => {})
     return () => { cancelled = true }
   }, [game.date, game.gameId])
+
+  // The boards change hands when a sponsor walks away.
+  const [sponsors, setSponsors] = useState<(string | null)[]>()
+  useEffect(() => {
+    let cancelled = false
+    const year = Number(game.date.slice(0, 4))
+    if (!Number.isFinite(year) || game.gameId?.startsWith("debug-")) return
+    loadBusiness(year).then(clubs => {
+      if (!cancelled) setSponsors(clubs.find(club => club.venue === game.venue)?.boards)
+    }).catch(() => {})
+    return () => { cancelled = true }
+  }, [game.date, game.gameId, game.venue])
 
   // Announcements are otherwise only cleared by whatever event happens to
   // come next in the stream, which left some (pickoffs, substitutions late
@@ -1294,6 +1307,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
                 speed={speed}
                 reaction={reaction}
                 venue={game.venue}
+                sponsors={sponsors}
                 fence={game.fence}
                 wallColor={homeColor}
                 traj={fieldHit.traj}
