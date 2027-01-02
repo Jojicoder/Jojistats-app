@@ -66,12 +66,25 @@ export default function CompaniesTab({ season }: { season: number }) {
   if (picked) return <CompanySite id={picked} books={books} season={season} onBack={() => open()} />
 
   const rows = COMPANY_IDS.map((id) => ({
-    id, latest: companyResults(id, books.lastYear, books.finished).at(-1)!, club: partnershipOf(id, books.now),
+    id, latest: companyResults(id, books.lastYear, books.finished).at(-1)!, club: partnershipOf(id, books.now, season),
   })).sort((a, b) => b.latest.sales - a.latest.sales)
 
   return (
     <div>
       <p className="mb-3 text-sm text-slate-600">Every business behind the boards, by {books.lastYear} sales. Open one to visit its site.</p>
+      {rows.some((r) => r.club?.newInPlaceOf) && (
+        <section className="mb-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5">
+          <h2 className="jbl-section">New in {season}</h2>
+          <ul className="mt-2 text-sm">
+            {rows.filter((r) => r.club?.newInPlaceOf).map(({ id, club }) => (
+              <li key={id} className="py-1">
+                <button type="button" onClick={() => open(id)} className="font-bold hover:underline">{brands[id].name}</button>
+                {" "}takes over {club!.newInPlaceOf}’s board at {club!.venue}.
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map(({ id, latest, club }) => (
           <li key={id}>
@@ -81,7 +94,7 @@ export default function CompaniesTab({ season }: { season: number }) {
               <span className="mt-1 block font-mono text-sm">
                 {money(latest.sales)} sales · <span className={latest.netProfit < 0 ? "text-red-700" : "text-green-800"}>{money(latest.netProfit)} net</span>
               </span>
-              <span className="block text-xs text-slate-500">{club ? `Board at ${club.venue}` : "No JBL board"}</span>
+              <span className="block text-xs text-slate-500">{club ? `Board at ${club.venue} in ${season}` : `No JBL board in ${season}`}</span>
             </button>
           </li>
         ))}

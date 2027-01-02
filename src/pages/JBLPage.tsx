@@ -70,7 +70,7 @@ export default function JBLPage() {
   }
 
   // These tabs have nothing to show until games have been played
-  const needsGames = ["players", "standings", "leaders", "playoffs", "archive", "business", "companies"].includes(activeView)
+  const needsGames = ["players", "standings", "leaders", "playoffs", "archive", "business"].includes(activeView)
   const team = selectedTeamName || undefined
 
   const content = () => {

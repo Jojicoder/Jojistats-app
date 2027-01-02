@@ -11,7 +11,15 @@ export const COMPANY_IDS = (Object.keys(brands) as CompanyId[])
   .sort((a, b) => brands[a].name.localeCompare(brands[b].name))
 
 /** Where a company advertised in one season. */
-export type Partnership = { team: string; venue: string; annualUsd: number; fill: number; attendance: number }
+export type Partnership = {
+  team: string
+  venue: string
+  annualUsd: number
+  fill: number
+  attendance: number
+  /** Set in the season a company takes over another's board. */
+  newInPlaceOf?: string
+}
 
 export type FiscalYear = {
   year: number
@@ -29,10 +37,12 @@ const TAX = 0.25
 
 const between = (key: string, low: number, high: number) => low + chance(key) * (high - low)
 
-export function partnershipOf(id: CompanyId, clubs: ClubBusiness[]): Partnership | undefined {
+export function partnershipOf(id: CompanyId, clubs: ClubBusiness[], season?: number): Partnership | undefined {
   for (const club of clubs) {
     const deal = club.contracts.find((d) => d.id === id)
-    if (deal) return { team: club.team, venue: club.venue, annualUsd: deal.annualUsd, fill: club.fill, attendance: club.attendance }
+    if (!deal) continue
+    return { team: club.team, venue: club.venue, annualUsd: deal.annualUsd, fill: club.fill, attendance: club.attendance,
+      newInPlaceOf: deal.from === season ? deal.replaces : undefined }
   }
 }
 
