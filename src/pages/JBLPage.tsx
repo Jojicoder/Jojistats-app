@@ -93,7 +93,7 @@ export default function JBLPage() {
       )
     }
     if (activeView === "identity") {
-      return <TeamIdentityTab teamName={selectedTeamName} />
+      return <TeamIdentityTab teamName={selectedTeamName} season={season} />
     }
     if (activeView === "youtube") return <YouTubeTab />
     if (season === null || current === null || !seasonData) {

@@ -1,8 +1,9 @@
 import { TEAM_IDENTITY } from "./teamIdentity"
 import { teamColors } from "./teamTheme"
+import TeamProfileDetails from "./TeamProfileDetails"
 import { TeamBanner, TeamDirectory } from "./TeamProfile"
 
-export default function TeamIdentityTab({ teamName }: { teamName: string }) {
+export default function TeamIdentityTab({ teamName, season }: { teamName: string; season: number | null }) {
   const club = TEAM_IDENTITY[teamName]
   if (!club?.philosophy) return <TeamDirectory identity />
   const { primary, secondary } = teamColors(teamName)
@@ -37,6 +38,7 @@ export default function TeamIdentityTab({ teamName }: { teamName: string }) {
           </dl>
         </section>
       </div>
+      {season !== null && <TeamProfileDetails key={season} team={teamName} season={season} />}
     </div>
   )
 }
