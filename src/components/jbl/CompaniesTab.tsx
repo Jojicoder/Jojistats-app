@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { JBL_SEASONS } from "../../api/jbl"
-import { brands, drawSponsorPanel } from "../record/sponsorBoards"
+import { brands } from "../record/sponsorBoards"
 import { sponsorProfiles } from "../record/sponsorProfiles"
 import type { ClubBusiness } from "./business"
 import { loadBusiness } from "./businessData"
 import { COMPANY_IDS, companyResults, partnershipOf, type CompanyId, type FiscalYear } from "./companies"
 import { companyCatalog } from "./companyCatalog"
+import { SponsorLogo } from "./SponsorLogo"
 
 const money = (usd: number) => {
   const sign = usd < 0 ? "−" : ""
@@ -28,20 +29,6 @@ async function loadBooks(season: number): Promise<Books> {
   const all = await Promise.all(years.map(async (y) => [y, await loadBusiness(y)] as const))
   const finished = new Map(all.filter(([, clubs]) => isFinished(clubs)))
   return { now: all.find(([y]) => y === season)?.[1] ?? [], finished, lastYear: finished.has(season) ? season : season - 1 }
-}
-
-function Logo({ id, scale }: { id: CompanyId; scale: number }) {
-  const ref = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
-    const ctx = ref.current?.getContext("2d")
-    if (!ctx) return
-    const ratio = window.devicePixelRatio || 1
-    ctx.setTransform(scale * ratio, 0, 0, scale * ratio, 36 * scale * ratio, 9 * scale * ratio)
-    drawSponsorPanel(ctx, brands[id])
-  }, [id, scale])
-  const ratio = window.devicePixelRatio || 1
-  return <canvas ref={ref} role="img" aria-label={brands[id].name} width={72 * scale * ratio} height={19 * scale * ratio}
-    style={{ width: 72 * scale, height: 19 * scale }} className="max-w-full rounded-sm" />
 }
 
 export default function CompaniesTab({ season }: { season: number }) {
@@ -89,7 +76,7 @@ export default function CompaniesTab({ season }: { season: number }) {
         {rows.map(({ id, latest, club }) => (
           <li key={id}>
             <button type="button" onClick={() => open(id)} className="h-full w-full rounded-2xl bg-white p-4 text-left shadow-sm ring-1 ring-black/5 hover:ring-slate-400">
-              <Logo id={id} scale={2} />
+              <SponsorLogo id={id} scale={2} />
               <span className="mt-2 block text-xs font-bold text-slate-500">{companyCatalog[id].industry}</span>
               <span className="mt-1 block font-mono text-sm">
                 {money(latest.sales)} sales · <span className={latest.netProfit < 0 ? "text-red-700" : "text-green-800"}>{money(latest.netProfit)} net</span>
@@ -122,7 +109,7 @@ function CompanySite({ id, books, season, onBack }: { id: CompanyId; books: Book
       <button type="button" onClick={onBack} className="text-sm font-bold text-slate-600 hover:underline">← All companies</button>
       <article className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
         <div className="px-5 py-8" style={{ background: brand.panel, color: brand.ink }}>
-          <Logo id={id} scale={4} />
+          <SponsorLogo id={id} scale={4} />
           <p className="mt-4 max-w-xl text-lg font-bold">{entry.about}</p>
           <p className="mt-2 text-sm opacity-80">{entry.industry} · {profile.headquarters} · {profile.employees.toLocaleString("en-US")} employees</p>
         </div>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import type { ClubBusiness, Contract } from "./business"
 import { loadBusiness } from "./businessData"
+import { SponsorLink } from "./SponsorLogo"
 import { teamBadge } from "./teamTheme"
 
 const money = (usd: number) => {
@@ -86,7 +87,7 @@ export default function BusinessTab({ season, selectedTeamName }: { season: numb
             {club.contracts.map((c) => (
               <li key={c.id} className="flex items-baseline justify-between gap-3 py-2 text-sm">
                 <span>
-                  <span className="font-bold">{c.name}</span>
+                  <SponsorLink id={c.id} />
                   <span className="block text-xs text-slate-500">{c.headquarters} · {c.from === c.through ? c.from : `${c.from}–${c.through}`}</span>
                 </span>
                 <span className="text-right">

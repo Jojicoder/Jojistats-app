@@ -19,6 +19,8 @@ export type NewsItem = {
   body: string
   teams: string[]
   gameId?: string
+  /** The sponsor the story is about. */
+  company?: string
 }
 
 export const NEWS_CATEGORY_LABELS: Record<NewsCategory | "all", string> = {
@@ -594,7 +596,7 @@ export function buildSponsorNews(season: number, clubs: ClubBusiness[]): NewsIte
       if (deal.from === season) {
         const id = `deal-${season}-${deal.id}`
         add({
-          id, date: deal.joinedOn ?? opening, teams: [team], importance: deal.annualUsd >= 1e6 ? 2 : 1,
+          id, company: deal.id, date: deal.joinedOn ?? opening, teams: [team], importance: deal.annualUsd >= 1e6 ? 2 : 1,
           headline: deal.added ? `${deal.name} joins the ${nick(team)} with a new board at ${venue}`
             : deal.replaces ? `${deal.name} takes over ${deal.replaces}'s spot at ${venue}` : pick(id, [
             `${deal.name} signs a ${years}-year deal with the ${nick(team)}`,
@@ -608,7 +610,7 @@ export function buildSponsorNews(season: number, clubs: ClubBusiness[]): NewsIte
       const { kind, annualUsd } = deal.outcome
       const summary = `a ${club.wins}-${club.losses} season with ${Math.round(club.fill * 100)}% of seats filled`
       add({
-        id: `deal-end-${season}-${deal.id}`, date: closing, teams: [team],
+        id: `deal-end-${season}-${deal.id}`, company: deal.id, date: closing, teams: [team],
         importance: kind === "end" ? 3 : kind === "raise" ? 2 : 1,
         headline: kind === "end" ? `${deal.name} walks away from the ${nick(team)}`
           : kind === "raise" ? `${deal.name} raises its ${nick(team)} deal to ${dollars(annualUsd)}`
@@ -620,7 +622,7 @@ export function buildSponsorNews(season: number, clubs: ClubBusiness[]): NewsIte
     }
 
     for (const trouble of club.incidents) {
-      add({ id: trouble.id, date: trouble.date, teams: [team], importance: trouble.ends ? 3 : 2,
+      add({ id: trouble.id, company: trouble.company, date: trouble.date, teams: [team], importance: trouble.ends ? 3 : 2,
         headline: trouble.headline, body: trouble.body })
     }
 

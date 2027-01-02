@@ -148,7 +148,7 @@ export function buildDailyNews(today: string, roster: Rostered[], clubs: ClubBus
     .forEach(({ deal, team, venue }, i) => {
       const date = `${year}-01-${String(i + 1).padStart(2, "0")}`
       if (date > today) return
-      items.push({ id: `daily-${date}-signing`, date, category: "sponsors", importance: 2, teams: [team],
+      items.push({ id: `daily-${date}-signing`, company: deal.id, date, category: "sponsors", importance: 2, teams: [team],
         headline: deal.replaces ? `${deal.name} takes over ${deal.replaces}'s spot at ${venue}`
           : `${deal.name} is the newest ${nick(team)} sponsor`,
         body: `${deal.name} of ${deal.headquarters} ${deal.replaces ? "moves in" : "gets a new board"} at ${venue} for ${year}.` })
@@ -158,8 +158,8 @@ export function buildDailyNews(today: string, roster: Rostered[], clubs: ClubBus
     const date = isDay(day)
     const month = day.getUTCMonth() + 1
     const offseason = month >= 11 || month <= 3
-    const add = (kind: string, category: "daily" | "sponsors", text: Text, team?: string) =>
-      items.push({ id: `daily-${date}-${kind}`, date, category, importance: 1, teams: team ? [team] : [], ...text })
+    const add = (kind: string, category: "daily" | "sponsors", text: Text, team?: string, company?: string) =>
+      items.push({ id: `daily-${date}-${kind}`, date, category, importance: 1, teams: team ? [team] : [], company, ...text })
 
     if (roster.length) {
       const player = pick(`${date}|player`, roster)
@@ -190,7 +190,7 @@ export function buildDailyNews(today: string, roster: Rostered[], clubs: ClubBus
       const text = slot === "partner" && company.club
         ? pick(`${date}|partner-story`, PARTNER)(company, company.club)
         : pick(`${date}|company-story`, [...COMPANY, ...month <= 3 || month === 12 ? REPORT : []])(company)
-      add(slot, "sponsors", text, deal?.team)
+      add(slot, "sponsors", text, deal?.team, id)
     }
   }
   return items

@@ -6,6 +6,7 @@ import { loadBusiness } from "./businessData"
 import { buildDailyNews, type Rostered } from "./dailyNews"
 import { buildDraftNews, buildNews, buildSponsorNews, buildTransactionNews, NEWS_CATEGORY_LABELS, type NewsCategory, type NewsItem } from "./news"
 import type { PlayoffsJson } from "./playoffs"
+import { SponsorLink } from "./SponsorLogo"
 import { teamColors, teamLogoUrl } from "./teamTheme"
 import { useKeepJblSeason } from "../../hooks/useKeepJblSeason"
 
@@ -83,6 +84,7 @@ function Lead({ item }: { item: NewsItem }) {
         <Kicker item={item} />
         <h3 className="mt-2 text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl" style={SERIF}>{item.headline}</h3>
         <p className="mt-3 text-lg leading-relaxed first-letter:float-left first-letter:mr-2 first-letter:text-6xl first-letter:font-bold first-letter:leading-[0.85]" style={SERIF}>{item.body}</p>
+        {item.company && <div className="clear-both pt-3"><SponsorLink id={item.company} scale={2} /></div>}
         <StoryLinks item={item} />
       </div>
     </section>
@@ -98,6 +100,7 @@ function Story({ item }: { item: NewsItem }) {
         {item.teams[0] && <img src={teamLogoUrl(item.teams[0])} alt="" className="h-10 w-10 shrink-0 object-contain" />}
       </div>
       <p className="mt-1.5 text-sm leading-relaxed text-stone-700" style={SERIF}>{item.body}</p>
+      {item.company && <div className="mt-2"><SponsorLink id={item.company} scale={1.25} /></div>}
       <StoryLinks item={item} />
     </section>
   )
