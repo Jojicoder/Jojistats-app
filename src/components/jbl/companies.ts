@@ -41,6 +41,22 @@ const TAX = 0.25
 
 const between = (key: string, low: number, high: number) => low + chance(key) * (high - low)
 
+/**
+ * How far a line of business has grown since 2026. Up to then it follows its own
+ * pace; afterwards good and bad spells of three years take turns, so no company
+ * rises or sinks for ever.
+ */
+function grownSince2026(id: CompanyId, name: string, year: number, pace: number) {
+  if (year <= 2026) return (1 + pace) ** (year - 2026)
+  const phase = Math.floor(chance(`${id}|phase`) * 3)
+  let size = 1
+  for (let y = 2027; y <= year; y++) {
+    const spell = between(`${id}|spell|${Math.floor((y + phase) / 3)}`, -0.07, 0.07)
+    size *= 1 + 0.025 + spell + between(`${id}|${name}|drift`, -0.015, 0.015)
+  }
+  return size
+}
+
 export function partnershipOf(id: CompanyId, clubs: ClubBusiness[], season?: number): Partnership | undefined {
   for (const club of clubs) {
     const deal = club.contracts.find((d) => d.id === id)
@@ -67,7 +83,7 @@ export function companyResults(id: CompanyId, lastYear: number,
     const hit = (seasons.get(year) ?? []).flatMap((club) => club.incidents).find((t) => t.company === id)?.salesHit ?? 0
     const lines = entry.lines.map(([name, share, margin]) => {
       const drift = between(`${id}|${name}|drift`, -0.04, 0.05)
-      const plain = base * share * (1 + trend + drift) ** (year - 2026)
+      const plain = base * share * grownSince2026(id, name, year, trend + drift)
         * (1 + mood + between(`${id}|${name}|${year}`, -0.06, 0.06))
       const sales = plain * (1 + lift) * (1 - hit)
       const kept = margin + mood * 0.5 - hit * 0.5 + between(`${id}|${name}|${year}|margin`, -0.035, 0.035)

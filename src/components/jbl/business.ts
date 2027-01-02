@@ -215,7 +215,7 @@ export function leagueBusiness(season: number, games: BusinessGame[],
   /** How the times lift or cut a crowd on a game day; 1 is normal. */
   demand: (team: string, date: string) => number = () => 1,
   /** This New Year's change to a sponsor's fee, if fees have been reviewed. */
-  review?: (company: string) => { change: number; reason: string }): ClubBusiness[] {
+  review?: (company: string, fee: number) => { change: number; reason: string }): ClubBusiness[] {
   const lastClubs = new Map(before?.map((c) => [c.team, c]))
   const ordered = [...games].sort((a, b) => a.date.localeCompare(b.date) || a.gameId.localeCompare(b.gameId))
   const venues = new Map(ordered.map((g) => [g.home, g.venue]))
@@ -329,7 +329,7 @@ export function leagueBusiness(season: number, games: BusinessGame[],
     const troubles = incidents.get(team)!
     const reviewed = carried.map((c): Contract => {
       // The review is this season's alone; last year's note does not carry over
-      const verdict = review?.(c.id)
+      const verdict = review?.(c.id, c.annualUsd)
       if (!verdict) return { ...c, review: undefined }
       return { ...c, review: verdict, annualUsd: Math.round(c.annualUsd * (1 + verdict.change) / 1000) * 1000 }
     })

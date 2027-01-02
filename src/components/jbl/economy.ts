@@ -7,6 +7,8 @@ import { planFor, type Plan } from "./economyPlan"
 
 /** The first day things can happen: the 2027 offseason. */
 export const ECONOMY_START = "2026-12-01"
+/** From the day after this, the bank leans back toward the middle. */
+const BANK_LEANS_AFTER = "2027-01-01"
 
 export type CompanyKey = keyof typeof brands
 
@@ -54,13 +56,14 @@ const clamp = (value: number, low: number, high: number) => Math.min(high, Math.
 const between = (key: string, low: number, high: number) => low + roll(key) * (high - low)
 
 type Make = (key: string, team: string, company: CompanyKey) => Omit<EconomyEvent, "id" | "date">
-type Kind = { weight: (plan: Plan) => number; make: Make }
+/** `room` is how far the rate can still move down (cuts) and up (rises), 1 being the middle. */
+type Kind = { weight: (plan: Plan, room: { down: number; up: number }) => number; make: Make }
 
 const KINDS: Kind[] = [
   // The whole country
-  { weight: (p) => (p.pace === "growth" ? 5 : 2), make: () => ({ rate: -0.25, nation: 1, headline: "Central bank cuts the interest rate",
+  { weight: (p, room) => (p.pace === "growth" ? 5 : 2) * room.down, make: () => ({ rate: -0.25, nation: 1, headline: "Central bank cuts the interest rate",
     body: "Borrowing gets cheaper. Companies are expected to spend more, on ballpark boards among other things." }) },
-  { weight: () => 3, make: () => ({ rate: 0.25, nation: -1, headline: "Central bank raises the interest rate",
+  { weight: (_, room) => 3 * room.up, make: () => ({ rate: 0.25, nation: -1, headline: "Central bank raises the interest rate",
     body: "Loans cost more from today, and households are expected to watch what they spend." }) },
   { weight: (p) => (p.pace === "growth" ? 4 : 1), make: (key) => ({ nation: 3, headline: "Spending surges across the JBL cities",
     body: `${pickText(key, ["Shops report their best month in years", "Hiring is up in every district", "Restaurants are booked out"])}. Investors have noticed.` }) },
@@ -100,42 +103,60 @@ export const isWeekday = (date: string) => {
   return day !== 0 && day !== 6
 }
 
+// Worked out once, day after day, and remembered: `days[n]` is the end of the nth day
+const days: { rate: number; nation: number; cities: Map<string, number>; count: number }[] = []
+const history: EconomyEvent[] = []
 const memo = new Map<string, Economy>()
 
-/** The economy as it stands at the end of `today`. */
-export function economyOn(today: string): Economy {
-  const known = memo.get(today)
-  if (known) return known
-  let rate = 4
-  let nation = 100
-  const cities = new Map(TEAMS_BY_CITY.map((team) => [team, 100]))
-  const events: EconomyEvent[] = []
+function runThrough(today: string) {
   const companies = Object.keys(brands) as CompanyKey[]
+  const last = days.at(-1)
+  let rate = last?.rate ?? 4
+  let nation = last?.nation ?? 100
+  const cities = new Map(last?.cities ?? TEAMS_BY_CITY.map((team) => [team, 100]))
 
-  for (let date = ECONOMY_START; date <= today; date = nextDay(date)) {
+  for (let date = dayAt(days.length); date <= today; date = nextDay(date)) {
     // Good and bad times both wear off
     nation += (100 - nation) * 0.01
     for (const [team, index] of cities) cities.set(team, index + (100 - index) * 0.008)
-    if (!isWeekday(date)) continue
+    const remember = () => days.push({ rate, nation, cities: new Map(cities), count: history.length })
 
     const plan = planFor(Number(date.slice(0, 4)) + (date.slice(5, 7) >= "11" ? 1 : 0))
-    if (roll(`${date}|any`) > (plan.pace === "growth" ? 0.55 : 0.4)) continue
-    const total = KINDS.reduce((sum, kind) => sum + kind.weight(plan), 0)
+    if (!isWeekday(date) || roll(`${date}|any`) > (plan.pace === "growth" ? 0.55 : 0.4)) {
+      remember()
+      continue
+    }
+    const room = date > BANK_LEANS_AFTER ? { down: (rate - 2) / 2, up: (6 - rate) / 2 } : { down: 1, up: 1 }
+    const total = KINDS.reduce((sum, kind) => sum + kind.weight(plan, room), 0)
     let at = roll(`${date}|kind`) * total
-    const kind = KINDS.find((k) => (at -= k.weight(plan)) < 0) ?? KINDS[0]
+    const kind = KINDS.find((k) => (at -= k.weight(plan, room)) < 0) ?? KINDS[0]
     const team = TEAMS_BY_CITY[Math.floor(roll(`${date}|team`) * TEAMS_BY_CITY.length)]
     const company = companies[Math.floor(roll(`${date}|company`) * companies.length)]
     const event = { id: `economy-${date}`, date, ...kind.make(date, team, company) }
 
     // The bank does not move past these
-    if (event.rate && (rate + event.rate < 2 || rate + event.rate > 6)) continue
-    rate += event.rate ?? 0
-    nation = clamp(nation + (event.nation ?? 0), 85, 115)
-    if (event.team) cities.set(event.team, clamp(cities.get(event.team)! + (event.city ?? 0), 85, 118))
-    events.push(event)
+    if (!(event.rate && (rate + event.rate < 2 || rate + event.rate > 6))) {
+      rate += event.rate ?? 0
+      nation = clamp(nation + (event.nation ?? 0), 85, 115)
+      if (event.team) cities.set(event.team, clamp(cities.get(event.team)! + (event.city ?? 0), 85, 118))
+      history.push(event)
+    }
+    remember()
   }
+}
 
-  const economy = { rate, nation, cities, events }
+const dayAt = (n: number) => new Date(Date.parse(`${ECONOMY_START}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
+
+/** The economy as it stands at the end of `today`. */
+export function economyOn(today: string): Economy {
+  const known = memo.get(today)
+  if (known) return known
+  runThrough(today)
+  const n = Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${ECONOMY_START}T12:00:00Z`)) / 86_400_000)
+  const day = days[n]
+  const economy = day
+    ? { rate: day.rate, nation: day.nation, cities: day.cities, events: history.slice(0, day.count) }
+    : { rate: 4, nation: 100, cities: new Map(TEAMS_BY_CITY.map((team) => [team, 100])), events: [] }
   memo.set(today, economy)
   return economy
 }
