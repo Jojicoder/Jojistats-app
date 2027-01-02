@@ -7,7 +7,7 @@ import type { ClubBusiness } from "./business"
 // playoffs.json) — no per-game files are loaded, so it stays cheap. Everything
 // here is deterministic: the same data always produces the same stories.
 
-export type NewsCategory = "offseason" | "transactions" | "season" | "playoffs" | "standings" | "streaks" | "milestones" | "games" | "sponsors"
+export type NewsCategory = "offseason" | "transactions" | "season" | "playoffs" | "standings" | "streaks" | "milestones" | "games" | "sponsors" | "daily"
 
 export type NewsItem = {
   id: string
@@ -32,6 +32,7 @@ export const NEWS_CATEGORY_LABELS: Record<NewsCategory | "all", string> = {
   milestones: "Milestones",
   games: "Game Highlights",
   sponsors: "Sponsors",
+  daily: "Daily Notes",
 }
 
 type Schedule = JblSeasonJson["schedule"]
