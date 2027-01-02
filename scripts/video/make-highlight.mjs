@@ -368,6 +368,7 @@ try {
       `${SITE}/jbl/games/${gameId}?result=1`,
       "",
       "JBL is a fictional baseball league. Every game is simulated.",
+      "Its teams, players and companies are made up. Real place names are used only as a setting, with no link to any real team, business or person.",
       `${SITE}/jbl`,
     ].join("\n"),
   }, null, 2))
