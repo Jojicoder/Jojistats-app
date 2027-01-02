@@ -119,6 +119,13 @@ export function drawWallMark(ctx: CanvasRenderingContext2D, venue: string, point
   ctx.restore()
 }
 
+/** The bearing of the venue's nameplate, when it sits in the seats. */
+export function standSignAngle(venue: string) {
+  const d = designs[venue]
+  if (d?.surface === "grass") return null
+  return d?.surface === "wall" ? d.fallback : d?.angle ?? 0
+}
+
 export function drawStandSign(ctx: CanvasRenderingContext2D, venue: string, color: string,
   seat: (angle: number, depth: number) => Spot, heightAt: (d: number) => number) {
   const d = designs[venue]

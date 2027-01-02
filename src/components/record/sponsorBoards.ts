@@ -1,3 +1,4 @@
+import { standSignAngle } from "./venueSigns.ts"
 // Fictional in-world advertisers. Marks use a 12 × 12 grid.
 type Brand = {
   name: string
@@ -129,6 +130,18 @@ export const brands = {
     style: "stripe", mark: "M0 2H9Q12 2 12 4H3V5H0ZM2 7H12Q12 10 9 10H6V8H2Z" },
   hearthen: { name: "Hearthen", panel: "#4a2320", ink: "#ffedd8", accent: "#ff9b54", font: "800 11px system-ui",
     mark: "M6 0L12 5H10V12H2V5H0ZM6 5Q3 9 6 11Q9 9 6 5Z" },
+  kestrelane: { name: "Kestrelane", panel: "#233a2f", ink: "#f2f7ec", accent: "#d9b45a", font: "bold 11px Georgia, serif",
+    style: "frame", mark: "M6 0L12 2V7Q11 11 6 12Q1 11 0 7V2Z" },
+  sudsora: { name: "SUDSORA", panel: "#eef4ff", ink: "#223a7a", accent: "#4f86e8", font: "900 11px system-ui",
+    mark: "M0 8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M7 3a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0" },
+  pivotly: { name: "Pivotly", panel: "#241c4f", ink: "#ffffff", accent: "#5cf0b0", font: "800 12px system-ui",
+    style: "split", mark: "M1 11V1L11 6Z" },
+  larkspin: { name: "Larkspin", panel: "#ffd84d", ink: "#402a12", accent: "#c8401f", font: "italic 900 12px system-ui",
+    style: "right", mark: "M6 0L8 5L12 6L8 7L6 12L5 7L0 6L5 5Z" },
+  granitel: { name: "GRANITEL", panel: "#3c4148", ink: "#ffffff", accent: "#ff8a3d", font: "900 10px system-ui",
+    style: "stripe", mark: "M0 12V8H3V12ZM4 12V4H7V12ZM8 12V0H11V12Z" },
+  dawnmere: { name: "Dawnmere", panel: "#fdf3e7", ink: "#6b2f3a", accent: "#e8874a", font: "bold 12px Georgia, serif",
+    mark: "M0 9a6 6 0 0 1 12 0ZM0 10H12V12H0Z" },
 } satisfies Record<string, Brand>
 
 // Center bearing from home plate and depth into the seating tier in feet.
@@ -154,6 +167,20 @@ export const placements: Record<string, Board[]> = {
   "Blaze Arena": [["flareonix", -36, 20], ["zestivo", 9, 17], ["embera", 30, 24]],
   "Silver Spring Stadium": [["frostlyn", -32, 19], ["glinta", 22, 25], ["mistmere", 36, 16]],
 }
+
+/** Room for one more board, clear of the others and of the venue's nameplate. */
+export function extraSpot(venue: string): { angle: number; depth: number } | undefined {
+  const sign = standSignAngle(venue)
+  const room = (angle: number) => Math.min(
+    ...(placements[venue] ?? []).map(([, taken]) => Math.abs(angle - taken)),
+    sign === null ? 90 : Math.abs(angle - sign) - 7)
+  const angle = Array.from({ length: 77 }, (_, i) => i - 38).sort((a, b) => room(b) - room(a))[0]
+  // A row or two higher than most, so it doesn't butt against a neighbor
+  return room(angle) >= 10 ? { angle, depth: 33 } : undefined
+}
+
+/** The companies that joined after the first batch of newcomers. */
+export const LATER_BRANDS: string[] = ["kestrelane", "sudsora", "pivotly", "larkspin", "granitel", "dawnmere"]
 
 type Spot = { x: number; y: number }
 
@@ -196,8 +223,11 @@ export function drawSponsorBoards(ctx: CanvasRenderingContext2D, venue: string,
   seat: (angle: number, depth: number) => Spot,
   holders?: readonly (string | null)[]) {
   // `holders` names who has each spot this season; without it, the original tenants
-  const boards = (placements[venue] ?? []).flatMap(([first, angle, depth], i) => {
-    const key = holders ? holders[i] as keyof typeof brands | null : first
+  const slots: [string | null, number, number][] = [...placements[venue] ?? []]
+  const extra = extraSpot(venue)
+  if (extra && holders && holders.length > slots.length) slots.push([null, extra.angle, extra.depth])
+  const boards = slots.flatMap(([first, angle, depth], i) => {
+    const key = holders ? holders[i] as keyof typeof brands | null : first as keyof typeof brands | null
     return key ? [{ brand: brands[key], angle, depth }] : []
   })
   const panels = boards.map(({ brand, angle, depth }) => {

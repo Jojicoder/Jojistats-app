@@ -1,8 +1,9 @@
 // The business side of the league: crowds, ticket prices, sponsor contracts and club money.
 // Everything here is worked out from the schedule and results, so it never changes a game
 // and every visitor sees the same figures.
-import { brands, placements } from "../record/sponsorBoards"
+import { brands, extraSpot, LATER_BRANDS, placements } from "../record/sponsorBoards"
 import { sponsorProfiles } from "../record/sponsorProfiles"
+import { incidentsFor, type Incident } from "./incidents"
 
 export type BusinessGame = {
   gameId: string
@@ -65,6 +66,14 @@ export type Contract = {
   through: number
   /** The company that had this board before. */
   replaces?: string
+  replacesId?: string
+  /** The first deal on a board the park didn't have before. */
+  added?: boolean
+  /** Set when the company stepped in during the season. */
+  joinedOn?: string
+  /** Set when the deal was broken off during the season, with what had been paid by then. */
+  endedOn?: string
+  paidUsd?: number
   /** Decided once the last season of the deal has been played. */
   outcome?: { kind: "raise" | "renew" | "end"; annualUsd: number }
 }
@@ -99,20 +108,27 @@ function holdersFor(venues: Map<string, string>, season: number,
     const held: (string | null)[] = last.get(team)?.boards ?? (placements[venue] ?? []).map(([id]) => id)
     return [team, held.map((id) => id && departed.get(team)!.has(id) ? null : id)]
   }))
+  // A club that won 60% of its games draws one more sponsor
+  const grown = new Set([...venues].filter(([team, venue]) => {
+    const prior = last.get(team)
+    return prior && lastPct(prior) >= 0.6 && extraSpot(venue) && prior.boards.length === (placements[venue] ?? []).length
+  }).map(([team]) => team))
   const taken = new Set([...holders.values()].flat())
   const original = new Set(Object.values(placements).flat().map(([id]) => id as string))
-  const order = (team: string, id: string) => Number(original.has(id)) + chance(`${team}|${season}|${id}|offer`)
-  for (const team of [...holders.keys()].sort()) {
-    const spots = holders.get(team)!
-    spots.forEach((holder, i) => {
-      if (holder) return
-      const free = Object.keys(brands).filter((id) => !taken.has(id) && !departed.get(team)!.has(id))
-        .sort((a, b) => order(team, a) - order(team, b))
-      if (!free.length) return
-      spots[i] = free[0]
-      taken.add(free[0])
-    })
+  const order = (team: string, id: string) =>
+    (original.has(id) ? 2 : LATER_BRANDS.includes(id) ? 1 : 0) + chance(`${team}|${season}|${id}|offer`)
+  const offer = (team: string) => {
+    const id = Object.keys(brands).filter((id) => !taken.has(id) && !departed.get(team)!.has(id))
+      .sort((a, b) => order(team, a) - order(team, b))[0]
+    if (id) taken.add(id)
+    return id ?? null
   }
+  const teams = [...holders.keys()].sort()
+  for (const team of teams) {
+    const spots = holders.get(team)!
+    spots.forEach((holder, i) => { if (!holder) spots[i] = offer(team) })
+  }
+  for (const team of teams) if (grown.has(team)) holders.set(team, [...holders.get(team)!, offer(team)])
   return holders
 }
 
@@ -158,6 +174,8 @@ export type ClubBusiness = {
   sellouts: number
   averageTicket: number
   contracts: Contract[]
+  /** Trouble with this season's sponsors, up to the latest day played. */
+  incidents: Incident[]
   /** Who has each of the park's boards this season, in the order of `placements`. */
   boards: (string | null)[]
   /** Sponsors that have walked away from this club; they don't come back to it. */
@@ -167,6 +185,18 @@ export type ClubBusiness = {
   revenue: number
   expenses: number
   profit: number
+}
+
+/** Who has a board up on a given day, once deals are broken off and newcomers step in. */
+export function boardsOn(club: ClubBusiness, date: string): (string | null)[] {
+  return club.boards.map((id) => {
+    const deal = club.contracts.find((c) => c.id === id)
+    if (deal?.joinedOn && date < deal.joinedOn) {
+      const old = club.contracts.find((c) => c.id === deal.replacesId)
+      return old?.endedOn && date <= old.endedOn ? old.id : null
+    }
+    return deal?.endedOn && date > deal.endedOn ? null : id
+  })
 }
 
 const lastPct = (club?: ClubBusiness) =>
@@ -189,10 +219,22 @@ export function leagueBusiness(season: number, games: BusinessGame[],
     return [team, new Set([...last?.departed ?? [], ...walked])]
   }))
   const holders = holdersFor(venues, season, lastClubs, departed)
+  const incidents = new Map([...venues.keys()].map((team) => {
+    const sponsors = holders.get(team)!.flatMap((id) => id ? [{ id, name: brands[id as keyof typeof brands].name }] : [])
+    return [team, incidentsFor(season, team, sponsors, ordered, chance)]
+  }))
   const events = new Map<string, string>()
   for (const team of venues.keys()) {
     const home = ordered.filter((g) => g.home === team)
-    for (const [id, name] of promotions(home, holders.get(team)!, season)) events.set(id, name)
+    const nights = promotions(home, holders.get(team)!, season)
+    // Nights still to come are called off when a sponsor gets into trouble
+    for (const trouble of incidents.get(team)!) {
+      const name = brands[trouble.company as keyof typeof brands].name
+      for (const g of home) {
+        if (g.date > trouble.date && nights.get(g.gameId)?.startsWith(`${name} `)) nights.delete(g.gameId)
+      }
+    }
+    for (const [id, name] of nights) events.set(id, name)
   }
 
   const record = new Map<string, { w: number; l: number; last: number[] }>()
@@ -250,6 +292,7 @@ export function leagueBusiness(season: number, games: BusinessGame[],
     i = end
   }
 
+  const taken = new Set([...holders.values()].flat())
   return [...venues].flatMap(([team, venue]) => {
     const market = MARKETS[venue]
     if (!market) return []
@@ -268,13 +311,22 @@ export function leagueBusiness(season: number, games: BusinessGame[],
       if (!prior) return [openingDeal(id, season)]
       const deal = prior.contracts.find((c) => c.id === id)
       if (!deal) {
+        if (i >= prior.boards.length) return [{ ...signed(id, season), added: true }]
         const before = prior.boards[i] ?? placements[venue][i][0]
         return [{ ...signed(id, season), replaces: brands[before as keyof typeof brands].name }]
       }
-      if (deal.through >= season) return [{ ...deal, outcome: undefined }]
+      if (deal.through >= season) {
+        return [{ ...deal, outcome: undefined, joinedOn: undefined, paidUsd: undefined, added: undefined }]
+      }
       return [{ ...signed(id, season), annualUsd: deal.outcome?.annualUsd ?? deal.annualUsd }]
     })
+    const troubles = incidents.get(team)!
     const contracts = carried.map((c): Contract => {
+      const broken = troubles.find((t) => t.company === c.id && t.ends)
+      if (broken) {
+        const paidUsd = Math.round(c.annualUsd * list.filter((g) => g.date <= broken.date).length / HOME_GAMES)
+        return { ...c, endedOn: broken.date, paidUsd, outcome: { kind: "end", annualUsd: 0 } }
+      }
       if (!finished || c.through !== season) return c
       // A sponsor stays for a winner or a full house, and walks from neither
       const winning = w / Math.max(1, w + l)
@@ -282,10 +334,27 @@ export function leagueBusiness(season: number, games: BusinessGame[],
       const change = kind === "raise" ? 1.08 + chance(`${c.id}|${season}|raise`) * 0.17 : kind === "end" ? 0 : 1
       return { ...c, outcome: { kind, annualUsd: Math.round(c.annualUsd * change / 1000) * 1000 } }
     })
+    // Two weeks after a deal is broken off, a company without a board may step in
+    const boards = [...holders.get(team)!]
+    for (const broken of troubles.filter((t) => t.ends)) {
+      const slot = boards.indexOf(broken.company)
+      const due = new Date(Date.parse(`${broken.date}T12:00:00Z`) + 14 * 864e5).toISOString().slice(0, 10)
+      const first = list.find((g) => g.date >= due)
+      if (slot < 0 || !first) continue
+      const id = Object.keys(brands).filter((id) => !taken.has(id) && !departed.get(team)!.has(id))
+        .sort((a, b) => chance(`${team}|${season}|${a}|standin`) - chance(`${team}|${season}|${b}|standin`))[0]
+      if (!id) continue
+      taken.add(id)
+      const deal = signed(id as keyof typeof brands, season)
+      contracts.push({ ...deal, joinedOn: first.date, replacesId: broken.company,
+        replaces: brands[broken.company as keyof typeof brands].name,
+        paidUsd: Math.round(deal.annualUsd * list.filter((g) => g.date >= first.date).length / HOME_GAMES) })
+      boards[slot] = id
+    }
     const income = {
       tickets: list.reduce((sum, g) => sum + g.attendance * g.ticketUsd, 0),
       concessions: attendance * SPEND_PER_FAN,
-      sponsors: contracts.reduce((sum, c) => sum + c.annualUsd, 0) * played,
+      sponsors: contracts.reduce((sum, c) => sum + (c.paidUsd ?? c.annualUsd * played), 0),
       league: LEAGUE_SHARE * played,
     }
     const costs = {
@@ -301,7 +370,7 @@ export function leagueBusiness(season: number, games: BusinessGame[],
       fill,
       sellouts: list.filter((g) => g.soldOut).length,
       averageTicket: attendance ? income.tickets / attendance : 0,
-      contracts, boards: holders.get(team)!, departed: [...departed.get(team)!], income, costs, revenue, expenses, profit: revenue - expenses,
+      contracts, incidents: troubles, boards, departed: [...departed.get(team)!], income, costs, revenue, expenses, profit: revenue - expenses,
     }]
   })
 }

@@ -373,4 +373,40 @@ export const sponsorProfiles = {
     headquarters: "Brooklyn, NY", employees: 72, annualSponsorshipBudgetUsd: 150_000,
     strategy: "地域密着", objective: "地元の少年野球を支援し、近所での知名度を高める。",
   },
+  kestrelane: {
+    industry: "保険", offering: "住まいと旅行の保険",
+    description: "小さな事業者と家庭向けの保険を扱う。",
+    headquarters: "Wilmington, DE", employees: 1900, annualSponsorshipBudgetUsd: 1_400_000,
+    strategy: "地域密着", objective: "雨天中止の補償を紹介し、地元での契約を増やす。",
+  },
+  sudsora: {
+    industry: "日用品", offering: "洗剤・石けん",
+    description: "泥汚れに強い洗剤を作る。",
+    headquarters: "Trenton, NJ", employees: 540, annualSponsorshipBudgetUsd: 420_000,
+    strategy: "体験重視", objective: "ユニフォームの洗濯実演で、汚れ落ちを見せる。",
+  },
+  pivotly: {
+    industry: "ソフトウェア", offering: "チケット・予約アプリ",
+    description: "小さな施設向けの予約と電子チケットを開発する。",
+    headquarters: "Brooklyn, NY", employees: 130, annualSponsorshipBudgetUsd: 260_000,
+    strategy: "技術実証", objective: "球場の入場を実例にして、他の施設へ広げる。",
+  },
+  larkspin: {
+    industry: "玩具", offering: "屋外遊具・ボール",
+    description: "公園で遊ぶためのボールと遊具を作る。",
+    headquarters: "Hoboken, NJ", employees: 88, annualSponsorshipBudgetUsd: 140_000,
+    strategy: "体験重視", objective: "子ども向けのキャッチボール広場を開く。",
+  },
+  granitel: {
+    industry: "通信", offering: "地域の光回線・無線通信",
+    description: "中規模の都市向けに光回線と無線網を整備する。",
+    headquarters: "Baltimore, MD", employees: 6200, annualSponsorshipBudgetUsd: 3_200_000,
+    strategy: "広域認知", objective: "球場の無料Wi-Fiを提供し、回線の速さを知ってもらう。",
+  },
+  dawnmere: {
+    industry: "乳製品", offering: "牛乳・ヨーグルト",
+    description: "近郊の酪農家の牛乳を瓶詰めして届ける。",
+    headquarters: "Frederick, MD", employees: 310, annualSponsorshipBudgetUsd: 230_000,
+    strategy: "球場販売", objective: "朝の試合で飲むヨーグルトを配り、定期配達につなげる。",
+  },
 } satisfies Record<keyof typeof brands, SponsorProfile>

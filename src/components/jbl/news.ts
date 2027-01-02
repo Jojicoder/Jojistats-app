@@ -593,15 +593,17 @@ export function buildSponsorNews(season: number, clubs: ClubBusiness[]): NewsIte
       if (deal.from === season) {
         const id = `deal-${season}-${deal.id}`
         add({
-          id, date: opening, teams: [team], importance: deal.annualUsd >= 1e6 ? 2 : 1,
-          headline: deal.replaces ? `${deal.name} takes over ${deal.replaces}'s spot at ${venue}` : pick(id, [
+          id, date: deal.joinedOn ?? opening, teams: [team], importance: deal.annualUsd >= 1e6 ? 2 : 1,
+          headline: deal.added ? `${deal.name} joins the ${nick(team)} with a new board at ${venue}`
+            : deal.replaces ? `${deal.name} takes over ${deal.replaces}'s spot at ${venue}` : pick(id, [
             `${deal.name} signs a ${years}-year deal with the ${nick(team)}`,
             `${nick(team)} add ${deal.name} at ${venue}`,
           ]),
           body: `${deal.name} of ${deal.headquarters} will pay the ${team} ${dollars(deal.annualUsd)} a year ${years === 1 ? `for ${season}` : `through ${deal.through}`}.`,
         })
       }
-      if (!deal.outcome) continue
+      // A deal broken off mid-season already made the news that day
+      if (!deal.outcome || deal.endedOn) continue
       const { kind, annualUsd } = deal.outcome
       const summary = `a ${club.wins}-${club.losses} season with ${Math.round(club.fill * 100)}% of seats filled`
       add({
@@ -614,6 +616,11 @@ export function buildSponsorNews(season: number, clubs: ClubBusiness[]): NewsIte
           ? `After ${summary}, ${deal.name} will not renew its ${dollars(deal.annualUsd)}-a-year contract with the ${team}.`
           : `Following ${summary}, ${deal.name} is renewing with the ${team} at ${dollars(annualUsd)} a year.`,
       })
+    }
+
+    for (const trouble of club.incidents) {
+      add({ id: trouble.id, date: trouble.date, teams: [team], importance: trouble.ends ? 3 : 2,
+        headline: trouble.headline, body: trouble.body })
     }
 
     // The first full house of the year, and any later one on a sponsor's night

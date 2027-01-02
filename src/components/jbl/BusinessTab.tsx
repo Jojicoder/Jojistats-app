@@ -143,7 +143,9 @@ function Ledger({ title, total, rows }: { title: string; total: number; rows: [s
 }
 
 function Outcome({ contract, season }: { contract: Contract; season: number }) {
-  const { outcome, through } = contract
+  const { outcome, through, endedOn } = contract
+  if (contract.joinedOn && !outcome) return <span className="block text-xs font-bold text-sky-700">Joined {contract.joinedOn}</span>
+  if (endedOn) return <span className="block text-xs font-bold text-red-700">Cancelled {endedOn}</span>
   if (!outcome) return through === season ? <span className="block text-xs font-bold text-amber-700">Expires after this season</span> : null
   const text = outcome.kind === "raise" ? `Renewing at ${money(outcome.annualUsd)}`
     : outcome.kind === "renew" ? "Renewing on the same terms" : "Not renewing"

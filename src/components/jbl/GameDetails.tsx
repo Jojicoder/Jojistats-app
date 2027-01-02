@@ -22,6 +22,7 @@ import { pitcherProfile, preludeMs, quirkMs, liftMs } from "../record/pitcherPro
 import { findPlayerId } from "./playerId"
 import DueUpCutIn from "./DueUpCutIn"
 import { loadBusiness } from "./businessData"
+import { boardsOn } from "./business"
 import { dueUpBatters } from "./dueUp"
 import type {
   AdvanceEvent,
@@ -514,7 +515,8 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
     const year = Number(game.date.slice(0, 4))
     if (!Number.isFinite(year) || game.gameId?.startsWith("debug-")) return
     loadBusiness(year).then(clubs => {
-      if (!cancelled) setSponsors(clubs.find(club => club.venue === game.venue)?.boards)
+      const club = clubs.find(c => c.venue === game.venue)
+      if (!cancelled) setSponsors(club && boardsOn(club, game.date))
     }).catch(() => {})
     return () => { cancelled = true }
   }, [game.date, game.gameId, game.venue])

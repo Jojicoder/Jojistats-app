@@ -72,14 +72,14 @@ export default function CompaniesTab({ season }: { season: number }) {
   return (
     <div>
       <p className="mb-3 text-sm text-slate-600">Every business behind the boards, by {books.lastYear} sales. Open one to visit its site.</p>
-      {rows.some((r) => r.club?.newInPlaceOf) && (
+      {rows.some((r) => r.club?.newInPlaceOf || r.club?.newBoard) && (
         <section className="mb-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5">
           <h2 className="jbl-section">New in {season}</h2>
           <ul className="mt-2 text-sm">
-            {rows.filter((r) => r.club?.newInPlaceOf).map(({ id, club }) => (
+            {rows.filter((r) => r.club?.newInPlaceOf || r.club?.newBoard).map(({ id, club }) => (
               <li key={id} className="py-1">
                 <button type="button" onClick={() => open(id)} className="font-bold hover:underline">{brands[id].name}</button>
-                {" "}takes over {club!.newInPlaceOf}’s board at {club!.venue}.
+                {" "}{club!.newBoard ? "gets a new board" : `takes over ${club!.newInPlaceOf}’s board`} at {club!.venue}.
               </li>
             ))}
           </ul>
@@ -111,6 +111,7 @@ function CompanySite({ id, books, season, onBack }: { id: CompanyId; books: Book
   const latest = years.at(-1)!
   const before = years.at(-2)!
   const club = partnershipOf(id, books.now)
+  const troubles = books.now.flatMap((c) => c.incidents).filter((t) => t.company === id)
   const top = [...latest.lines].sort((a, b) => b.profit - a.profit)[0]
   const grown = latest.lines.map((l, i) => ({ name: l.name, by: l.sales / before.lines[i].sales }))
     .sort((a, b) => b.by - a.by)[0]
@@ -175,8 +176,16 @@ function CompanySite({ id, books, season, onBack }: { id: CompanyId; books: Book
         <section className="border-t border-gray-100 p-5">
           <h2 className="jbl-section">At the ballpark</h2>
           <p className="mt-1 text-sm">
-            {club ? `Proud partner of the ${club.team}. Find our board at ${club.venue} in ${season}.` : `We have no JBL board in ${season}.`}
+            {club?.endedOn ? `Our partnership with the ${club.team} ended on ${club.endedOn}.`
+              : club ? `Proud partner of the ${club.team}. Find our board at ${club.venue} in ${season}.` : `We have no JBL board in ${season}.`}
           </p>
+          {troubles.map((t) => (
+            <div key={t.id} className="mt-3 border-l-4 border-red-700 bg-red-50 p-3 text-sm">
+              <p className="text-xs text-slate-500">{t.date}</p>
+              <h3 className="font-bold">{t.headline}</h3>
+              <p>{t.body}</p>
+            </div>
+          ))}
         </section>
       </article>
     </div>
