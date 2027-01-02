@@ -86,6 +86,7 @@ export function normalizeGame(game: JblGameJson): GameData {
           pitcher: event.pitcher,
           result: event.result,
           fielder: event.fielder,
+          fielderId: event.fielderId,
           outs: event.outsAfter,
           score: event.scoreAfter,
           bases: event.basesAfter,

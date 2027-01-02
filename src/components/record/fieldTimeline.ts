@@ -76,13 +76,25 @@ export function fieldTimeline(raw: Point[], result: string, launchAngle: number,
   const caught = plan.kind === "caught"
   const homer = plan.kind === "homer"
   const grounder = isGrounder(result, launchAngle)
+  // If the scorebook assigns a gap hit to the center fielder, show the
+  // outfield shaded that way from the start, not sprinting through a teammate.
+  const touch = plan.error?.at ?? plan.fielderTo
+  const center = FIELDER_SPOTS.CF
+  const run = gap(center, touch)
+  const corner = touch.x < 0 ? FIELDER_SPOTS.LF : FIELDER_SPOTS.RF
+  const shade = plan.fielder === "CF" && !caught && !homer
+    ? Math.min(70, Math.max(0, run - 85), Math.max(0, run - gap(corner, touch) - 18)) : 0
+  const centerStart = shade ? along(center, touch, shade / run) : center
   const airMs = airDuration(grounder, pathLengthFt(plan.air), plan.catchRunFt)
   // A carom is slow enough to be seen coming off the wall
   const rollMs = Math.max(plan.wallHeightFt == null ? 0 : 800, rollDuration(plan.rollFt, exitVelo))
   // On an error the ball is first touched here, and held only some time later
   const touchMs = airMs + rollMs
   const flightMs = touchMs + (plan.error ? ERROR_MS[plan.error.kind] : 0)
-  const fielders: Fielder[] = Object.entries(FIELDER_SPOTS).map(([code, start]) => {
+  const fielders: Fielder[] = Object.entries(FIELDER_SPOTS).map(([code, spot]) => {
+    const start = code === "CF" ? centerStart : shade && (code === "LF" || code === "RF")
+      ? { x: spot.x + centerStart.x * 0.35, y: spot.y - Math.sign(spot.x) * centerStart.x * 0.35 }
+      : spot
     const active = code === plan.fielder
     const backup = code === "P" ? bags.first : code === "C" ? bags.home : plan.fielderTo
     const target = active ? plan.fielderTo : along(start, backup, code.length === 1 ? 0.28 : 0.19)
@@ -161,10 +173,11 @@ export function fieldTimeline(raw: Point[], result: string, launchAngle: number,
         const loose = base === "first" ? { x: bag.x + 16, y: bag.y - 22 }
           : { x: bag.x + u.x * far - u.y * 30 * side, y: bag.y + u.y * far + u.x * 30 * side }
         const free = available.filter(f => f !== receiver && f !== thrower && f !== primary)
-        // Right field backs up first; the pitcher backs up the plate and third
-        const backup = free.find(f => f.code === (base === "first" ? "RF" : "P"))
-          ?? free.reduce((a, b) => gap(a.start, loose) < gap(b.start, loose) ? a : b)
-        const gatherAt = receiver.catchAt + WILD_GATHER_MS
+        // A loose throw just behind first is too close to the plate for
+        // the right fielder to get there. Use the nearest free defender.
+        const nearest = free.reduce((a, b) => gap(a.start, loose) < gap(b.start, loose) ? a : b)
+        const backup = base === "first" ? nearest : free.find(f => f.code === "P") ?? nearest
+        const gatherAt = receiver.catchAt + Math.max(WILD_GATHER_MS, gap(backup.start, loose) * 15)
         backup.target = loose
         backup.catchAt = gatherAt
         backup.face = Math.sign(loose.x - backup.start.x) || 1

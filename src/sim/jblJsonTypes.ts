@@ -64,6 +64,7 @@ export type JblPlayEvent = {
   runsScored: string[]
   rbi: number
   fielder?: string
+  fielderId?: number
   fieldersInvolved?: string[]
   throwTo?: JblBase | "pitcher" | "catcher"
   // A scored wild throw (games exported from 2027)

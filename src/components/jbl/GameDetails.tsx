@@ -326,12 +326,12 @@ function pitcherThrowHand(events: GameEvent[], pitcherName: string): "L" | "R" |
 function defenseNames(game: GameData, ev: PitchEvent | PlayEvent | null): Partial<Record<string, string>> {
   if (!ev) return {}
   const exported = ev.isTop ? game.homeDefense : game.awayDefense
-  const fielders = exported ?? alignment(ev.isTop ? game.homeLineup : game.awayLineup,
-    new Map(game.boxScore?.batters.map(row => [row.name, row.position])))
+  const team = ev.isTop ? game.home : game.away
+  const natural = new Map(game.boxScore?.batters.filter(row => row.team === team).map(row => [row.name, row.position]))
+  const fielders = exported ?? alignment(ev.isTop ? game.homeLineup : game.awayLineup, natural)
   const spots = { ...fielders, P: ev.pitcher }
   if (ev.type !== "play" || !ev.hit) return spots
-  const end = ev.hit.traj[ev.hit.traj.length - 1]
-  return placeRecordedFielder(spots, ev.fielder, end && { x: end[0], y: end[1] })
+  return placeRecordedFielder(spots, ev.fielder, ev.hit, ev.result, game.venue, game.fence, ev.fielderId, !!exported, ev.fielder ? natural.get(ev.fielder) : undefined)
 }
 
 // SPEED: pitch=900ms, play=1800ms, inning=700ms
@@ -752,9 +752,8 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
   // Where the batting side's players stand when it takes the field
   const battingSpots = useMemo(() => alignment(currentTop ? lineups.away : lineups.home,
     new Map(game.boxScore?.batters.map(row => [row.name, row.position]))), [game, currentTop, lineups])
-  const defenders = useMemo(() => defenseNames({
-    ...game, awayLineup: lineups.away, homeLineup: lineups.home,
-  }, defenseEvent), [game, defenseEvent, lineups])
+  const liveGame = useMemo(() => ({ ...game, awayLineup: lineups.away, homeLineup: lineups.home }), [game, lineups])
+  const defenders = useMemo(() => defenseNames(liveGame, defenseEvent), [liveGame, defenseEvent])
 
   // ── 投手の球数・三振数、バッターの打席履歴 ───────────────────────────────
   const batterResults = useMemo(() => {
@@ -922,10 +921,10 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
     // belongs after the play is shown. Before a hit appears, wait only for the
     // pitch that put the ball in play.
     const baseDelay = currentEvent?.type === "play" || currentEvent?.type === "pickoff" || currentEvent?.type === "stolen_base"
-      ? eventDelay(currentEvent, speed, game)
+      ? eventDelay(currentEvent, speed, liveGame)
       : currentEvent?.type === "pitch" && (ev.type === "pickoff" || ev.type === "stolen_base" || (ev.type === "play" && ev.hit))
         ? eventDelay(currentEvent, speed)
-        : eventDelay(ev, speed, game)
+        : eventDelay(ev, speed, liveGame)
     // An ABS challenge gets a moment on screen before play moves on.
     const pause = broadcast ? broadcastPause(currentEvent, ev) / speed : 0
     // Time to see who is due up after the sides change.
@@ -982,13 +981,13 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
       setIdx(i => i + 1)
     }, delay)
     return () => clearTimeout(timer)
-  }, [idx, events, game, speed, currentEvent, isVisible, paused, broadcast, pitchPrelude])
+  }, [idx, events, liveGame, speed, currentEvent, isVisible, paused, broadcast, pitchPrelude])
 
   useEffect(() => {
     if (!finishing || idx < events.length) return
-    const timer = setTimeout(() => setFinishing(false), eventDelay(events[events.length - 1], speed, game) + FINAL_HOLD_MS / speed)
+    const timer = setTimeout(() => setFinishing(false), eventDelay(events[events.length - 1], speed, liveGame) + FINAL_HOLD_MS / speed)
     return () => clearTimeout(timer)
-  }, [finishing, idx, events, game, speed])
+  }, [finishing, idx, events, liveGame, speed])
 
   useEffect(() => {
     if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight

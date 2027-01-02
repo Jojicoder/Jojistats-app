@@ -115,6 +115,7 @@ export type PlayEvent = {
   inning: number
   isTop: boolean
   fielder?: string
+  fielderId?: number
   batter: string
   pitcher: string
   result: string
