@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react"
-import { getJblSchedule, JBL_SEASONS, jblTeamDivision } from "../../api/jbl"
-import { leagueBusiness, type BusinessGame, type ClubBusiness, type Contract } from "./business"
-import { filterRevealedGames } from "./gameReveal"
+import type { ClubBusiness, Contract } from "./business"
+import { loadBusiness } from "./businessData"
 import { teamBadge } from "./teamTheme"
 
 const money = (usd: number) => {
@@ -10,25 +9,6 @@ const money = (usd: number) => {
   return v >= 1e6 ? `${sign}$${(v / 1e6).toFixed(1)}M` : `${sign}$${Math.round(v / 1000)}K`
 }
 const count = (n: number) => n.toLocaleString("en-US")
-
-/** The schedule with scores only on the games whose results are out. */
-async function revealedSchedule(season: number): Promise<BusinessGame[]> {
-  const schedule = await getJblSchedule(season)
-  const shown = new Set(filterRevealedGames(schedule.filter((g) => g.finalScore)).map((g) => g.gameId))
-  return schedule.map((g) => ({ ...g, finalScore: shown.has(g.gameId) ? g.finalScore : null }))
-}
-
-async function loadBusiness(season: number) {
-  const [games, before] = await Promise.all([
-    revealedSchedule(season),
-    JBL_SEASONS.includes(season - 1) ? revealedSchedule(season - 1) : Promise.resolve([]),
-  ])
-  const lastPct = new Map<string, number>()
-  for (const club of leagueBusiness(season - 1, before, jblTeamDivision)) {
-    if (club.wins + club.losses) lastPct.set(club.team, club.wins / (club.wins + club.losses))
-  }
-  return leagueBusiness(season, games, jblTeamDivision, lastPct)
-}
 
 export default function BusinessTab({ season, selectedTeamName }: { season: number; selectedTeamName?: string }) {
   const [clubs, setClubs] = useState<ClubBusiness[] | null>(null)

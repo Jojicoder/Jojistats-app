@@ -131,14 +131,18 @@ export type ClubBusiness = {
   profit: number
 }
 
+const lastPct = (club?: ClubBusiness) =>
+  club && club.wins + club.losses ? club.wins / (club.wins + club.losses) : 0.5
+
 const MONTH_PULL: Record<number, number> = { 3: -0.04, 4: -0.05, 5: -0.02, 6: 0.02, 7: 0.07, 8: 0.04, 9: -0.01 }
 
 /**
  * `games` is the whole schedule of one season; those without a score are still to come.
- * `lastPct` is each club's record the season before, which moves ticket prices.
+ * `before` is the season before: its records move ticket prices, and its renewals set the deals.
  */
 export function leagueBusiness(season: number, games: BusinessGame[],
-  divisionOf: (team: string) => string, lastPct?: Map<string, number>): ClubBusiness[] {
+  divisionOf: (team: string) => string, before?: ClubBusiness[]): ClubBusiness[] {
+  const lastClubs = new Map(before?.map((c) => [c.team, c]))
   const ordered = [...games].sort((a, b) => a.date.localeCompare(b.date) || a.gameId.localeCompare(b.gameId))
   const venues = new Map(ordered.map((g) => [g.home, g.venue]))
   const events = new Map<string, string>()
@@ -170,7 +174,7 @@ export function leagueBusiness(season: number, games: BusinessGame[],
       const weekday = when.getUTCDay()
       const weekend = weekday === 5 || weekday === 6 || weekday === 0
       const recent = of(g.home).last
-      const ticket = Math.round(market.ticket * (1 + ((lastPct?.get(g.home) ?? 0.5) - 0.5) * 0.5) + (weekend ? 3 : 0))
+      const ticket = Math.round(market.ticket * (1 + (lastPct(lastClubs.get(g.home)) - 0.5) * 0.5) + (weekend ? 3 : 0))
       const event = events.get(g.gameId)
       const fill = market.draw
         + (pct(g.home) - 0.5) * 1.3
@@ -210,7 +214,14 @@ export function leagueBusiness(season: number, games: BusinessGame[],
     const attendance = list.reduce((sum, g) => sum + g.attendance, 0)
     const fill = list.length ? attendance / list.length / market.capacity : 0
     const finished = list.length > 0 && ordered.every((g) => (g.home !== team && g.away !== team) || g.finalScore)
-    const contracts = contractsFor(venue, season).map((c): Contract => {
+    // A sponsor that renewed does so on the terms it announced; one that walked stays away
+    const carried = contractsFor(venue, season).flatMap((c): Contract[] => {
+      const deal = lastClubs.get(team)?.contracts.find((prior) => prior.id === c.id)
+      if (!deal) return [c]
+      if (deal.outcome?.kind === "end") return []
+      return [{ ...c, annualUsd: deal.outcome?.annualUsd ?? deal.annualUsd }]
+    })
+    const contracts = carried.map((c): Contract => {
       if (!finished || c.through !== season) return c
       // A sponsor stays for a winner or a full house, and walks from neither
       const winning = w / Math.max(1, w + l)

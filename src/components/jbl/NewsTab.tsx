@@ -2,13 +2,14 @@ import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { getJblData, getJblDraft, getJblPlayoffs, getJblStats, getJblTransactions, jblTeamSlug } from "../../api/jbl"
 import { DIVISIONS, DIVISION_NAMES } from "../../sim/jblSeason"
-import { buildDraftNews, buildNews, buildTransactionNews, NEWS_CATEGORY_LABELS, type NewsCategory, type NewsItem } from "./news"
+import { loadBusiness } from "./businessData"
+import { buildDraftNews, buildNews, buildSponsorNews, buildTransactionNews, NEWS_CATEGORY_LABELS, type NewsCategory, type NewsItem } from "./news"
 import type { PlayoffsJson } from "./playoffs"
 import { teamBadge, teamColors } from "./teamTheme"
 import { useKeepJblSeason } from "../../hooks/useKeepJblSeason"
 
 const PAGE_SIZE = 30
-const CATEGORY_ORDER: (NewsCategory | "all")[] = ["all", "transactions", "offseason", "playoffs", "season", "standings", "streaks", "milestones", "games"]
+const CATEGORY_ORDER: (NewsCategory | "all")[] = ["all", "transactions", "offseason", "playoffs", "season", "standings", "streaks", "milestones", "games", "sponsors"]
 
 const IMPORTANCE_LABEL = { 3: "Top story", 2: "", 1: "" } as const
 
@@ -98,13 +99,15 @@ export default function NewsTab({
       getJblDraft(isCurrent ? undefined : season).catch(() => null),
       played ? getJblTransactions(season) : [],
       played ? getJblStats(season) : null,
+      played ? loadBusiness(season).catch(() => []) : [],
     ])
-      .then(([data, playoffs, draft, moves, stats]) => {
+      .then(([data, playoffs, draft, moves, stats, clubs]) => {
         if (cancelled) return
         const items = data ? buildNews(data.season, playoffs as PlayoffsJson | null, DIVISIONS, DIVISION_NAMES) : []
         if (draft) items.push(...buildDraftNews(draft))
         // The draft files may already be next season's; prospect ids only match within their own season
         items.push(...buildTransactionNews(moves, stats, draft?.season === season ? draft.prospects : null))
+        items.push(...buildSponsorNews(season, clubs))
         setNews(items.sort((a, b) => b.date.localeCompare(a.date) || b.importance - a.importance))
       })
       .catch(() => {

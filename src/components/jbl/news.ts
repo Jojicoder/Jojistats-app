@@ -1,12 +1,13 @@
 import type { JblSeasonStats, JblTransaction } from "../../api/jbl"
 import type { JblSeasonJson } from "../../sim/jblJsonTypes"
 import type { PlayoffsJson } from "./playoffs"
+import type { ClubBusiness } from "./business"
 
 // News is generated from data we already publish (season.json schedule and
 // playoffs.json) — no per-game files are loaded, so it stays cheap. Everything
 // here is deterministic: the same data always produces the same stories.
 
-export type NewsCategory = "offseason" | "transactions" | "season" | "playoffs" | "standings" | "streaks" | "milestones" | "games"
+export type NewsCategory = "offseason" | "transactions" | "season" | "playoffs" | "standings" | "streaks" | "milestones" | "games" | "sponsors"
 
 export type NewsItem = {
   id: string
@@ -30,6 +31,7 @@ export const NEWS_CATEGORY_LABELS: Record<NewsCategory | "all", string> = {
   streaks: "Streaks",
   milestones: "Milestones",
   games: "Game Highlights",
+  sponsors: "Sponsors",
 }
 
 type Schedule = JblSeasonJson["schedule"]
@@ -568,4 +570,74 @@ export function buildTransactionNews(
       teams: [move.team],
     }
   })
+}
+
+// ── Sponsors and crowds ──────────────────────────────────────────────────────
+const CROWD_MARKS = [1_000_000, 2_000_000, 3_000_000]
+
+const dollars = (usd: number) =>
+  usd >= 1e6 ? `$${(usd / 1e6).toFixed(1)} million` : `$${usd.toLocaleString("en-US")}`
+
+/** Deals signed and decided, sellouts and crowd marks, from the same books as the Business tab. */
+export function buildSponsorNews(season: number, clubs: ClubBusiness[]): NewsItem[] {
+  const dates = clubs.flatMap((c) => c.homeGames.map((g) => g.date)).sort()
+  if (!dates.length) return []
+  const opening = dates[0], closing = dates[dates.length - 1]
+  const items: NewsItem[] = []
+  const add = (item: Omit<NewsItem, "category">) => items.push({ ...item, category: "sponsors" })
+
+  for (const club of clubs) {
+    const { team, venue } = club
+    for (const deal of club.contracts) {
+      const years = deal.through - deal.from + 1
+      if (deal.from === season) {
+        const id = `deal-${season}-${deal.id}`
+        add({
+          id, date: opening, teams: [team], importance: deal.annualUsd >= 1e6 ? 2 : 1,
+          headline: pick(id, [
+            `${deal.name} signs a ${years}-year deal with the ${nick(team)}`,
+            `${nick(team)} add ${deal.name} at ${venue}`,
+          ]),
+          body: `${deal.name} of ${deal.headquarters} will pay the ${team} ${dollars(deal.annualUsd)} a year ${years === 1 ? `for ${season}` : `through ${deal.through}`}.`,
+        })
+      }
+      if (!deal.outcome) continue
+      const { kind, annualUsd } = deal.outcome
+      const summary = `a ${club.wins}-${club.losses} season with ${Math.round(club.fill * 100)}% of seats filled`
+      add({
+        id: `deal-end-${season}-${deal.id}`, date: closing, teams: [team],
+        importance: kind === "end" ? 3 : kind === "raise" ? 2 : 1,
+        headline: kind === "end" ? `${deal.name} walks away from the ${nick(team)}`
+          : kind === "raise" ? `${deal.name} raises its ${nick(team)} deal to ${dollars(annualUsd)}`
+          : `${deal.name} stays with the ${nick(team)}`,
+        body: kind === "end"
+          ? `After ${summary}, ${deal.name} will not renew its ${dollars(deal.annualUsd)}-a-year contract with the ${team}.`
+          : `Following ${summary}, ${deal.name} is renewing with the ${team} at ${dollars(annualUsd)} a year.`,
+      })
+    }
+
+    // The first full house of the year, and any later one on a sponsor's night
+    club.homeGames.filter((g) => g.soldOut).forEach((g, i) => {
+      if (i > 0 && !g.event) return
+      add({
+        id: `sellout-${g.gameId}`, date: g.date, gameId: g.gameId, teams: [team], importance: 1,
+        headline: g.event ? `${g.event} packs ${venue}` : `${nick(team)} sell out ${venue}`,
+        body: `A crowd of ${g.attendance.toLocaleString("en-US")} filled every seat as the ${team} hosted the ${g.away}${g.event ? ` on ${g.event}` : ""}.`,
+      })
+    })
+
+    let total = 0
+    for (const g of club.homeGames) {
+      const mark = CROWD_MARKS.find((m) => total < m && total + g.attendance >= m)
+      total += g.attendance
+      if (!mark) continue
+      add({
+        id: `crowd-${season}-${mark}-${team}`, date: g.date, gameId: g.gameId, teams: [team],
+        importance: mark >= 2e6 ? 2 : 1,
+        headline: `${nick(team)} pass ${mark / 1e6} million fans`,
+        body: `The ${team} went past ${mark.toLocaleString("en-US")} in home attendance for ${season} with ${g.attendance.toLocaleString("en-US")} at ${venue}.`,
+      })
+    }
+  }
+  return items
 }
