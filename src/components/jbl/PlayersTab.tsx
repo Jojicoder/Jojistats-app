@@ -20,6 +20,7 @@ import { clubTones } from "./clubStyle"
 import { battingHighlights, clubLeaders, ordinal, pitchingHighlights, playerRanks } from "./insights"
 import { findPlayerId } from "./playerId"
 import { useRatings } from "./useRatings"
+import { prizeMoney, useHeroAwards } from "./heroAward"
 import PlayerStyleCard from "./PlayerStyleCard"
 import { jblPercentiles, jblPitchTypes, jblSplits, jblSprayChart, jblZoneGrid, type Side } from "./analysis"
 import PitchTypeTable from "./PitchTypeTable"
@@ -375,7 +376,12 @@ function PlayerDetail({
   const withOwn = <T extends SimBatter | SimPitcher>(rows: T[], own?: T) =>
     own ? rows.map((p) => (p.team === own.team && p.name === own.name ? own : p)) : rows
   const ranks = playerRanks(withOwn(leagueBatters, battingData), withOwn(leaguePitchers, pitchingData), side, teamName, entry.name)
-  const highlights = (side === "batting" ? battingHighlights : pitchingHighlights)(games, teamName, entry.name)
+  const won = useHeroAwards(season).filter((a) => a.team === teamName && a.player === entry.name && isGameTimeRevealed(a.date))
+  const highlights = [
+    ...(side === "batting" ? battingHighlights : pitchingHighlights)(games, teamName, entry.name),
+    ...(won.length ? [{ label: "Player of the Game", value: `${won.length} time${won.length === 1 ? "" : "s"}`,
+      note: `${prizeMoney(won.reduce((sum, a) => sum + a.prizeUsd, 0))} in prizes · last from ${won.at(-1)!.sponsorName}` }] : []),
+  ]
   const tones = clubTones(teamName)
   const facts: [string, string][] = [
     ...(age ? [["Age", String(age)] as [string, string]] : []),

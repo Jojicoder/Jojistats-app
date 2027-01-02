@@ -13,6 +13,7 @@ import PlayoffsTab from "../components/jbl/PlayoffsTab"
 import StandingsTab from "../components/jbl/StandingsTab"
 import TodayGamesTab from "../components/jbl/TodayGamesTab"
 import TeamIdentityTab from "../components/jbl/TeamIdentityTab"
+import HistoryTab from "../components/jbl/HistoryTab"
 import YouTubeTab from "../components/jbl/YouTubeTab"
 import { jblThemeStyle } from "../components/jbl/teamTheme"
 import { getJblSeasonOverview, JBL_SEASONS, jblTeamSlug, type JblSeasonOverview } from "../api/jbl"
@@ -96,6 +97,7 @@ export default function JBLPage() {
       return <TeamIdentityTab teamName={selectedTeamName} season={season} />
     }
     if (activeView === "youtube") return <YouTubeTab />
+    if (activeView === "history") return <HistoryTab selectedTeamName={selectedTeamName || undefined} />
     if (season === null || current === null || !seasonData) {
       return <div className="p-4 text-sm text-gray-500">Loading...</div>
     }
@@ -167,6 +169,7 @@ const JBL_INTRO_TABS: readonly { view: JblView; label: string; text: string }[] 
   { view: "archive", label: "Archive", text: "Past seasons with their results and postseason." },
   { view: "identity", label: "Team Identity", text: "Club philosophies, game plans and roster priorities." },
   { view: "youtube", label: "YouTube", text: "Video highlights from JBL games." },
+  { view: "history", label: "History", text: "Club records, past seasons and rivalries." },
 ]
 
 const TEAM_NAMES = [...ALL_TEAMS].sort((a, b) => a.localeCompare(b))

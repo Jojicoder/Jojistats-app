@@ -152,7 +152,7 @@ export default function NewsTab({
         items.push(...buildSponsorNews(season, clubs))
         items.push(...daily)
         if (market) items.push(...buildEconomyNews(market))
-        if (awards) items.push(...buildAwardNews(awards as Awards, isGameTimeRevealed, selectedTeamName && teamOnly ? selectedTeamName : undefined))
+        if (awards) items.push(...buildAwardNews(awards as Awards, isGameTimeRevealed, selectedTeamName && teamOnly ? selectedTeamName : undefined, clubs))
         setNews(items.sort((a, b) => b.date.localeCompare(a.date) || b.importance - a.importance))
       })
       .catch(() => {

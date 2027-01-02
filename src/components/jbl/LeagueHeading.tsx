@@ -21,7 +21,7 @@ export default function LeagueHeading({ view, season, team }: {
   team?: string
 }) {
   // News carries its own masthead
-  if (view === "team" || view === "identity" || view === "news" || (team && view === "players")) return null
+  if (view === "team" || view === "identity" || view === "news" || view === "history" || (team && view === "players")) return null
   const title = JBL_TABS.find(tab => tab.view === view)?.label
   return (
     <div className="mb-4">

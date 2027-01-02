@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import type { ClubBusiness, Contract } from "./business"
 import { loadBusiness } from "./businessData"
+import { getJblBudgets } from "../../api/jbl"
 import { SponsorLink } from "./SponsorLogo"
 import { teamBadge, teamLogoUrl } from "./teamTheme"
 import { clubTones } from "./clubStyle"
@@ -174,6 +175,11 @@ function Preseason({ clubs, season, club, onPick }: { clubs: ClubBusiness[]; sea
     const before = c.contracts.reduce((sum, d) => sum + d.annualUsd / (1 + (d.review?.change ?? 0)), 0)
     return { team: c.team, now, change: before ? now / before - 1 : 0 }
   }).sort((a, b) => b.now - a.now)
+  const [budgets, setBudgets] = useState<Map<string, number>>(new Map())
+  useEffect(() => {
+    getJblBudgets(season).then(setBudgets).catch(() => {})
+  }, [season])
+  const level = budgets.get(club.team)
 
   return (
     <div className="grid items-start gap-5 lg:grid-cols-2">
@@ -202,6 +208,14 @@ function Preseason({ clubs, season, club, onPick }: { clubs: ClubBusiness[]; sea
             <p className="text-sm opacity-80">{club.venue} · sponsors for {season}</p>
           </div>
         </div>
+        {level !== undefined && (
+          <p className="mb-2 mt-4 rounded-xl bg-[#f7f8f3] p-3 text-sm">
+            <b>Spending power: {level > 0 ? "High" : level < 0 ? "Low" : "Middle"}.</b>{" "}
+            {level > 0 ? "First pick of free agents in season, quicker to replace a struggling player, and room for one more trade."
+              : level < 0 ? "Picks after the others, gives struggling players longer and can make fewer trades."
+              : "The usual room for in-season moves."}
+          </p>
+        )}
         <SponsorList contracts={club.contracts} season={season} />
       </section>
     </div>

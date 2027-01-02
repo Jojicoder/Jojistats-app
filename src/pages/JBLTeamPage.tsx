@@ -145,7 +145,7 @@ export default function JBLTeamPage() {
           </TeamBanner>
 
           <div className="flex flex-wrap gap-2">
-            {([["identity", "Team Identity"], ["business", "Business"], ["schedule", "Schedule"]] as const).map(([view, label]) => (
+            {([["history", "History"], ["identity", "Team Identity"], ["business", "Business"], ["schedule", "Schedule"]] as const).map(([view, label]) => (
               <Link key={view} to={keepSeason(`/jbl?team=${encodeURIComponent(team.name)}&view=${view}`)} className="rounded-full bg-white px-4 py-1.5 text-sm font-bold text-slate-800 shadow-sm transition hover:shadow-md">
                 {label} →
               </Link>

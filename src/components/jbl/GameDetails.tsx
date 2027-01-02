@@ -9,6 +9,7 @@ import { playKind } from "../record/fieldPlay"
 import { fieldTimeline } from "../record/fieldTimeline"
 import { teamBadge, teamColors } from "./teamTheme"
 import JBLScoreboard from "./JBLScoreboard"
+import HeroBanner from "./HeroBanner"
 import FormReport from "./FormReport"
 import BoxScore, { PlayerLink } from "./BoxScore"
 import { formLevel } from "./formLevel"
@@ -1244,6 +1245,7 @@ export default function GameDetails({ game, isVisible }: { game: GameData; isVis
       {/* The result and box score are there once the replay is over, or when the viewer asks for them */}
       {revealed && (
         <div ref={resultRef} className="scroll-mt-24 space-y-4">
+          {game.gameId && !game.gameId.startsWith("debug-") && <HeroBanner gameId={game.gameId} season={Number(game.date.slice(0, 4))} />}
           <Decisions game={game} />
           <BoxScore game={game} />
         </div>

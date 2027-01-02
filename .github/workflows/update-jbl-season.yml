@@ -120,6 +120,8 @@ jobs:
           if [ "${MODE}" = "rebuild" ]; then
             rm -rf "${OUT_DIR}"
             mkdir -p "${OUT_DIR}"
+            # Clubs' spending levels are set once before the season, not rebuilt
+            git checkout HEAD -- "${OUT_DIR}/budgets.tsv" 2>/dev/null || true
           fi
 
           THROUGH_ARGS=()

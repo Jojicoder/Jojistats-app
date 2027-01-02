@@ -27,6 +27,7 @@ export const JBL_TABS = [
   { label: "Companies", view: "companies" },
   { label: "Archive", view: "archive" },
   { label: "Team Identity", view: "identity" },
+  { label: "History", view: "history" },
   { label: "YouTube", view: "youtube" },
 ] as const
 

@@ -8,6 +8,10 @@ import { loadBusiness } from "./businessData"
 import { COMPANY_IDS, companyResults, partnershipOf, type CompanyId, type FiscalYear } from "./companies"
 import { companyCatalog } from "./companyCatalog"
 import { SponsorLogo } from "./SponsorLogo"
+import { Link } from "react-router-dom"
+import { useKeepJblSeason } from "../../hooks/useKeepJblSeason"
+import { isGameTimeRevealed } from "./gameReveal"
+import { prizeMoney, useHeroAwards } from "./heroAward"
 import { loadMarket, type Market } from "./marketData"
 import { moveOver } from "./market"
 import { Change, EconomyBoard, PriceChart } from "./MarketViews"
@@ -201,6 +205,7 @@ function CompanySite({ id, books, season, market, onBack }: { id: CompanyId; boo
             {club?.endedOn ? `Our partnership with the ${club.team} ended on ${club.endedOn}.`
               : club ? `Proud partner of the ${club.team}. Find our board at ${club.venue} in ${season}.` : `We have no JBL board in ${season}.`}
           </p>
+          <Awards id={id} season={season} />
           {troubles.map((t) => (
             <div key={t.id} className="mt-3 border-l-4 border-red-700 bg-red-50 p-3 text-sm">
               <p className="text-xs text-slate-500">{t.date}</p>
@@ -210,6 +215,28 @@ function CompanySite({ id, books, season, market, onBack }: { id: CompanyId; boo
           ))}
         </section>
       </article>
+    </div>
+  )
+}
+
+function Awards({ id, season }: { id: CompanyId; season: number }) {
+  const keepSeason = useKeepJblSeason()
+  const given = useHeroAwards(season).filter((a) => a.sponsor === id && isGameTimeRevealed(a.date))
+  if (!given.length) return null
+  return (
+    <div className="mt-3">
+      <h3 className="font-bold">Player of the Game awards, {season}</h3>
+      <p className="text-sm text-slate-600">{given.length} presented, {prizeMoney(given.reduce((sum, a) => sum + a.prizeUsd, 0))} in prizes.</p>
+      <ul className="mt-1 text-sm">
+        {given.slice(-5).reverse().map((a) => (
+          <li key={a.gameId} className="flex justify-between gap-3 border-b border-gray-50 py-1">
+            <Link to={keepSeason(`/jbl/games/${a.gameId}?result=1`)} className="hover:underline">
+              <span className="font-mono text-xs text-slate-500">{a.date}</span> <b>{a.player}</b> <span className="text-slate-600">{a.team} · {a.line}</span>
+            </Link>
+            <span className="font-mono">{prizeMoney(a.prizeUsd)}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

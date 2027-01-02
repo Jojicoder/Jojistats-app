@@ -373,6 +373,14 @@ export async function getJblAwards(year?: number) {
   return await fetchJsonOrNull(`${await seasonRoot(year)}/awards.json`)
 }
 
+/** budgets.tsv (scripts/build-jbl-budgets.mjs): each club's spending level, 1, 0 or -1. */
+export async function getJblBudgets(season: number) {
+  const response = await cachedFetch(`${seasonRootOf(season)}/budgets.tsv`).catch(() => null)
+  // SPA hosts answer a missing file with index.html
+  const rows = response?.ok && !response.text.startsWith("<") ? response.text.trim().split("\n") : []
+  return new Map(rows.map((row) => row.split("\t")).filter((c) => c.length === 2).map(([team, level]) => [team, Number(level)]))
+}
+
 /** pool.json (scripts/build-jbl-pool.ts); null if the season has none. */
 export async function getJblPool(year?: number) {
   return (await fetchJsonOrNull(`${await seasonRoot(year)}/pool.json`)) as Pool | null

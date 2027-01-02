@@ -12,7 +12,7 @@ export type Performance = {
   line: string
 }
 
-export type GameAward = Performance & { gameId: string; date: string; opponent: string; score: string }
+export type GameAward = Performance & { gameId: string; date: string; home: string; opponent: string; score: string }
 
 export type WeekAward = {
   /** The last day the club played that week. */
@@ -108,7 +108,7 @@ export function buildAwards(games: JblGameJson[], unfinished: string[] = []): Aw
     const star = pitcher ? arm : bat
     if (!star) continue
     awards.games.push({
-      gameId: game.gameId, date: game.date, player: star.player, team: star.team, pitcher,
+      gameId: game.gameId, date: game.date, home: game.home, player: star.player, team: star.team, pitcher,
       line: pitcher ? pitchingLine(arm!) : battingLine(bat!),
       opponent: winner === game.away ? game.home : game.away,
       score: `${Math.max(away, home)}-${Math.min(away, home)}`,
