@@ -7,7 +7,7 @@ import type { JblGameJson } from "../../sim/jblJsonTypes"
 import type { SimBatter, SimPitcher } from "./types"
 
 // Raise when a calculation changes, so stale files are ignored
-export const POOL_VERSION = 1
+export const POOL_VERSION = 2
 
 export type PoolSnapshot = {
   through: string

@@ -108,7 +108,7 @@ export default function TeamOverview({ team, season, batters, pitchers, leagueBa
           <Card team={team} title="At the plate" note="Rank among all JBL clubs">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
               {([["AVG", "avg", fmtAvg], ["OBP", "obp", fmtAvg], ["SLG", "slg", fmtAvg], ["OPS", "ops", fmtAvg], ["HR", "hr", String],
-                ["RBI", "rbi", String], ["BB%", "bbPct", (v: number) => `${v.toFixed(1)}%`], ["K%", "kPct", (v: number) => `${v.toFixed(1)}%`]] as const).map(([label, key, show]) => (
+                ["RBI", "rbi", String], ["SB", "sb", String], ["BB%", "bbPct", (v: number) => `${v.toFixed(1)}%`], ["K%", "kPct", (v: number) => `${v.toFixed(1)}%`]] as const).map(([label, key, show]) => (
                 <RankTile key={key} team={team} label={label} value={show(ranks.totals[key])} rank={ranks.rank(key)} clubs={ranks.clubs} />
               ))}
             </div>

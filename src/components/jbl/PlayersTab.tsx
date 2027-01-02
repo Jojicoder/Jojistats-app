@@ -398,7 +398,7 @@ function PlayerDetail({
       {ranks.length > 0 && (
         <div className="border-t border-slate-100 p-4">
           <p className="mb-2 text-xs font-bold uppercase tracking-widest text-slate-500">Where they rank in the JBL</p>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
             {ranks.map((item) => (
               <div key={item.label} className="rounded-xl px-2 py-2 text-center" style={item.rank <= 10 ? { ...tones.band, color: "white" } : { background: "#f7f8f3" }}>
                 <p className="text-xl font-extrabold tabular-nums">{ordinal(item.rank)}</p>

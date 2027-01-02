@@ -153,6 +153,18 @@ export function normalizeGame(game: JblGameJson): GameData {
   }
 }
 
+// Games exported before box scores carried steals record them only as events.
+function stealsFromEvents(game: JblGameJson) {
+  const steals = new Map<string, number>()
+  for (const event of game.events) {
+    if (event.type !== "stolen_base" || !event.success) continue
+    const team = event.half === "top" ? game.away : game.home
+    const key = `${team}:${event.runner}`
+    steals.set(key, (steals.get(key) ?? 0) + 1)
+  }
+  return steals
+}
+
 export function battingFromGames(games: JblGameJson[]): SimBatter[] {
   const byName = new Map<string, {
     name: string
@@ -175,7 +187,12 @@ export function battingFromGames(games: JblGameJson[]): SimBatter[] {
     positionCounts: Map<string, number>
   }>()
 
+  // Added per season, not per game: a pinch runner has no batting row that day
+  const eventSteals = new Map<string, number>()
   for (const game of games) {
+    if (game.boxScore.batters.every((p) => p.sb === undefined)) {
+      for (const [key, count] of stealsFromEvents(game)) eventSteals.set(key, (eventSteals.get(key) ?? 0) + count)
+    }
     for (const player of game.boxScore.batters) {
       const key = `${player.team}:${player.name}`
       const row = byName.get(key) ?? {
@@ -219,6 +236,11 @@ export function battingFromGames(games: JblGameJson[]): SimBatter[] {
       }
       byName.set(key, row)
     }
+  }
+
+  for (const [key, count] of eventSteals) {
+    const row = byName.get(key)
+    if (row) row.sb += count
   }
 
   return [...byName.values()]

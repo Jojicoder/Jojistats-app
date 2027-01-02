@@ -160,6 +160,7 @@ export function clubLeaders(batters: SimBatter[], pitchers: SimPitcher[], teamGa
     ...list("Home runs", top(batters, (p) => p.hr), (p) => String(p.hr)),
     ...list("Runs batted in", top(batters, (p) => p.rbi), (p) => String(p.rbi)),
     ...list("OPS", top(hitter, (p) => p.ops), (p) => rate(p.ops)),
+    ...list("Stolen bases", top(batters, (p) => p.sb), (p) => String(p.sb)),
     ...list("Earned run average", top(arm, (p) => p.era, true), (p) => p.era.toFixed(2)),
     ...list("Wins", top(pitchers, (p) => p.w), (p) => String(p.w)),
     ...list("Saves", top(pitchers, (p) => p.sv), (p) => String(p.sv)),
@@ -188,6 +189,7 @@ export function playerRanks(batters: SimBatter[], pitchers: SimPitcher[], side: 
       ...entry("OPS", regulars, (p) => p.ops, rate),
       ...entry("HR", batters, (p) => p.hr, String),
       ...entry("RBI", batters, (p) => p.rbi, String),
+      ...entry("SB", batters, (p) => p.sb, String),
     ]
   }
   const workhorses = pitchers.filter((p) => p.ip >= season)
