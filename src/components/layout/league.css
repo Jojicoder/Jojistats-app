@@ -11,7 +11,7 @@
   padding-block: .4rem;
 }
 .league-shell nav.scorebar :is(a,button) {
-  padding-inline: clamp(.55rem, .8vw, 1.1rem);
+  padding-inline: clamp(.4rem, .55vw, 1rem);
   font-size: clamp(.94rem, 1.2vw, 1.18rem);
   font-size-adjust: none;
 }

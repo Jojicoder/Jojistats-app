@@ -38,7 +38,15 @@ export default function PageShell({
         onChangeView={onChangeView}
         tabs={tabs}
       />
-      <main className={contentClassName}>{children}</main>
+      <main className={contentClassName}>
+        {variant === "jbl" && (
+          <p className="mx-auto mb-3 max-w-[1500px] rounded-lg border border-[#d9d2bc] bg-white/90 px-4 py-2 text-sm text-gray-700">
+            <strong>The JBL is fiction.</strong> Its teams, players, companies, games and news are made up and simulated.
+            Real place names are used only as a setting, with no link to any real team, business or person.
+          </p>
+        )}
+        {children}
+      </main>
     </div>
   )
 }

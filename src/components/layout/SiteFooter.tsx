@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { Link, useNavigate } from "react-router-dom"
+import { Link, useLocation, useNavigate } from "react-router-dom"
 import { supabase } from "../../api/supabase-client"
 
 const exploreLinks = [
@@ -12,6 +12,7 @@ const exploreLinks = [
 
 export default function SiteFooter() {
   const navigate = useNavigate()
+  const onJbl = useLocation().pathname.startsWith("/jbl")
   const [loggedIn, setLoggedIn] = useState(false)
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setLoggedIn(!!data.user))
@@ -132,18 +133,24 @@ export default function SiteFooter() {
               Privacy Policy
             </Link>
           </p>
-          <p className="text-xs text-[#fff4db]/65">
-            Stats provided by{" "}
-            <a
-              href="https://statsapi.mlb.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline underline-offset-2 transition hover:text-white"
-            >
-              MLB Stats API
-            </a>
-            . Not affiliated with or endorsed by MLB.
-          </p>
+          {onJbl ? (
+            <p className="text-xs text-[#fff4db]/65">
+              The JBL is a fictional league. Any resemblance to real teams, companies or people is coincidental.
+            </p>
+          ) : (
+              <p className="text-xs text-[#fff4db]/65">
+                Stats provided by{" "}
+                <a
+                  href="https://statsapi.mlb.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline underline-offset-2 transition hover:text-white"
+                >
+                  MLB Stats API
+                </a>
+                . Not affiliated with or endorsed by MLB.
+              </p>
+          )}
         </div>
       </div>
     </footer>
